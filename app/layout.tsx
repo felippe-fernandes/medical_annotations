@@ -6,7 +6,11 @@ import { QueryProvider } from "@/components/providers/QueryProvider";
 import { UIProvider } from "@/components/providers/UIProvider";
 import { ClientLayout } from "@/components/layout/ClientLayout";
 
+// Endereço oficial do app. Sem a variável, não há canonical e nada muda.
+const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+
 export const metadata: Metadata = {
+  ...(appUrl && { metadataBase: new URL(appUrl), alternates: { canonical: "./" } }),
   title: "Anotações Médicas",
   description: "Sistema de anotações médicas para acompanhamento de pacientes",
   manifest: "/manifest.json",

@@ -8,7 +8,7 @@
 
 ## 🌐 Demonstração Online
 
-**[medical-annotations.vercel.app](https://medical-annotations.vercel.app)**
+**[medical-notes.felippefernandes.com](https://medical-notes.felippefernandes.com)**
 
 ## 📖 Sumário
 

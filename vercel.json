@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path((?!sw\\.js$).*)",
+      "has": [{ "type": "host", "value": "medical-annotations.vercel.app" }],
+      "destination": "https://medical-notes.felippefernandes.com/:path*",
+      "permanent": true
+    }
+  ]
+}
