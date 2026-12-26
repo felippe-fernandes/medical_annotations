@@ -1,3 +1,4 @@
+import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeUserInput, validateHumor, validateTags } from "@/lib/utils/security";
@@ -46,7 +47,7 @@ export async function GET(
 
     return NextResponse.json(note);
   } catch (error) {
-    console.error("[API] Erro ao buscar anotação:", error instanceof Error ? error.message : "Erro desconhecido");
+    await captureError(error, "/api/notes/[id]");
     return NextResponse.json(
       { error: "Erro ao buscar anotação" },
       { status: 500 }
@@ -126,7 +127,7 @@ export async function PUT(
 
     return NextResponse.json(note);
   } catch (error) {
-    console.error("[API] Erro ao atualizar anotação:", error instanceof Error ? error.message : "Erro desconhecido");
+    await captureError(error, "/api/notes/[id]");
     return NextResponse.json(
       { error: "Erro ao atualizar anotação" },
       { status: 500 }
@@ -177,7 +178,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[API] Erro ao deletar anotação:", error instanceof Error ? error.message : "Erro desconhecido");
+    await captureError(error, "/api/notes/[id]");
     return NextResponse.json(
       { error: "Erro ao deletar anotação" },
       { status: 500 }

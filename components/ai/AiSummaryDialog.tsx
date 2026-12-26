@@ -1,5 +1,6 @@
 "use client";
 
+import { capture } from "@/lib/observability/client";
 import { Calendar, Download, Edit2, Eye, Loader2, Sparkles, Tag, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from 'react-markdown';
@@ -400,6 +401,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
       const sanitizedName = sanitizeFileName(patientName);
       const fileName = `resumo_${sanitizedName}_${new Date().toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
+      capture("pdf_exportado");
     } catch (error) {
       console.error("Erro ao gerar PDF:", error);
       setError("Erro ao gerar PDF. Tente novamente.");

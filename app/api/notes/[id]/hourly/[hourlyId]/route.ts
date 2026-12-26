@@ -1,3 +1,4 @@
+import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -51,7 +52,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/notes/[id]/hourly/[hourlyId]");
     return NextResponse.json(
       { error: "Erro ao deletar registro horário" },
       { status: 500 }

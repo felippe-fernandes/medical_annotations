@@ -10,13 +10,22 @@ if (!["localhost", "127.0.0.1"].includes(host)) {
   throw new Error("SMOKE_DATABASE_URL precisa apontar para um Postgres local e descartável.");
 }
 
+const withObservability = !process.env.SMOKE_SEM_OBSERVABILIDADE;
+
 const env = {
   DATABASE_URL: database,
   DIRECT_URL: database,
   NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "smoke-anon-key",
   NEXT_TELEMETRY_DISABLED: "1",
-  GROQ_API_KEY: "",
+  // PostHog, Sentry e Groq falsos (smoke/fake-services.mjs). SMOKE_SEM_OBSERVABILIDADE=1
+  // roda o app sem nenhuma chave, para provar que ele funciona igual.
+  GROQ_API_KEY: "smoke-groq-key",
+  GROQ_BASE_URL: "http://localhost:54999",
+  NEXT_PUBLIC_POSTHOG_KEY: withObservability ? "phc_smoke" : "",
+  NEXT_PUBLIC_POSTHOG_HOST: withObservability ? "http://localhost:54999" : "",
+  NEXT_PUBLIC_SENTRY_DSN: withObservability ? "http://smoke@localhost:54999/1" : "",
+  SENTRY_AUTH_TOKEN: "",
 };
 
 export default defineConfig({
@@ -30,6 +39,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
   },
   webServer: [
+    { command: "node smoke/fake-services.mjs", url: "http://localhost:54999/health", reuseExistingServer: false },
     { command: "node smoke/fake-supabase.mjs", url: "http://localhost:54321/health", reuseExistingServer: false },
     {
       command: "npx prisma migrate deploy && npm run build && npx next start -p 3100",

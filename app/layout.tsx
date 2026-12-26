@@ -1,3 +1,4 @@
+import { Observability } from "@/components/observability/Observability";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "react-datepicker/dist/react-datepicker.css";
@@ -36,6 +37,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body className="antialiased pb-16 md:pb-0">
+        <Observability />
         <QueryProvider>
           <UIProvider>
             <ClientLayout>{children}</ClientLayout>
