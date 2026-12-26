@@ -52,6 +52,38 @@ Para recrutadores e avaliadores que desejam explorar a aplicação com dados pre
 
 ---
 
+## 🗄️ Migrations do banco
+
+> **O banco de produção tem dados médicos reais.** Nunca rode `prisma db push`, `prisma migrate reset` ou `prisma migrate dev` contra ele: podem apagar tudo. O Prisma lê o `.env` sozinho, então confira para qual banco o seu `.env` aponta antes de qualquer comando.
+
+| Situação | Comando |
+| :--- | :--- |
+| Banco vazio | `npx prisma migrate deploy` |
+| Banco que já tem as tabelas (criadas antes de existirem migrations) | `npx prisma migrate resolve --applied 0_init` (uma vez) |
+| Criar uma migration nova | `npx prisma migrate dev`, **só** contra um banco local descartável |
+
+`resolve --applied` apenas registra a baseline em `_prisma_migrations`; não mexe nas tabelas. Antes de usar, confirme que o banco bate com o schema (somente leitura):
+
+```bash
+npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
+```
+
+Não rode no Supabase de produção atual. A mudança para o Neon está em [docs/migracao-neon.md](docs/migracao-neon.md).
+
+**Conferência somente leitura** (linhas, hash de ids e de conteúdo por tabela, sem imprimir conteúdo):
+
+```bash
+SOURCE_DATABASE_URL="..." TARGET_DATABASE_URL="..." npm run db:check
+```
+
+**Teste de fumaça de ponta a ponta** num Postgres local descartável, com auth falso:
+
+```bash
+SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smoke
+```
+
+---
+
 ## 🚀 Implantação (Deployment)
 
 - **Frontend & Backend (Full Stack)**: Vercel

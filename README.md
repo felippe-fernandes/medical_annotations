@@ -52,6 +52,38 @@ For recruiters and evaluators who want to explore the application with pre-fille
 
 ---
 
+## 🗄️ Database migrations
+
+> **The production database holds real medical data.** Never run `prisma db push`, `prisma migrate reset` or `prisma migrate dev` against it: they can erase it. Prisma reads `.env` on its own, so check which database your `.env` points to before any command.
+
+| Situation | Command |
+| :--- | :--- |
+| Empty database | `npx prisma migrate deploy` |
+| Database that already has the tables (created before migrations existed) | `npx prisma migrate resolve --applied 0_init` (once) |
+| Creating a new migration | `npx prisma migrate dev`, **only** against a disposable local database |
+
+`resolve --applied` only records the baseline in `_prisma_migrations`; it does not touch your tables. Before using it, confirm the database matches the schema (read only):
+
+```bash
+npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
+```
+
+Do not run it on the current Supabase production database. The move to Neon is described in [docs/migracao-neon.md](docs/migracao-neon.md).
+
+**Read-only check** (rows, ids and content hashes per table, no content printed):
+
+```bash
+SOURCE_DATABASE_URL="..." TARGET_DATABASE_URL="..." npm run db:check
+```
+
+**End-to-end smoke test** on a disposable local Postgres, with a fake auth server:
+
+```bash
+SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smoke
+```
+
+---
+
 ## 🚀 Deployment
 
 - **Frontend & Backend (Full Stack)**: Vercel
