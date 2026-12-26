@@ -100,7 +100,8 @@ jobs:
 
   database:
     name: Migrations and smoke test
-    runs-on: ubuntu-latest
+    # Fixo: o Playwright deste projeto não instala navegador no ubuntu 26.04.
+    runs-on: ubuntu-24.04
     # Postgres descartável do próprio job. Nenhum secret.
     services:
       postgres:
