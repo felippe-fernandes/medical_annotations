@@ -19,7 +19,11 @@ const SECRETS = {
 type Recorded = { service: "posthog" | "sentry"; url: string; body: string };
 
 test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", async ({ page, request }) => {
-  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+  // O headless se denuncia também em userAgentData.brands ("HeadlessChrome"), não só no user agent.
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+    Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
+  });
   const email = newEmail("observa");
   await login(page, email);
   const patientId = await createPatient(page, SECRETS.patient);
