@@ -195,7 +195,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
   };
 
   const deleteHourlyNoteFromServer = async (id: string) => {
-    if (!confirm("Deseja realmente deletar este registro?")) return;
+    if (!confirm("Excluir este registro? Ele vai para a lixeira e pode ser restaurado.")) return;
 
     try {
       const response = await fetch(`/api/notes/${initialData!.id}/hourly/${id}`, {

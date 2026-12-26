@@ -1,3 +1,5 @@
+import { audited } from "@/lib/db/audit";
+import { ownedPatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -17,11 +19,11 @@ export async function GET() {
     }
 
     const patients = await prisma.patient.findMany({
-      where: { userId: user.id },
+      where: ownedPatient(user.id),
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {
-          select: { dailyNotes: true }
+          select: { dailyNotes: { where: { deletedAt: null } } }
         }
       }
     });
@@ -58,13 +60,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const patient = await prisma.patient.create({
-      data: {
-        userId: user.id,
-        nome,
-        dataNascimento: dataNascimento ? new Date(dataNascimento) : null,
-      },
-    });
+    const patient = await audited(user.id, "create", "patient", (tx) =>
+      tx.patient.create({
+        data: {
+          userId: user.id,
+          nome,
+          dataNascimento: dataNascimento ? new Date(dataNascimento) : null,
+        },
+      })
+    );
 
     track(user.id, "paciente_criado");
     return NextResponse.json(patient, { status: 201 });

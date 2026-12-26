@@ -1,0 +1,141 @@
+import { audited, type AuditEntity } from "@/lib/db/audit";
+import { ownedNote, ownedPatient } from "@/lib/db/scope";
+import { prisma } from "@/lib/prisma";
+import { format } from "date-fns";
+
+export const TRASH_KINDS = ["patients", "notes", "hourly", "medications"] as const;
+export type TrashKind = (typeof TRASH_KINDS)[number];
+
+export const PURGE_CONFIRMATION = "EXCLUIR";
+
+export interface TrashItem {
+  kind: TrashKind;
+  id: string;
+  title: string;
+  detail: string;
+  deletedAt: string;
+}
+
+export type TrashResult = "ok" | "not_found" | "conflict";
+
+const trashed = { deletedAt: { not: null } };
+
+/** Um item só aparece na lixeira se os pais estiverem ativos; senão volta junto com o pai. */
+const inTrash = {
+  patients: (userId: string) => ({ userId, ...trashed }),
+  notes: (userId: string) => ({ ...trashed, patient: ownedPatient(userId) }),
+  hourly: (userId: string) => ({ ...trashed, dailyNote: ownedNote(userId) }),
+  medications: (userId: string) => ({ ...trashed, patient: ownedPatient(userId) }),
+};
+
+const entities: Record<TrashKind, AuditEntity> = {
+  patients: "patient",
+  notes: "daily_note",
+  hourly: "hourly_note",
+  medications: "medication",
+};
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export async function listTrash(userId: string): Promise<TrashItem[]> {
+  const [patients, notes, hourly, medications] = await Promise.all([
+    prisma.patient.findMany({
+      where: inTrash.patients(userId),
+      include: { _count: { select: { dailyNotes: true, medications: true } } },
+    }),
+    prisma.dailyNote.findMany({
+      where: inTrash.notes(userId),
+      include: { patient: { select: { nome: true } }, _count: { select: { hourlyNotes: true } } },
+    }),
+    prisma.hourlyNote.findMany({
+      where: inTrash.hourly(userId),
+      include: { dailyNote: { select: { data: true, patient: { select: { nome: true } } } } },
+    }),
+    prisma.medication.findMany({
+      where: inTrash.medications(userId),
+      include: { patient: { select: { nome: true } } },
+    }),
+  ]);
+
+  const items: TrashItem[] = [
+    ...patients.map((p) => ({
+      kind: "patients" as const,
+      id: p.id,
+      title: `Paciente: ${p.nome}`,
+      detail: `Junto: ${plural(p._count.dailyNotes, "anotação", "anotações")} e ${plural(p._count.medications, "medicamento", "medicamentos")}`,
+      deletedAt: p.deletedAt!.toISOString(),
+    })),
+    ...notes.map((n) => ({
+      kind: "notes" as const,
+      id: n.id,
+      title: `Anotação de ${format(n.data, "dd/MM/yyyy")}`,
+      detail: `${n.patient.nome}. Junto: ${plural(n._count.hourlyNotes, "registro por horário", "registros por horário")}`,
+      deletedAt: n.deletedAt!.toISOString(),
+    })),
+    ...hourly.map((h) => ({
+      kind: "hourly" as const,
+      id: h.id,
+      title: `Registro das ${h.hora}`,
+      detail: `${h.dailyNote.patient.nome}, anotação de ${format(h.dailyNote.data, "dd/MM/yyyy")}`,
+      deletedAt: h.deletedAt!.toISOString(),
+    })),
+    ...medications.map((m) => ({
+      kind: "medications" as const,
+      id: m.id,
+      title: `Medicamento: ${m.nome}`,
+      detail: `${m.patient.nome}. Junto: o histórico de alterações`,
+      deletedAt: m.deletedAt!.toISOString(),
+    })),
+  ];
+
+  return items.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+}
+
+export async function restoreFromTrash(userId: string, kind: TrashKind, id: string): Promise<TrashResult> {
+  if (kind === "notes") {
+    const note = await prisma.dailyNote.findFirst({ where: { id, ...inTrash.notes(userId) } });
+    if (!note) return "not_found";
+
+    // Uma anotação por paciente por dia: não restaurar por cima de outra criada depois.
+    const startOfDay = new Date(note.data);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(note.data);
+    endOfDay.setHours(23, 59, 59, 999);
+    const sameDay = await prisma.dailyNote.findFirst({
+      where: { patientId: note.patientId, deletedAt: null, data: { gte: startOfDay, lte: endOfDay } },
+    });
+    if (sameDay) return "conflict";
+  } else if (!(await findTrashed(userId, kind, id))) {
+    return "not_found";
+  }
+
+  const data = { deletedAt: null };
+  await audited<{ id: string }>(userId, "restore", entities[kind], (tx) => {
+    if (kind === "patients") return tx.patient.update({ where: { id }, data });
+    if (kind === "notes") return tx.dailyNote.update({ where: { id }, data });
+    if (kind === "hourly") return tx.hourlyNote.update({ where: { id }, data });
+    return tx.medication.update({ where: { id }, data });
+  });
+  return "ok";
+}
+
+/** Exclusão definitiva: só o que já está na lixeira, e o banco apaga os filhos junto. */
+export async function purgeFromTrash(userId: string, kind: TrashKind, id: string): Promise<TrashResult> {
+  if (!(await findTrashed(userId, kind, id))) return "not_found";
+
+  const where = { id, ...trashed };
+  await audited<{ id: string }>(userId, "purge", entities[kind], (tx) => {
+    if (kind === "patients") return tx.patient.delete({ where });
+    if (kind === "notes") return tx.dailyNote.delete({ where });
+    if (kind === "hourly") return tx.hourlyNote.delete({ where });
+    return tx.medication.delete({ where });
+  });
+  return "ok";
+}
+
+function findTrashed(userId: string, kind: TrashKind, id: string): Promise<{ id: string } | null> {
+  if (kind === "patients") return prisma.patient.findFirst({ where: { id, ...inTrash.patients(userId) } });
+  if (kind === "notes") return prisma.dailyNote.findFirst({ where: { id, ...inTrash.notes(userId) } });
+  if (kind === "hourly") return prisma.hourlyNote.findFirst({ where: { id, ...inTrash.hourly(userId) } });
+  return prisma.medication.findFirst({ where: { id, ...inTrash.medications(userId) } });
+}

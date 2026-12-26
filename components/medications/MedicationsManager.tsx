@@ -190,7 +190,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm("Deseja realmente deletar este medicamento?")) return;
+    if (!confirm("Excluir este medicamento? Ele vai para a lixeira e pode ser restaurado.")) return;
     deleteMutation.mutate(id);
   };
 

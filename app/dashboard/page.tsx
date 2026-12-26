@@ -1,4 +1,5 @@
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
+import { DataActions } from "@/components/dashboard/DataActions";
 import { Logo } from "@/components/layout/Logo";
 
 export default function DashboardPage() {
@@ -9,6 +10,7 @@ export default function DashboardPage() {
         <div className="mb-6">
           <Logo />
           <p className="text-slate-400 mt-4">Visão geral do sistema de anotações médicas</p>
+          <DataActions />
         </div>
       </div>
       <DashboardClient />

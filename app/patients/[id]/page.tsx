@@ -33,9 +33,11 @@ export default async function PatientDetailPage({
     where: { id },
     include: {
       dailyNotes: {
+        where: { deletedAt: null },
         orderBy: { data: 'desc' },
         include: {
           hourlyNotes: {
+            where: { deletedAt: null },
             orderBy: { hora: 'asc' }
           },
         }
@@ -47,7 +49,7 @@ export default async function PatientDetailPage({
     notFound();
   }
 
-  if (patient.userId !== user.id) {
+  if (patient.userId !== user.id || patient.deletedAt) {
     notFound();
   }
 

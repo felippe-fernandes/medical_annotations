@@ -84,6 +84,13 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 
 ---
 
+## 🗑️ Trash, export and audit
+
+- Deleting a patient, note, hourly record or medication only sets `deletedAt`. The item goes to `/lixeira`, where it can be restored. Permanent deletion is manual and requires typing `EXCLUIR`.
+- `GET /api/export` downloads all of the signed-in user's data as JSON, trash included.
+- `audit_logs` records who, when, what kind of record and its id. Never the content.
+- The production build fails (read only check, `scripts/check-schema.mjs`) if the database does not have these columns yet, so the previous deployment stays online.
+
 ## 🚀 Deployment
 
 - **Frontend & Backend (Full Stack)**: Vercel

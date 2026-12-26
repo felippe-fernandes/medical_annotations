@@ -59,9 +59,11 @@ describe('/api/patients/[id]', () => {
         where: {
           id: patientId,
           userId: mockUser.id,
+          deletedAt: null,
         },
         include: {
           dailyNotes: {
+            where: { deletedAt: null },
             orderBy: { data: 'desc' },
             take: 10,
           },
@@ -208,7 +210,7 @@ describe('/api/patients/[id]', () => {
       expect(data.error).toBe('Paciente não encontrado')
     })
 
-    it('should delete patient successfully', async () => {
+    it('should move patient to the trash and audit it', async () => {
       const now = new Date().toISOString()
       const existingPatient = {
         id: patientId,
@@ -226,7 +228,7 @@ describe('/api/patients/[id]', () => {
       })
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(existingPatient)
-      ;(prisma.patient.delete as jest.Mock).mockResolvedValue(existingPatient)
+      ;(prisma.patient.update as jest.Mock).mockResolvedValue(existingPatient)
 
       const request = new Request(`http://localhost:3000/api/patients/${patientId}`, {
         method: 'DELETE',
@@ -237,8 +239,13 @@ describe('/api/patients/[id]', () => {
 
       expect(response.status).toBe(200)
       expect(data.success).toBe(true)
-      expect(prisma.patient.delete).toHaveBeenCalledWith({
+      expect(prisma.patient.delete).not.toHaveBeenCalled()
+      expect(prisma.patient.update).toHaveBeenCalledWith({
         where: { id: patientId },
+        data: { deletedAt: expect.any(Date) },
+      })
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: { userId: mockUser.id, action: 'delete', entity: 'patient', entityId: patientId },
       })
     })
   })

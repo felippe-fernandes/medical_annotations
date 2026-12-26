@@ -55,11 +55,11 @@ describe('/api/patients', () => {
       expect(response.status).toBe(200)
       expect(data).toEqual(mockPatients)
       expect(prisma.patient.findMany).toHaveBeenCalledWith({
-        where: { userId: mockUser.id },
+        where: { userId: mockUser.id, deletedAt: null },
         orderBy: { createdAt: 'desc' },
         include: {
           _count: {
-            select: { dailyNotes: true },
+            select: { dailyNotes: { where: { deletedAt: null } } },
           },
         },
       })

@@ -1,3 +1,4 @@
+import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -46,9 +47,16 @@ export async function DELETE(
       );
     }
 
-    await prisma.hourlyNote.delete({
-      where: { id: hourlyId },
-    });
+    if (hourlyNote.deletedAt || hourlyNote.dailyNote.deletedAt || hourlyNote.dailyNote.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Registro horário não encontrado" },
+        { status: 404 }
+      );
+    }
+
+    await audited(user.id, "delete", "hourly_note", (tx) =>
+      tx.hourlyNote.update({ where: { id: hourlyId }, data: { deletedAt: new Date() } })
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
