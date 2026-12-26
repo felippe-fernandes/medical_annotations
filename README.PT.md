@@ -15,7 +15,6 @@
 - [Sobre](#-sobre)
 - [Funcionalidades](#-funcionalidades)
 - [Tecnologias (Tech Stack)](#-tecnologias-tech-stack)
-- [Conta de Demonstração](#-conta-de-demonstração)
 - [Implantação (Deployment)](#-implantação-deployment)
 
 ---
@@ -30,7 +29,7 @@ Este projeto é uma aplicação web mobile-first desenvolvida para profissionais
 - **Integração com IA (Groq)**: Gera resumos e insights médicos profissionais a partir de anotações brutas.
 - **Gestão de Medicamentos**: Sistema dedicado para rastrear e atualizar a medicação dos pacientes.
 - **Geração de PDF**: Crie e exporte facilmente prontuários e notas de pacientes em formato PDF.
-- **Autenticação Segura**: Autenticação robusta e Row Level Security (RLS) via Supabase.
+- **Autenticação Segura**: Login pelo Supabase Auth. A API filtra toda consulta pelo usuário logado (o Prisma não passa pelo Row Level Security).
 - **Arquitetura Multi-tenant**: Suporta múltiplos usuários mantendo a segregação de dados.
 
 ## 💻 Tecnologias (Tech Stack)
@@ -42,15 +41,6 @@ Este projeto é uma aplicação web mobile-first desenvolvida para profissionais
 | **ORM** | Prisma |
 | **IA** | Groq (para inferência ultrarrápida) |
 | **CI/CD** | GitHub Actions |
-
-## 🧪 Conta de Demonstração
-
-Para recrutadores e avaliadores que desejam explorar a aplicação com dados preenchidos:
-
-- **E-mail:** `teste@teste.com`
-- **Senha:** `123`
-
----
 
 ## 🗄️ Migrations do banco
 
