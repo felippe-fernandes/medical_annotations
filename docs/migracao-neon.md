@@ -1,6 +1,6 @@
-# Migração do banco: Supabase → Neon
+# Migração: Supabase → Neon + Better Auth
 
-Só o banco muda. **O login continua no Supabase Auth**, com o mesmo e-mail, senha e id de usuário, então os dados continuam ligados à mesma pessoa.
+O banco vai para o Neon e o login passa para o Better Auth, dentro do app. Cada usuário mantém o mesmo id, e-mail e senha, então os pacientes continuam ligados à mesma pessoa. No fim do processo o app não usa mais o Supabase.
 
 Os comandos são para PowerShell, no seu computador.
 
@@ -14,12 +14,12 @@ Os comandos são para PowerShell, no seu computador.
 
 ## Duas janelas, uma mudança por vez
 
-1. **Janela 1, só o banco.** O app que está no ar passa a usar o Neon. O código não muda: ele funciona no banco novo porque as mudanças de schema são só aditivas.
-2. **Janela 2, o código.** Depois de alguns dias estável, `develop` entra na `main` (lixeira, exportação, observabilidade, domínio).
+1. **Janela 1, só o banco.** O app que está no ar passa a usar o Neon. O código não muda: ele funciona no banco novo porque as mudanças de schema são só aditivas. O login continua no Supabase.
+2. **Janela 2, login e código novo.** Depois de alguns dias estável: importar os usuários e fazer o merge de `develop` na `main`.
 
 Assim, se algo der errado, você sabe o que causou.
 
-Se fizer o merge antes da janela 1, o build de produção falha de propósito (`scripts/check-schema.mjs`) e o app antigo continua no ar.
+Se fizer o merge antes da hora, o build de produção é cancelado de propósito (`scripts/check-schema.mjs`: faltam colunas, variáveis ou usuários importados) e o app antigo continua no ar.
 
 ## Preparação (sem pressa, o app segue no ar)
 
@@ -48,7 +48,7 @@ npm ci
 $env:SUPA = Read-Host "Supabase, porta 5432"
 ```
 
-Use a conexão direta ou o **Session pooler** (botão Connect no painel), sempre porta **5432**, não 6543. A conexão direta usa IPv6 e pode não funcionar na sua rede.
+O usuário precisa ser o `postgres` da própria string do painel, que lê o schema `auth`. Use a conexão direta ou o **Session pooler** (botão Connect no painel), sempre porta **5432**, não 6543. A conexão direta usa IPv6 e pode não funcionar na sua rede.
 
 ### Neon
 
@@ -65,7 +65,7 @@ $env:NEON = Read-Host "Neon producao, string direct"
 npx prisma migrate diff --from-url "$env:SUPA" --to-schema-datamodel prisma/schema.prisma --script
 ```
 
-Esperado: só **criar** as 4 colunas `deletedAt` e a tabela `audit_logs`. Se aparecer `DROP`, alteração de tipo ou tabela que você não conhece, **pare** e analise antes. Este comando só imprime, não aplica nada.
+Esperado: só **criar** as 4 colunas `deletedAt` e as tabelas `audit_logs`, `user`, `session`, `account`, `verification` e `rate_limit` (com seus índices e chaves). Se aparecer `DROP`, alteração de tipo ou tabela que você não conhece, **pare** e analise antes. Este comando só imprime, não aplica nada.
 
 ### 2. Ensaio completo (recomendado, dias antes)
 
@@ -117,7 +117,7 @@ Se falhar, leia o erro. Para tentar de novo, use um banco **novo e vazio no Neon
 $env:SOURCE_DATABASE_URL = $env:SUPA; $env:TARGET_DATABASE_URL = $env:NEON; npm run db:check
 ```
 
-Só siga com `IDÊNTICO` (contagens, ids e conteúdo, sem imprimir dado). `audit_logs` aparece só no destino e vazia, o que é esperado.
+Só siga com `IDÊNTICO` (contagens, ids e conteúdo, sem imprimir dado). `audit_logs` e as tabelas de login aparecem só no destino e vazias, o que é esperado.
 
 Se acusar uma tabela que existe só na origem (sobra antiga, como uma tabela de tags), confira o que é. Ela está no `backup-completo.dump`. Para seguir sem ela: `npm run db:check -- --ignore nome_da_tabela`.
 
@@ -141,18 +141,75 @@ Trocar a variável não muda o que já está no ar.
 
 Apague `..\dados.dump`. Guarde `..\backup-completo.dump`.
 
-## Janela 2: código novo
+## Janela 2: login novo e código novo
 
-Antes: [observabilidade.md](observabilidade.md) (variáveis do PostHog e do Sentry) e os passos 1 a 5 de [dominio.md](dominio.md).
+Antes, sem pressa:
 
-1. Aplicar migrations novas no Neon de produção, se houver alguma além das que você rodou no passo 4:
+- [observabilidade.md](observabilidade.md): variáveis do PostHog e do Sentry.
+- [dominio.md](dominio.md): o domínio novo precisa responder.
+- Resend: domínio do remetente verificado e uma API key só de produção.
+- Vercel, só em **Production** (o app antigo ignora estas variáveis, pode criar antes):
+
+| Variável | Valor |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | novo, só de produção, 32 caracteres ou mais |
+| `BETTER_AUTH_URL` | `https://medical-notes.felippefernandes.com` |
+| `RESEND_API_KEY` | chave de produção |
+| `EMAIL_FROM` | ex.: `Medical Notes <nao-responda@seudominio.com>` |
+
+Para gerar o segredo:
 
 ```powershell
-npx prisma migrate status
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-2. Abrir o PR `develop` → `main` e fazer o merge. A Vercel builda e publica.
-3. Smoke: login no domínio novo, abrir um paciente, exportar o JSON, abrir a lixeira.
+- Anote as contagens de referência (abaixo), para comparar depois.
+
+```powershell
+psql "$env:NEON" -c 'select (select count(*) from patients) pacientes, (select count(*) from daily_notes) anotacoes, (select count(*) from hourly_notes) registros'
+```
+
+### Na janela, com ninguém usando
+
+1. Código atualizado e Neon de produção em dia:
+
+```powershell
+git checkout develop; git pull; npm ci
+```
+
+```powershell
+$env:DATABASE_URL = $env:NEON; $env:DIRECT_URL = $env:NEON; npx prisma migrate deploy
+```
+
+2. Backup do Neon antes de gravar:
+
+```powershell
+pg_dump "$env:NEON" --no-owner --no-privileges -Fc -f ..\backup-antes-do-login.dump
+```
+
+3. Simulação da importação (só lê, não grava):
+
+```powershell
+$env:SOURCE_DATABASE_URL = $env:SUPA; $env:TARGET_DATABASE_URL = $env:NEON; node scripts/import-supabase-users.mjs
+```
+
+Confira os números. O script para sozinho, sem gravar, se houver login por outro provedor, e-mail repetido com outro id ou paciente cujo dono não está entre os usuários. **Se parar, não siga.**
+
+4. Importar:
+
+```powershell
+node scripts/import-supabase-users.mjs --apply
+```
+
+Rodar de novo é seguro: não altera quem já existe. Por isso **não** atualiza senha trocada no Supabase depois da importação. Troque a senha da conta demo **antes** (ou depois, pelo "Esqueci minha senha" do app novo).
+
+5. Rode o `select count(*)` de novo: os três números não podem mudar.
+6. Abra o PR `develop` → `main` e faça o merge. A Vercel builda e publica.
+7. Smoke, primeiro só leitura: no domínio novo, o usuário real entra **com a mesma senha** e vê os mesmos pacientes, anotações antigas, registros por horário e medicamentos. Isso é o sucesso do cutover.
+8. Depois: "Esqueci minha senha" com a sua conta (prova o envio real de e-mail), exportar o JSON e abrir a lixeira.
+9. Vercel, Domains, `medical-annotations.vercel.app`: tirar o "Redirect to", para o redirect 308 do código valer (ver [dominio.md](dominio.md)).
+
+Todos entram de novo uma vez. Contas sem e-mail confirmado no Supabase recebem o link de confirmação ao tentar entrar.
 
 ## Preview com dados sintéticos
 
@@ -162,7 +219,21 @@ Com o projeto Neon de desenvolvimento vazio:
 $env:DEV = Read-Host "Neon dev, string direct"; $env:DATABASE_URL = $env:DEV; $env:DIRECT_URL = $env:DEV; npx prisma migrate deploy
 ```
 
-Abra um preview, cadastre um paciente inventado e teste. Os previews usam o mesmo Supabase Auth, então use uma conta de teste sua, não a do usuário real.
+Variáveis na Vercel, só em **Preview**:
+
+| Variável | De onde vem |
+| --- | --- |
+| `DATABASE_URL` | Neon dev, string pooled |
+| `DIRECT_URL` | Neon dev, string direct |
+| `PREVIEW_DATABASE_HOST` | host da string pooled do Neon dev |
+| `BETTER_AUTH_SECRET` | gerado, diferente do de produção |
+| `RESEND_API_KEY` | chave de desenvolvimento |
+| `EMAIL_FROM` | remetente verificado |
+| `GROQ_API_KEY` | console.groq.com |
+
+`BETTER_AUTH_URL` fica **vazia** em Preview: o app usa o endereço da branch. Se o login responder "Invalid origin", confira em Settings, Environment Variables, se as System Environment Variables estão expostas.
+
+Crie uma conta de teste no próprio preview, cadastre um paciente inventado e teste. **Nunca** rode o script de importação contra o banco de desenvolvimento.
 
 Para conferir a trava: antes de criar `PREVIEW_DATABASE_HOST`, um preview deve falhar ao carregar dados.
 
@@ -175,9 +246,10 @@ Para conferir a trava: antes de criar `PREVIEW_DATABASE_HOST`, um preview deve f
 
 **Depois de haver escritas no Neon**, o Supabase não tem esses dados. Antes de voltar, faça `pg_dump` do Neon e planeje copiar o que é novo. Nada deve ser descartado.
 
-**Na janela 2** (código novo com problema):
+**Na janela 2** (login ou código novo com problema):
 
-- Use **Instant Rollback** para o deploy criado no passo 7 (código antigo, **já com Neon**). Um deploy anterior a ele ainda usa as variáveis do Supabase e esconderia o que foi escrito desde o cutover.
+- Use **Instant Rollback** para o deploy que estava no ar antes do merge (código antigo, login Supabase, **banco Neon**). Um deploy anterior à janela 1 usa o banco do Supabase e esconderia o que foi escrito depois.
+- Os dados continuam ligados pelo mesmo id. Mas conta criada ou senha trocada **depois** da janela 2 não existe no Supabase.
 - O código antigo ignora a lixeira: **itens excluídos voltam a aparecer** até o código novo voltar.
 - O redirect 308 pode ficar no cache do navegador. Ver [dominio.md](dominio.md).
 
@@ -185,8 +257,9 @@ Para conferir a trava: antes de criar `PREVIEW_DATABASE_HOST`, um preview deve f
 
 ## Depois do cutover
 
-- **Supabase:** continua sendo o login. Projetos no plano gratuito podem ser pausados por inatividade, e não tenho certeza se chamadas só de Auth contam como atividade. Confira no painel nas primeiras semanas, porque um projeto pausado impede o login.
-- **Não apague o banco do Supabase** por pelo menos 30 dias. A decisão de quando encerrar é sua, e o Auth precisa continuar.
+- **Entre as duas janelas** o login ainda é do Supabase. Projeto gratuito pode ser pausado por inatividade, e não sei se chamadas só de Auth contam como atividade: confira o painel, porque pausado impede o login.
+- **Não apague nada no Supabase** por pelo menos 30 dias depois da janela 2. A decisão de encerrar é sua. Depois disso, remova as variáveis `NEXT_PUBLIC_SUPABASE_*` da Vercel.
+- Os dumps do Neon passam a incluir os hashes de senha e as sessões. Mesmo cuidado dos dados médicos.
 
 ## Rotina de backup
 

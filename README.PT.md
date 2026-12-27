@@ -28,7 +28,7 @@ Este projeto é uma aplicação web mobile-first desenvolvida para profissionais
 - **Integração com IA (Groq)**: Gera resumos e insights médicos profissionais a partir de anotações brutas.
 - **Gestão de Medicamentos**: Sistema dedicado para rastrear e atualizar a medicação dos pacientes.
 - **Geração de PDF**: Crie e exporte facilmente prontuários e notas de pacientes em formato PDF.
-- **Autenticação Segura**: Login pelo Supabase Auth. A API filtra toda consulta pelo usuário logado (o Prisma não passa pelo Row Level Security).
+- **Autenticação Segura**: Login com Better Auth (e-mail e senha, confirmação e recuperação por e-mail). A API filtra toda consulta pelo usuário logado.
 - **Arquitetura Multi-tenant**: Suporta múltiplos usuários mantendo a segregação de dados.
 
 ## 💻 Tecnologias (Tech Stack)
@@ -36,7 +36,8 @@ Este projeto é uma aplicação web mobile-first desenvolvida para profissionais
 | Categoria | Tecnologia |
 | :--- | :--- |
 | **Frontend** | Next.js, React, Tailwind CSS |
-| **Banco de Dados** | PostgreSQL, Supabase |
+| **Banco de Dados** | PostgreSQL (Neon) |
+| **Autenticação** | Better Auth, e-mail pelo Resend |
 | **ORM** | Prisma |
 | **IA** | Groq (para inferência ultrarrápida) |
 | **CI/CD** | GitHub Actions |
@@ -57,7 +58,7 @@ Este projeto é uma aplicação web mobile-first desenvolvida para profissionais
 npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
 ```
 
-Não rode no Supabase de produção atual. A mudança para o Neon está em [docs/migracao-neon.md](docs/migracao-neon.md).
+Não rode no Supabase de produção atual. A mudança para o Neon e o Better Auth está em [docs/migracao-neon.md](docs/migracao-neon.md).
 
 **Conferência somente leitura** (linhas, hash de ids e de conteúdo por tabela, sem imprimir conteúdo):
 
@@ -65,7 +66,7 @@ Não rode no Supabase de produção atual. A mudança para o Neon está em [docs
 SOURCE_DATABASE_URL="..." TARGET_DATABASE_URL="..." npm run db:check
 ```
 
-**Teste de fumaça de ponta a ponta** num Postgres local descartável, com auth falso:
+**Teste de fumaça de ponta a ponta** num Postgres local descartável, com o login de verdade e os serviços externos simulados:
 
 ```bash
 SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smoke
@@ -83,7 +84,7 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 ## 🚀 Implantação (Deployment)
 
 - **Frontend & Backend (Full Stack)**: Vercel
-- **Banco de Dados**: Supabase, em migração para o Neon ([guia](docs/migracao-neon.md)). A autenticação continua no Supabase.
+- **Banco de Dados**: Neon. Produção ainda em migração a partir do Supabase ([guia](docs/migracao-neon.md)).
 
 ---
 

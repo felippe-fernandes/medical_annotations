@@ -49,6 +49,13 @@ Faça nos dois projetos (Dev e Production) antes de colocar a chave na Vercel.
 
 Em Preview ou local, logado, abra `/api/dev/erro-teste`. A resposta é 500 e o erro aparece no projeto Dev com `[mensagem removida]`. Em produção e sem login a rota responde 404.
 
+## Provar o envio real no Preview
+
+1. Com as chaves dos projetos Dev na Vercel (Preview), faça um redeploy do preview.
+2. Entre, crie um paciente inventado e uma anotação.
+3. PostHog Dev, *Activity*: aparecem `login_concluido`, `paciente_criado` e `nota_diaria_criada`, sem nenhum texto digitado.
+4. Abra `/api/dev/erro-teste`. Sentry Dev: um erro novo com `[mensagem removida]`, e o e-mail de alerta chega.
+
 ## Como isto foi provado
 
 `smoke/observability.spec.ts` troca PostHog, Sentry e Groq por um servidor local que grava tudo o que o app tentou enviar, faz o fluxo completo e confere que nenhum texto digitado, e-mail ou id de registro aparece. Entrega nos serviços de verdade só pode ser conferida depois que os projetos existirem.

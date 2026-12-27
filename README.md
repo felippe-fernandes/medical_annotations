@@ -28,7 +28,7 @@ This project is a mobile-first web application designed for healthcare professio
 - **AI Integration (Groq)**: Generates professional medical summaries and insights from raw notes.
 - **Medication Management**: Dedicated system for tracking and updating patient medications.
 - **PDF Generation**: Easily create and export patient records and notes into PDF format.
-- **Secure Authentication**: Sign-in via Supabase Auth. The API filters every query by the signed-in user (Prisma does not go through Row Level Security).
+- **Secure Authentication**: Sign-in with Better Auth (email and password, verification and recovery by email). The API filters every query by the signed-in user.
 - **Multi-tenant Architecture**: Supports multiple users while maintaining data segregation.
 
 ## 💻 Tech Stack
@@ -36,7 +36,8 @@ This project is a mobile-first web application designed for healthcare professio
 | Category | Technology |
 | :--- | :--- |
 | **Frontend** | Next.js, React, Tailwind CSS |
-| **Database** | PostgreSQL, Supabase |
+| **Database** | PostgreSQL (Neon) |
+| **Authentication** | Better Auth, email through Resend |
 | **ORM** | Prisma |
 | **AI** | Groq (for ultra-fast inference) |
 | **CI/CD** | GitHub Actions |
@@ -57,7 +58,7 @@ This project is a mobile-first web application designed for healthcare professio
 npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
 ```
 
-Do not run it on the current Supabase production database. The move to Neon is described in [docs/migracao-neon.md](docs/migracao-neon.md).
+Do not run it on the current Supabase production database. The move to Neon and Better Auth is described in [docs/migracao-neon.md](docs/migracao-neon.md).
 
 **Read-only check** (rows, ids and content hashes per table, no content printed):
 
@@ -65,7 +66,7 @@ Do not run it on the current Supabase production database. The move to Neon is d
 SOURCE_DATABASE_URL="..." TARGET_DATABASE_URL="..." npm run db:check
 ```
 
-**End-to-end smoke test** on a disposable local Postgres, with a fake auth server:
+**End-to-end smoke test** on a disposable local Postgres, with real sign-in and stubbed external services:
 
 ```bash
 SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smoke
@@ -83,7 +84,7 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 ## 🚀 Deployment
 
 - **Frontend & Backend (Full Stack)**: Vercel
-- **Database**: Supabase, moving to Neon ([guide](docs/migracao-neon.md)). Authentication stays on Supabase.
+- **Database**: Neon. Production is still moving from Supabase ([guide](docs/migracao-neon.md), in Portuguese).
 
 ---
 
