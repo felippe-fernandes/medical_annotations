@@ -94,7 +94,7 @@ describe('data da anotação ao editar', () => {
       await edit(),
     ]
 
-    expect(shown).toEqual(['2026-03-10', '2026-03-10', '2026-03-10'])
+    expect(shown).toEqual(['10/03/2026', '10/03/2026', '10/03/2026'])
     expect(stored.data.toISOString()).toBe(original)
     expect(stored.detalhesExtras).toBe('só o texto mudou')
   })
@@ -102,10 +102,10 @@ describe('data da anotação ao editar', () => {
   it('muda quando a pessoa escolhe outro dia, e continua lá', async () => {
     save('2026-03-10T12:00:00.000Z')
 
-    await edit(() => fireEvent.change(field('data'), { target: { value: '2026-03-08' } }))
+    await edit(() => fireEvent.change(field('data'), { target: { value: '08/03/2026' } }))
 
     expect(stored.data.toISOString().slice(0, 10)).toBe('2026-03-08')
-    expect(await edit()).toBe('2026-03-08')
+    expect(await edit()).toBe('08/03/2026')
     expect(stored.data.toISOString().slice(0, 10)).toBe('2026-03-08')
   })
 })

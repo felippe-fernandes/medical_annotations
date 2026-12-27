@@ -1,6 +1,6 @@
 "use client";
 
-import { parseDateToLocal } from "@/lib/dateUtils";
+import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { LatestNote, PatientsWithNotes } from "@/lib/types";
 import { useUnauthorizedHandler } from "@/lib/utils/api";
 import { format, startOfDay, subDays } from "date-fns";
@@ -45,8 +45,9 @@ export function DashboardClient() {
 
     try {
       const params = new URLSearchParams({
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
+        startDate: formatLocalDate(startDate),
+        endDate: formatLocalDate(endDate),
+        today: formatLocalDate(new Date()),
       });
 
       const response = await fetch(`/api/dashboard/stats?${params}`);
@@ -344,7 +345,7 @@ export function DashboardClient() {
                         <p className="font-medium text-slate-100">{patient.nome}</p>
                         {patient.dataNascimento && (
                           <p className="text-xs text-slate-500">
-                            {format(new Date(patient.dataNascimento), "dd/MM/yyyy")}
+                            {format(parseDateToLocal(patient.dataNascimento), "dd/MM/yyyy")}
                           </p>
                         )}
                       </div>

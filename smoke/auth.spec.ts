@@ -59,6 +59,7 @@ test("redefinir a senha pelo e-mail encerra as sessões e troca a senha", async 
   await other.context().setExtraHTTPHeaders({ "x-forwarded-for": ipHeaders()["x-forwarded-for"] });
   await other.goto("/login");
   await other.getByRole("link", { name: "Esqueci minha senha" }).click();
+  await expect(other.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
   await other.getByLabel("Email").fill(email);
   await other.getByRole("button", { name: "Enviar link" }).click();
   await expect(other.getByRole("status")).toContainText("Se existir uma conta");

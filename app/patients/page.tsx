@@ -1,3 +1,4 @@
+import { parseDateToLocal } from "@/lib/dateUtils";
 import { Logo } from "@/components/layout/Logo";
 import { ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
@@ -68,7 +69,7 @@ export default async function PatientsPage() {
                     <h3 className="font-semibold text-slate-100">{patient.nome}</h3>
                     {patient.dataNascimento && (
                       <p className="text-sm text-slate-500">
-                        {new Date(patient.dataNascimento).toLocaleDateString('pt-BR')}
+                        {parseDateToLocal(patient.dataNascimento).toLocaleDateString('pt-BR')}
                       </p>
                     )}
                   </div>
