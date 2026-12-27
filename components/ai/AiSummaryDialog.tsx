@@ -103,10 +103,13 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
         return;
       }
 
-      const data = await response.json();
+      // Quando a hospedagem corta a requisição, a resposta não é JSON.
+      const data = await response.json().catch(() => null);
 
-      if (!response.ok) {
-        throw new Error(data.error || "Erro ao gerar resumo");
+      if (!response.ok || !data) {
+        throw new Error(
+          data?.error || "O resumo não chegou. Escolha um período menor e gere de novo."
+        );
       }
 
       setResumo(data.resumo);
