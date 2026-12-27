@@ -26,6 +26,9 @@ const env = {
   NEXT_PUBLIC_POSTHOG_HOST: withObservability ? "http://localhost:54999" : "",
   NEXT_PUBLIC_SENTRY_DSN: withObservability ? "http://smoke@localhost:54999/1" : "",
   SENTRY_AUTH_TOKEN: "",
+  // localhost não é produção: o teste usa o interruptor, o mesmo do teste pontual em Preview.
+  NEXT_PUBLIC_APP_ENV: "",
+  NEXT_PUBLIC_POSTHOG_TESTE: "1",
 };
 
 export default defineConfig({
