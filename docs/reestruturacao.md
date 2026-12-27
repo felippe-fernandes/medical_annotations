@@ -17,6 +17,7 @@ Estado em 27/12/2026. Feito: etapas 0, 1 e o preparo da 2. As etapas 3 (qualidad
 - **Sessão de 30 dias**, renovada com o uso. No cutover todos entram de novo uma vez.
 - **Duas janelas de cutover** (banco, depois login), para saber a causa se algo quebrar.
 - **Modelo de IA trocado** para `openai/gpt-oss-120b`: o anterior foi desligado pela Groq no plano gratuito.
+- **PostHog com um projeto só, o de produção.** Preview e local não enviam evento; há um interruptor para teste pontual ([observabilidade.md](observabilidade.md)). O Sentry segue com Dev e Production.
 - **Nome:** Medical Notes na tela, `medical-notes` nos nomes técnicos. A URL do repositório e o endereço `vercel.app` continuam iguais.
 
 Não foi mexido: layout das telas, ordem das anotações, conteúdo do PDF (fora nome e data de nascimento), versão do Next.js e datas já gravadas. Datas deslocadas pelo bug antigo serão corrigidas à mão.
@@ -25,10 +26,10 @@ Não foi mexido: layout das telas, ordem das anotações, conteúdo do PDF (fora
 
 | | `develop` antes | com os PRs abaixo |
 | --- | --- | --- |
-| Testes de unidade | 131 (17 arquivos) | 174 (23 arquivos) |
+| Testes de unidade | 131 (17 arquivos) | 191 (26 arquivos) |
 | Testes de fumaça | 8 | 16 |
-| Cobertura de linhas | 25,1% | 30,6% |
-| Arquivos / linhas versionados | 135 / 12.161 | 154 / 13.409 (sem os documentos deste PR) |
+| Cobertura de linhas | 25,1% | 33,5% |
+| Arquivos / linhas versionados | 135 / 12.161 | 158 / 13.674 (sem os documentos deste PR) |
 | Dependências (app / dev) | 25 / 19 | 25 / 19 (sai Supabase, entram Better Auth e bcryptjs) |
 | Migrations | 2 | 3, todas aditivas |
 | JS compartilhado | 106 kB | 106 kB |
@@ -48,6 +49,7 @@ Lint e tipos limpos antes e depois.
 | #76 | Better Auth | alto: login inteiro. Preview precisa das variáveis antes | reverter o merge; as tabelas podem ficar |
 | #77 | Importação de usuários (depois do #76) | baixo: só roda à mão | reverter o merge |
 | #78 | Nome Medical Notes | baixo | reverter o merge |
+| #80 | PostHog só em produção | baixo | reverter o merge |
 | este | Guias e relatório (por último) | nenhum no app | reverter o merge |
 | #73 | `develop` → `main`, só na janela 2 | alto: vai para produção | Instant Rollback, ver o guia |
 
@@ -62,7 +64,7 @@ Os de segurança não ficam neste repositório público; estão no relatório en
 
 ## Provado e não provado
 
-**Provado** em Postgres descartável, com serviços externos simulados: cadastro, confirmação, sessão, saída, recuperação de senha, limite de tentativas, isolamento entre usuários, importação (inclusive simulação e repetição), ensaio de dump, restore, conferência, importação e trava do build, datas em outros fusos, e nada médico nos eventos e erros. O CI passou nos PRs #74 a #78.
+**Provado** em Postgres descartável, com serviços externos simulados: cadastro, confirmação, sessão, saída, recuperação de senha, limite de tentativas, isolamento entre usuários, importação (inclusive simulação e repetição), ensaio de dump, restore, conferência, importação e trava do build, datas em outros fusos, e nada médico nos eventos e erros. O CI passou nos PRs #74 a #78 e #80.
 
 **Não provado:** nenhuma chamada real a Groq, Resend, PostHog ou Sentry; preview na Vercel; importação contra o Supabase de verdade; calendário nativo em iPhone e Android; atalho instalado em aparelho; cookies no domínio real.
 
@@ -95,7 +97,7 @@ Só com paciente inventado, em Preview. Hoje existe um único papel (quem cadast
 | 1 | Trocar a senha da conta demo e a do banco no Supabase | as duas já ficaram expostas |
 | 2 | Criar os projetos Neon (produção e desenvolvimento) | o preview não tem banco |
 | 3 | Criar as API keys do Resend (dev e produção) | confirmação e recuperação de senha |
-| 4 | Criar os projetos PostHog e Sentry (dev e produção) | [observabilidade.md](observabilidade.md) |
+| 4 | Criar o projeto PostHog (só produção) e os projetos Sentry (dev e produção) | [observabilidade.md](observabilidade.md) |
 | 5 | Criar as variáveis de Preview na Vercel | [migracao-neon.md](migracao-neon.md), "Preview" |
 | 6 | Mergear os PRs na ordem acima, na `develop` | o preview passa a ter o código novo |
 | 7 | Rodar o teste manual no preview | o que o CI não cobre |
