@@ -2,14 +2,13 @@ import { audited } from "@/lib/db/audit";
 import { ownedPatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // GET - List all patients
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(
@@ -40,8 +39,7 @@ export async function GET() {
 // POST - Create new patient
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(

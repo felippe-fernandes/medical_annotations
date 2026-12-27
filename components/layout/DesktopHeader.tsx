@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,8 +12,7 @@ export function DesktopHeader() {
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await authClient.signOut();
       router.push("/login");
       router.refresh();
     } catch (error) {

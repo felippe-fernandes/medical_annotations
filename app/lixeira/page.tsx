@@ -2,16 +2,13 @@ import { DesktopHeader } from "@/components/layout/DesktopHeader";
 import { Logo } from "@/components/layout/Logo";
 import { TrashList } from "@/components/trash/TrashList";
 import { listTrash } from "@/lib/db/trash";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function TrashPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     redirect("/login");

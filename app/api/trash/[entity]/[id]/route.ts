@@ -1,6 +1,6 @@
 import { PURGE_CONFIRMATION, TRASH_KINDS, purgeFromTrash, restoreFromTrash, type TrashKind, type TrashResult } from "@/lib/db/trash";
 import { captureError } from "@/lib/observability/server";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 type Params = { params: Promise<{ entity: string; id: string }> };
@@ -12,8 +12,7 @@ async function handle(
   action: (userId: string, kind: TrashKind, id: string) => Promise<TrashResult | "unconfirmed">
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json({ error: "Não autorizado" }, { status: 401 });

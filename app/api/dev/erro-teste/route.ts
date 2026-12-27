@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +10,7 @@ export async function GET() {
   const notFound = () => new Response("Não encontrado.", { status: 404 });
   if (process.env.VERCEL_ENV === "production") return notFound();
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return notFound();
 
   throw new Error("Erro de teste de observabilidade");

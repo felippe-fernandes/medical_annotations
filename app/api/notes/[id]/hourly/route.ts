@@ -1,7 +1,7 @@
 import { audited } from "@/lib/db/audit";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // POST - Create new hourly note
@@ -10,8 +10,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(

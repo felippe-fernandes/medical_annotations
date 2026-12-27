@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Users, LogOut } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { useState } from "react";
 
 export function BottomNav() {
@@ -21,8 +21,7 @@ export function BottomNav() {
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await authClient.signOut();
       router.push("/login");
       router.refresh();
     } catch (error) {

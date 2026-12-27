@@ -2,7 +2,7 @@
 
 import { capture, identify } from "@/lib/observability/client";
 import { Logo } from "@/components/layout/Logo";
-import { createClient } from "@/lib/supabase/client";
+import { authClient, authErrorMessage } from "@/lib/auth/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,19 +20,19 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
-
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await authClient.signIn.email({
       email,
       password,
+      // Se o e-mail ainda não foi confirmado, o novo link leva para cá.
+      callbackURL: "/patients",
     });
 
     if (error) {
-      setError(error.message);
+      setError(authErrorMessage(error));
       toast.error("Erro ao fazer login. Verifique suas credenciais.");
       setLoading(false);
     } else {
-      if (data.user) identify(data.user.id);
+      identify(data.user.id);
       capture("login_concluido");
       toast.success("Login realizado com sucesso!");
       router.push("/patients");
@@ -93,6 +93,12 @@ export default function LoginPage() {
                   className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
                   placeholder="••••••••"
                 />
+              </div>
+
+              <div className="text-right">
+                <Link href="/forgot-password" className="text-sm text-blue-400 hover:text-blue-300">
+                  Esqueci minha senha
+                </Link>
               </div>
 
               {/* Error Message */}

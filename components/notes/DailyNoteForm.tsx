@@ -1,5 +1,6 @@
 "use client";
 
+import { authClient } from "@/lib/auth/client";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock, Pill, Plus, Trash2, X } from "lucide-react";
@@ -138,7 +139,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
         if (response.status === 401) {
           try {
-            await fetch("/api/auth/logout", { method: "POST" });
+            await authClient.signOut();
           } catch (error) {
             console.error("Erro ao fazer logout:", error);
           } finally {
@@ -216,7 +217,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
       // Se retornar 401, redirecionar para o login
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } catch (error) {
           console.error("Erro ao fazer logout:", error);
         } finally {
@@ -271,7 +272,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } catch (error) {
           console.error("Erro ao fazer logout:", error);
         } finally {

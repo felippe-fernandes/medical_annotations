@@ -3,14 +3,12 @@
  */
 import { GET } from '../route'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { getUser } from '@/lib/auth/session'
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>
 
 const signedInAs = (user: { id: string } | null) =>
-  (createClient as jest.Mock).mockResolvedValue({
-    auth: { getUser: jest.fn().mockResolvedValue({ data: { user }, error: null }) },
-  })
+  (getUser as jest.Mock).mockResolvedValue(user)
 
 describe('/api/export', () => {
   beforeEach(() => {

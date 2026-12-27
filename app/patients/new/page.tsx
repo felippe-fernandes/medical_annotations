@@ -1,9 +1,12 @@
 import { Logo } from "@/components/layout/Logo";
 import { PatientForm } from "@/components/patients/PatientForm";
+import { requireUser } from "@/lib/auth/session";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
-export default function NewPatientPage() {
+export default async function NewPatientPage() {
+  await requireUser();
+
   return (
     <div className="min-h-screen bg-slate-900">
       <div className="max-w-2xl mx-auto p-4">

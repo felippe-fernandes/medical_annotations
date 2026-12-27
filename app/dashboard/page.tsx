@@ -1,8 +1,11 @@
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
 import { DataActions } from "@/components/dashboard/DataActions";
 import { Logo } from "@/components/layout/Logo";
+import { requireUser } from "@/lib/auth/session";
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  await requireUser();
+
   return (
     <>
       <div className="max-w-6xl mx-auto p-4">

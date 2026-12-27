@@ -1,7 +1,7 @@
 import { ownedPatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { sanitizeUserInput } from "@/lib/utils/security";
 import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
@@ -9,8 +9,7 @@ import { NextResponse } from "next/server";
 // POST - Generate AI summary of a patient's notes
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(

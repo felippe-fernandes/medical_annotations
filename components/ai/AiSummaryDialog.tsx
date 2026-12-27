@@ -1,5 +1,6 @@
 "use client";
 
+import { authClient } from "@/lib/auth/client";
 import { capture } from "@/lib/observability/client";
 import { Calendar, Download, Edit2, Eye, Loader2, Sparkles, Tag, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
         // Se retornar 401, redirecionar para o login
         if (response.status === 401) {
           try {
-            await fetch("/api/auth/logout", { method: "POST" });
+            await authClient.signOut();
           } catch (error) {
             console.error("Erro ao fazer logout:", error);
           } finally {
@@ -94,7 +95,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } catch (error) {
           console.error("Erro ao fazer logout:", error);
         } finally {

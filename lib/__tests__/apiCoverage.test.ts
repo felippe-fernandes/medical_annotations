@@ -14,10 +14,13 @@ const routes = (dir: string): string[] =>
     return entry.name === 'route.ts' ? [path] : []
   })
 
+// As rotas do Better Auth não recebem id de registro: quem as protege é a biblioteca.
+const library = join(api, 'auth', '[...all]', 'route.ts')
+
 describe('cobertura de isolamento entre usuários', () => {
   const spec = readFileSync(join(root, 'smoke', 'isolation.spec.ts'), 'utf8')
 
-  it.each(routes(api))('%s tem todos os métodos atacados no teste de isolamento', (file) => {
+  it.each(routes(api).filter((file) => file !== library))('%s tem todos os métodos atacados no teste de isolamento', (file) => {
     const route = '/api/' + relative(api, join(file, '..')).split(sep).join('/')
     const methods = [...readFileSync(file, 'utf8').matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g)]
       .map((match) => match[1].toLowerCase())
