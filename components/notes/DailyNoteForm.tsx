@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLocalDate } from "@/lib/dateUtils";
+import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock, Pill, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -83,17 +83,22 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
   );
   const [newHourlyHora, setNewHourlyHora] = useState(getCurrentBrazilTime());
   const [newHourlyDesc, setNewHourlyDesc] = useState("");
+  // Preenchido assim que a anotação existe no servidor, para que uma nova
+  // tentativa atualize a mesma em vez de criar outra.
+  const [savedNoteId, setSavedNoteId] = useState(initialData?.id);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
     setValue,
+    getValues,
   } = useForm<DailyNoteFormData>({
     resolver: zodResolver(dailyNoteSchema),
     defaultValues: {
       data: initialData?.data
-        ? formatLocalDate(new Date(initialData.data))
+        ? formatLocalDate(parseDateToLocal(initialData.data))
         : formatLocalDate(new Date()),
       horaDormiu: initialData?.horaDormiu || "",
       horaAcordou: initialData?.horaAcordou || "",
@@ -168,11 +173,11 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
       .map((med) => `- ${med.nome} (${med.dosagem}) - ${med.frequencia}`)
       .join("\n");
 
-    setValue(
-      "detalhesExtras",
-      `Medicamentos em uso:\n${medsText}\n\n${initialData?.detalhesExtras || ""
-      }`
-    );
+    const block = `Medicamentos em uso:\n${medsText}`;
+    const current = getValues("detalhesExtras") || "";
+    if (!current.includes(block)) {
+      setValue("detalhesExtras", `${block}\n\n${current}`);
+    }
   };
 
   // Funções para anotações horárias
@@ -194,11 +199,17 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
     setHourlyNotes((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const updateHourlyNote = (index: number, changes: Partial<HourlyNote>) => {
+    setHourlyNotes((prev) =>
+      prev.map((note, i) => (i === index ? { ...note, ...changes } : note))
+    );
+  };
+
   const deleteHourlyNoteFromServer = async (id: string) => {
     if (!confirm("Deseja realmente deletar este registro?")) return;
 
     try {
-      const response = await fetch(`/api/notes/${initialData!.id}/hourly/${id}`, {
+      const response = await fetch(`/api/notes/${savedNoteId}/hourly/${id}`, {
         method: "DELETE",
       });
 
@@ -227,12 +238,14 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
   const onSubmit = async (data: DailyNoteFormData) => {
     setIsLoading(true);
+    setSaveError(null);
+    const pendingHourlyNotes = hourlyNotes.filter((note) => !note.id);
+    const sessionExpired =
+      "Sua sessão expirou. Sem fechar esta tela, faça login em outra aba e tente de novo.";
     try {
-      const url = initialData
-        ? `/api/notes/${initialData.id}`
-        : "/api/notes";
+      const url = savedNoteId ? `/api/notes/${savedNoteId}` : "/api/notes";
 
-      const method = initialData ? "PUT" : "POST";
+      const method = savedNoteId ? "PUT" : "POST";
 
       // Salvar anotação diária
       const response = await fetch(url, {
@@ -249,7 +262,13 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         }),
       });
 
-      // Se retornar 401, redirecionar para o login
+      // Se retornar 401, redirecionar para o login. Com registros horários ainda
+      // não salvos, fica na tela para não perdê-los.
+      if (response.status === 401 && pendingHourlyNotes.length > 0) {
+        setSaveError(`Nada foi salvo agora. ${sessionExpired}`);
+        return;
+      }
+
       if (response.status === 401) {
         try {
           await fetch("/api/auth/logout", { method: "POST" });
@@ -267,30 +286,46 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
       }
 
       const result = await response.json();
+      setSavedNoteId(result.id);
 
       // Salvar anotações horárias novas (que não têm ID)
-      const newHourlyNotes = hourlyNotes.filter((note) => !note.id);
-      for (const hourlyNote of newHourlyNotes) {
-        const hourlyResponse = await fetch(`/api/notes/${result.id}/hourly`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            hora: hourlyNote.hora,
-            descricao: hourlyNote.descricao,
-          }),
-        });
+      let failures = 0;
+      let expired = false;
+      for (const hourlyNote of pendingHourlyNotes) {
+        try {
+          const hourlyResponse = await fetch(`/api/notes/${result.id}/hourly`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              hora: hourlyNote.hora,
+              descricao: hourlyNote.descricao,
+            }),
+          });
 
-        // Se retornar 401 nas anotações horárias, redirecionar para o login
-        if (hourlyResponse.status === 401) {
-          try {
-            await fetch("/api/auth/logout", { method: "POST" });
-          } catch (error) {
-            console.error("Erro ao fazer logout:", error);
-          } finally {
-            window.location.href = "/login";
+          if (!hourlyResponse.ok) {
+            expired ||= hourlyResponse.status === 401;
+            failures++;
+            continue;
           }
-          return;
+
+          const created = await hourlyResponse.json();
+          setHourlyNotes((prev) =>
+            prev.map((note) =>
+              note === hourlyNote ? { ...note, id: created.id } : note
+            )
+          );
+        } catch (error) {
+          console.error(error);
+          failures++;
         }
+      }
+
+      if (failures > 0) {
+        setSaveError(
+          `A anotação foi salva, mas ${failures} registro(s) por horário não. ` +
+            (expired ? sessionExpired : "Confira os registros marcados e tente de novo.")
+        );
+        return;
       }
 
       router.push(`/patients/${patientId}/notes/${result.id}`);
@@ -489,10 +524,30 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                 key={note.id || index}
                 className="flex items-start gap-3 p-3 bg-slate-900 rounded-lg"
               >
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-blue-400">{note.hora}</p>
-                  <p className="text-sm text-slate-300">{note.descricao}</p>
-                </div>
+                {saveError && !note.id ? (
+                  <div className="flex-1 space-y-2">
+                    <p className="text-xs text-red-400">Ainda não salvo</p>
+                    <input
+                      type="time"
+                      aria-label="Hora do registro não salvo"
+                      value={note.hora}
+                      onChange={(e) => updateHourlyNote(index, { hora: e.target.value })}
+                      className="px-3 py-2 border border-slate-600 rounded-lg text-sm"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Descrição do registro não salvo"
+                      value={note.descricao}
+                      onChange={(e) => updateHourlyNote(index, { descricao: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-600 rounded-lg text-sm"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-blue-400">{note.hora}</p>
+                    <p className="text-sm text-slate-300">{note.descricao}</p>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -558,6 +613,12 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         />
       </div>
 
+      {saveError && (
+        <div role="alert" className="p-3 rounded-lg border border-red-500 bg-red-950 text-sm text-red-200">
+          {saveError}
+        </div>
+      )}
+
       {/* Botões */}
       <div className="flex gap-3 pt-4">
         <button
@@ -565,7 +626,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
           disabled={isLoading}
           className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
         >
-          {isLoading ? "Salvando..." : initialData ? "Atualizar" : "Criar Anotação"}
+          {isLoading ? "Salvando..." : saveError ? "Tentar salvar de novo" : initialData ? "Atualizar" : "Criar Anotação"}
         </button>
         <button
           type="button"
