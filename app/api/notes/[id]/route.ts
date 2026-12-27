@@ -2,7 +2,8 @@ import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
-import { sanitizeUserInput, validateHumor, validateTags } from "@/lib/utils/security";
+import { parseLocalDate } from "@/lib/dateUtils";
+import { validateHumor, validateTags } from "@/lib/utils/security";
 import { NextResponse } from "next/server";
 
 // GET - Get note by ID
@@ -127,13 +128,20 @@ export async function PUT(
       );
     }
 
+    // A data só é regravada quando o dia muda, para que editar o resto da
+    // anotação não altere o valor guardado.
+    const day = data ? String(data).slice(0, 10) : undefined;
+    const dayChanged = day && day !== existingNote.data.toISOString().slice(0, 10);
+
+    // O texto é guardado como foi digitado. A proteção contra XSS é a exibição,
+    // onde o React escapa o conteúdo.
     const updateData: any = {
-      data: data ? new Date(data) : undefined,
+      data: dayChanged ? parseLocalDate(day) : undefined,
       horaDormiu: horaDormiu !== undefined ? horaDormiu : undefined,
       horaAcordou: horaAcordou !== undefined ? horaAcordou : undefined,
       humor: humor !== undefined ? humor : undefined,
-      detalhesExtras: detalhesExtras !== undefined ? sanitizeUserInput(detalhesExtras) : undefined,
-      tags: tags !== undefined ? tags.map((tag: string) => sanitizeUserInput(tag)) : undefined,
+      detalhesExtras,
+      tags,
     };
 
     const note = await audited(user.id, "update", "daily_note", (tx) =>
