@@ -11,7 +11,7 @@ O redirect vale assim que este código chega na `main`. **Se o domínio novo ain
 3. Abrir `https://medical-notes.felippefernandes.com` e fazer login. O app de hoje já responde ali.
 4. Supabase, Authentication, URL Configuration: trocar o Site URL para o domínio novo e adicionar `https://medical-notes.felippefernandes.com/**` nas Redirect URLs. Sem isso, e-mails de confirmação continuam apontando para o endereço antigo.
 5. Vercel, variável `NEXT_PUBLIC_APP_URL=https://medical-notes.felippefernandes.com` só em Production.
-6. Só então fazer o merge de `develop` em `main` (junto com o cutover do banco, ver [migracao-neon.md](migracao-neon.md)).
+6. Só então fazer o merge de `develop` em `main`, depois que o banco já estiver no Neon (a "Janela 2" de [migracao-neon.md](migracao-neon.md)).
 
 ## O que o usuário vai notar
 

@@ -84,7 +84,7 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 ## 🚀 Implantação (Deployment)
 
 - **Frontend & Backend (Full Stack)**: Vercel
-- **Banco de Dados**: Supabase
+- **Banco de Dados**: Supabase, em migração para o Neon ([guia](docs/migracao-neon.md)). A autenticação continua no Supabase.
 
 ---
 
