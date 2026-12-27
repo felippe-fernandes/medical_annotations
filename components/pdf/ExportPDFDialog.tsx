@@ -1,5 +1,6 @@
 "use client";
 
+import { capture } from "@/lib/observability/client";
 import { useState, useMemo } from "react";
 import { Download, X, Calendar, Tag } from "lucide-react";
 import { generatePatientPDF } from "@/lib/pdf-export";
@@ -50,6 +51,7 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
     }
 
     generatePatientPDF(patient, options);
+    capture("pdf_exportado");
     onClose();
   };
 

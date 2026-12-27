@@ -1,5 +1,6 @@
 "use client";
 
+import { capture, identify } from "@/lib/observability/client";
 import { Logo } from "@/components/layout/Logo";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
@@ -21,7 +22,7 @@ export default function LoginPage() {
 
     const supabase = createClient();
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -31,6 +32,8 @@ export default function LoginPage() {
       toast.error("Erro ao fazer login. Verifique suas credenciais.");
       setLoading(false);
     } else {
+      if (data.user) identify(data.user.id);
+      capture("login_concluido");
       toast.success("Login realizado com sucesso!");
       router.push("/patients");
       router.refresh();

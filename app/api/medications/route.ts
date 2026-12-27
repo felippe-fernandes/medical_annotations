@@ -1,3 +1,4 @@
+import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -97,5 +98,6 @@ export async function POST(request: Request) {
     },
   });
 
+  track(user.id, "medicamento_criado");
   return NextResponse.json(medication, { status: 201 });
 }

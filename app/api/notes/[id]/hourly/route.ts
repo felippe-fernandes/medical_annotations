@@ -1,3 +1,4 @@
+import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -56,9 +57,10 @@ export async function POST(
       },
     });
 
+    track(user.id, "nota_horaria_criada");
     return NextResponse.json(hourlyNote, { status: 201 });
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/notes/[id]/hourly");
     return NextResponse.json(
       { error: "Erro ao criar registro horário" },
       { status: 500 }

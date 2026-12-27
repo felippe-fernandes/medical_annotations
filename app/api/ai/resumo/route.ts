@@ -1,3 +1,4 @@
+import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeUserInput } from "@/lib/utils/security";
@@ -152,6 +153,10 @@ ${JSON.stringify(notesData, null, 2)}
 
 Gere o relatório completo seguindo o formato acima, sendo fiel às informações registradas.`;
 
+    const startedAt = Date.now();
+    const reportGeneration = (sucesso: boolean) =>
+      track(user.id, "resumo_ia_gerado", { sucesso, duracao_ms: Date.now() - startedAt });
+
     const chatCompletion = await groq.chat.completions.create({
       messages: [
         {
@@ -166,7 +171,11 @@ Gere o relatório completo seguindo o formato acima, sendo fiel às informaçõe
       model: "llama-3.3-70b-versatile",
       temperature: 0.3,
       max_tokens: 4000,
+    }).catch((error: unknown) => {
+      reportGeneration(false);
+      throw error;
     });
+    reportGeneration(true);
 
     const resumo = chatCompletion.choices[0]?.message?.content || "";
 
@@ -184,7 +193,7 @@ Gere o relatório completo seguindo o formato acima, sendo fiel às informaçõe
     });
 
   } catch (error) {
-    console.error("Erro ao gerar resumo:", error);
+    await captureError(error, "/api/ai/resumo");
     return NextResponse.json(
       { error: "Erro ao gerar resumo com IA" },
       { status: 500 }

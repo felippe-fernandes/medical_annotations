@@ -1,3 +1,4 @@
+import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -26,7 +27,7 @@ export async function GET() {
     });
     return NextResponse.json(patients);
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/patients");
     return NextResponse.json(
       { error: "Erro ao buscar pacientes" },
       { status: 500 }
@@ -65,9 +66,10 @@ export async function POST(request: Request) {
       },
     });
 
+    track(user.id, "paciente_criado");
     return NextResponse.json(patient, { status: 201 });
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/patients");
     return NextResponse.json(
       { error: "Erro ao criar paciente" },
       { status: 500 }

@@ -1,3 +1,4 @@
+import { captureError, track } from "@/lib/observability/server";
 import { parseLocalDate } from "@/lib/dateUtils";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -82,9 +83,10 @@ export async function POST(request: Request) {
       },
     });
 
+    track(user.id, "nota_diaria_criada");
     return NextResponse.json(note, { status: 201 });
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/notes");
     return NextResponse.json(
       { error: "Erro ao criar anotação" },
       { status: 500 }

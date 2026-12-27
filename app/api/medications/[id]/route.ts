@@ -1,3 +1,4 @@
+import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
@@ -97,6 +98,10 @@ export async function PUT(
       },
     },
   });
+
+  for (const change of changes) {
+    track(user.id, "medicamento_alterado", { campo: change.campo });
+  }
 
   return NextResponse.json(medication);
 }
