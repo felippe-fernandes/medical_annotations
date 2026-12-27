@@ -15,7 +15,6 @@
 - [About](#-about)
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
-- [Demo Account](#-demo-account)
 - [Deployment](#-deployment)
 
 ---
@@ -30,7 +29,7 @@ This project is a mobile-first web application designed for healthcare professio
 - **AI Integration (Groq)**: Generates professional medical summaries and insights from raw notes.
 - **Medication Management**: Dedicated system for tracking and updating patient medications.
 - **PDF Generation**: Easily create and export patient records and notes into PDF format.
-- **Secure Authentication**: Robust authentication and Row Level Security (RLS) via Supabase.
+- **Secure Authentication**: Sign-in via Supabase Auth. The API filters every query by the signed-in user (Prisma does not go through Row Level Security).
 - **Multi-tenant Architecture**: Supports multiple users while maintaining data segregation.
 
 ## 💻 Tech Stack
@@ -42,15 +41,6 @@ This project is a mobile-first web application designed for healthcare professio
 | **ORM** | Prisma |
 | **AI** | Groq (for ultra-fast inference) |
 | **CI/CD** | GitHub Actions |
-
-## 🧪 Demo Account
-
-For recruiters and evaluators who want to explore the application with pre-filled data:
-
-- **Email:** `teste@teste.com`
-- **Password:** `123`
-
----
 
 ## 🗄️ Database migrations
 
