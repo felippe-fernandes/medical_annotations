@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDateToLocal } from "@/lib/dateUtils";
 import { LatestNote, PatientsWithNotes } from "@/lib/types";
 import { useUnauthorizedHandler } from "@/lib/utils/api";
 import { format, startOfDay, subDays } from "date-fns";
@@ -291,7 +292,7 @@ export function DashboardClient() {
                         <div>
                           <p className="font-medium text-slate-100">{note.patient.nome}</p>
                           <p className="text-sm text-slate-500">
-                            {format(new Date(note.data), "dd 'de' MMMM", { locale: ptBR })}
+                            {format(parseDateToLocal(note.data), "dd 'de' MMMM", { locale: ptBR })}
                           </p>
                         </div>
                         {note.humor && (
