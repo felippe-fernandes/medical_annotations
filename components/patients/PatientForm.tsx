@@ -1,8 +1,9 @@
 "use client";
 
+import { DateField } from "@/components/ui/DateTimeFields";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
@@ -28,6 +29,7 @@ export function PatientForm({ initialData }: PatientFormProps) {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<PatientFormData>({
     resolver: zodResolver(patientSchema),
@@ -94,11 +96,17 @@ export function PatientForm({ initialData }: PatientFormProps) {
         <label htmlFor="dataNascimento" className="block text-sm font-medium text-slate-300 mb-1">
           Data de Nascimento
         </label>
-        <input
-          {...register("dataNascimento")}
-          type="date"
-          id="dataNascimento"
-          className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+        <Controller
+          control={control}
+          name="dataNascimento"
+          render={({ field }) => (
+            <DateField
+              id="dataNascimento"
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          )}
         />
       </div>
 

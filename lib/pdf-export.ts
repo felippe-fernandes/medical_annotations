@@ -86,7 +86,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   if (patient.dataNascimento) {
     yPosition += 7;
-    const birthDate = format(new Date(patient.dataNascimento), "dd/MM/yyyy");
+    const birthDate = format(parseDateToLocal(patient.dataNascimento), "dd/MM/yyyy");
     doc.text(`Data de Nascimento: ${birthDate}`, margin + 5, yPosition);
   }
 
