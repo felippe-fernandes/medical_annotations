@@ -1,4 +1,4 @@
-# 🩺 Medical Annotations
+# 🩺 Medical Notes
 
 > **Sistema web mobile-first para registro e rastreamento de anotações médicas diárias de pacientes com IA integrada.**
 

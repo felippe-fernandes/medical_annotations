@@ -1,4 +1,4 @@
-# 🩺 Medical Annotations
+# 🩺 Medical Notes
 
 > **Mobile-first web system for recording and tracking daily medical notes for patients with integrated AI.**
 

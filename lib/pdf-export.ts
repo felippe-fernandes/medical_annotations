@@ -36,7 +36,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   doc.setFontSize(28);
   doc.setTextColor(255, 255, 255);
-  doc.text("Med Notes", margin, yPosition + 10);
+  doc.text("Medical Notes", margin, yPosition + 10);
 
   doc.setFontSize(10);
   doc.setTextColor(219, 234, 254);
