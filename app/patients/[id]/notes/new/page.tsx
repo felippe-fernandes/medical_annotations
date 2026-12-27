@@ -1,5 +1,6 @@
 import { Logo } from "@/components/layout/Logo";
 import { DailyNoteForm } from "@/components/notes/DailyNoteForm";
+import { ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft } from "lucide-react";
@@ -23,10 +24,7 @@ export default async function NewNotePage({
   }
 
   const patient = await prisma.patient.findFirst({
-    where: {
-      id,
-      userId: user.id
-    },
+    where: { id, ...ownedPatient(user.id) },
   });
 
   if (!patient) {

@@ -84,6 +84,13 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 
 ---
 
+## 🗑️ Lixeira, exportação e auditoria
+
+- Excluir paciente, anotação, registro por horário ou medicamento só preenche `deletedAt`. O item vai para `/lixeira`, onde pode ser restaurado. A exclusão definitiva é manual e exige digitar `EXCLUIR`.
+- `GET /api/export` baixa todos os dados do usuário logado em JSON, incluindo a lixeira.
+- `audit_logs` registra quem, quando, o tipo do registro e o id. Nunca o conteúdo.
+- O build de produção falha (conferência somente leitura, `scripts/check-schema.mjs`) se o banco ainda não tiver essas colunas, e o deploy anterior continua no ar.
+
 ## 🚀 Implantação (Deployment)
 
 - **Frontend & Backend (Full Stack)**: Vercel

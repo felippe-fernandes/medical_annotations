@@ -1,4 +1,5 @@
 import { Logo } from "@/components/layout/Logo";
+import { ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { Plus } from "lucide-react";
@@ -16,11 +17,11 @@ export default async function PatientsPage() {
   }
 
   const patients = await prisma.patient.findMany({
-    where: { userId: user.id },
+    where: ownedPatient(user.id),
     orderBy: { createdAt: 'desc' },
     include: {
       _count: {
-        select: { dailyNotes: true }
+        select: { dailyNotes: { where: { deletedAt: null } } }
       }
     }
   });

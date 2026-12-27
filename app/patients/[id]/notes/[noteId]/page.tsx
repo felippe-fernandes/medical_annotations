@@ -32,6 +32,7 @@ export default async function NoteDetailPage({
     include: {
       patient: true,
       hourlyNotes: {
+        where: { deletedAt: null },
         orderBy: { hora: 'asc' }
       },
     },
@@ -41,7 +42,7 @@ export default async function NoteDetailPage({
     notFound();
   }
 
-  if (note.patient.userId !== user.id) {
+  if (note.patient.userId !== user.id || note.deletedAt || note.patient.deletedAt) {
     notFound();
   }
 

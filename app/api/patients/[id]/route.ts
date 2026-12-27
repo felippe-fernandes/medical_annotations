@@ -1,3 +1,5 @@
+import { audited } from "@/lib/db/audit";
+import { ownedPatient } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -21,12 +23,10 @@ export async function GET(
 
     const { id } = await params;
     const patient = await prisma.patient.findFirst({
-      where: {
-        id,
-        userId: user.id
-      },
+      where: { id, ...ownedPatient(user.id) },
       include: {
         dailyNotes: {
+          where: { deletedAt: null },
           orderBy: { data: 'desc' },
           take: 10,
         },
@@ -71,7 +71,7 @@ export async function PUT(
     const { nome, dataNascimento } = body;
 
     const existingPatient = await prisma.patient.findFirst({
-      where: { id, userId: user.id }
+      where: { id, ...ownedPatient(user.id) }
     });
 
     if (!existingPatient) {
@@ -81,13 +81,15 @@ export async function PUT(
       );
     }
 
-    const patient = await prisma.patient.update({
-      where: { id },
-      data: {
-        nome,
-        dataNascimento: dataNascimento ? new Date(dataNascimento) : null,
-      },
-    });
+    const patient = await audited(user.id, "update", "patient", (tx) =>
+      tx.patient.update({
+        where: { id },
+        data: {
+          nome,
+          dataNascimento: dataNascimento ? new Date(dataNascimento) : null,
+        },
+      })
+    );
 
     return NextResponse.json(patient);
   } catch (error) {
@@ -118,7 +120,7 @@ export async function DELETE(
     const { id } = await params;
 
     const existingPatient = await prisma.patient.findFirst({
-      where: { id, userId: user.id }
+      where: { id, ...ownedPatient(user.id) }
     });
 
     if (!existingPatient) {
@@ -128,9 +130,10 @@ export async function DELETE(
       );
     }
 
-    await prisma.patient.delete({
-      where: { id },
-    });
+    // Só marca como excluído: vai para a lixeira.
+    await audited(user.id, "delete", "patient", (tx) =>
+      tx.patient.update({ where: { id }, data: { deletedAt: new Date() } })
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {

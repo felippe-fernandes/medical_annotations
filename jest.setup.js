@@ -95,8 +95,8 @@ jest.mock('@/lib/supabase/server', () => ({
 }))
 
 // Mock Prisma
-jest.mock('@/lib/prisma', () => ({
-  prisma: {
+jest.mock('@/lib/prisma', () => {
+  const prisma = {
     patient: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -130,8 +130,25 @@ jest.mock('@/lib/prisma', () => ({
       update: jest.fn(),
       delete: jest.fn(),
     },
-  },
-}))
+    auditLog: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+    },
+  }
+  prisma.dailyNote.groupBy = jest.fn()
+  prisma.hourlyNote.findFirst = jest.fn()
+  prisma.medication = {
+    findMany: jest.fn(),
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  }
+  // A transação roda o callback com o mesmo objeto, então os testes veem as chamadas.
+  prisma.$transaction = jest.fn((run) => run(prisma))
+  return { prisma }
+})
 
 // Suppress console errors in tests
 global.console = {

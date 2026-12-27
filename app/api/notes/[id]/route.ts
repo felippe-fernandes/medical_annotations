@@ -1,3 +1,4 @@
+import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +27,7 @@ export async function GET(
       include: {
         patient: true,
         hourlyNotes: {
+          where: { deletedAt: null },
           orderBy: { hora: 'asc' }
         },
       },
@@ -42,6 +44,13 @@ export async function GET(
       return NextResponse.json(
         { error: "Não autorizado" },
         { status: 403 }
+      );
+    }
+
+    if (note.deletedAt || note.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Anotação não encontrada" },
+        { status: 404 }
       );
     }
 
@@ -111,6 +120,13 @@ export async function PUT(
       );
     }
 
+    if (existingNote.deletedAt || existingNote.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Anotação não encontrada" },
+        { status: 404 }
+      );
+    }
+
     const updateData: any = {
       data: data ? new Date(data) : undefined,
       horaDormiu: horaDormiu !== undefined ? horaDormiu : undefined,
@@ -120,10 +136,9 @@ export async function PUT(
       tags: tags !== undefined ? tags.map((tag: string) => sanitizeUserInput(tag)) : undefined,
     };
 
-    const note = await prisma.dailyNote.update({
-      where: { id },
-      data: updateData,
-    });
+    const note = await audited(user.id, "update", "daily_note", (tx) =>
+      tx.dailyNote.update({ where: { id }, data: updateData })
+    );
 
     return NextResponse.json(note);
   } catch (error) {
@@ -172,9 +187,16 @@ export async function DELETE(
       );
     }
 
-    await prisma.dailyNote.delete({
-      where: { id },
-    });
+    if (existingNote.deletedAt || existingNote.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Anotação não encontrada" },
+        { status: 404 }
+      );
+    }
+
+    await audited(user.id, "delete", "daily_note", (tx) =>
+      tx.dailyNote.update({ where: { id }, data: { deletedAt: new Date() } })
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {

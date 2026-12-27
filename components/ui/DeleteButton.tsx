@@ -18,8 +18,8 @@ export function DeleteButton({ itemType, itemId, itemName, redirectTo }: DeleteB
   const handleDelete = async () => {
     const confirmMessage =
       itemType === "patient"
-        ? `Tem certeza que deseja excluir o paciente "${itemName}"? Todas as anotações também serão excluídas.`
-        : `Tem certeza que deseja excluir esta anotação?`;
+        ? `Excluir o paciente "${itemName}"? Ele vai para a lixeira, com as anotações e medicamentos, e pode ser restaurado.`
+        : `Excluir esta anotação? Ela vai para a lixeira e pode ser restaurada.`;
 
     if (!confirm(confirmMessage)) return;
 

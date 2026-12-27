@@ -1,3 +1,4 @@
+import { ownedPatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -36,16 +37,14 @@ export async function POST(request: Request) {
     } : {};
 
     const patient = await prisma.patient.findFirst({
-      where: {
-        id: patientId,
-        userId: user.id
-      },
+      where: { id: patientId, ...ownedPatient(user.id) },
       include: {
         dailyNotes: {
-          where: dateFilter,
+          where: { ...dateFilter, deletedAt: null },
           orderBy: { data: 'desc' },
           include: {
             hourlyNotes: {
+              where: { deletedAt: null },
               orderBy: { hora: 'asc' }
             }
           }
