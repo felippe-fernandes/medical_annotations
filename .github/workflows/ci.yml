@@ -97,3 +97,51 @@ jobs:
           name: build
           path: .next
           retention-days: 7
+
+  database:
+    name: Migrations and smoke test
+    # Fixo: o Playwright deste projeto não instala navegador no ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    # Postgres descartável do próprio job. Nenhum secret.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
+      DIRECT_URL: postgresql://postgres:ci@localhost:5432/postgres
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations to an empty database
+        run: npx prisma migrate deploy
+
+      - name: Schema and migrations must match
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+
+      - name: Read-only check script runs
+        run: SOURCE_DATABASE_URL="$DATABASE_URL" TARGET_DATABASE_URL="$DATABASE_URL" node scripts/db-check.mjs
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke test
+        run: npm run test:smoke
+        env:
+          SMOKE_DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
