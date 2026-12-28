@@ -1,9 +1,10 @@
 import { SignOutButton } from "@/components/layout/SignOutButton";
+import { ReplayTourButton } from "@/components/tour/ReplayTourButton";
 import { Page, PageHeader } from "@/components/ui/page";
 import { requireUser } from "@/lib/auth/session";
 import { ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
-import { ChevronRight, Download, FileText, Trash2 } from "lucide-react";
+import { ChevronRight, CircleHelp, Download, FileText, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 const row = "flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted";
@@ -37,6 +38,19 @@ export default async function MorePage() {
         </section>
       )}
 
+      <ul className="overflow-hidden rounded-xl border border-border bg-card">
+        <li>
+          <Link href="/ajuda" className={row}>
+            <CircleHelp aria-hidden className="size-6 text-primary" />
+            <span className="flex-1">
+              Ajuda
+              <span className="block text-sm text-muted-foreground">Como anotar, gerar relatórios e recuperar o que sumiu</span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+          </Link>
+        </li>
+      </ul>
+
       <section className="space-y-2">
         <h2 className="text-lg font-bold">Seus dados</h2>
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
@@ -62,7 +76,12 @@ export default async function MorePage() {
         </ul>
       </section>
 
-      <SignOutButton block />
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold">Sua conta</h2>
+        <p className="break-words text-muted-foreground">{user.email}</p>
+        <ReplayTourButton />
+        <SignOutButton block />
+      </section>
     </Page>
   );
 }

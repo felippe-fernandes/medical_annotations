@@ -50,6 +50,12 @@ export async function login(page: Page, email: string) {
   await register(page, email);
   await signIn(page, email);
   await expect(page).toHaveURL(/\/dashboard$/);
+  // Primeira vez: o tour abre, e pular fica guardado.
+  const skip = page.getByRole("button", { name: "Pular o tour" });
+  await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/api/tour") && response.request().method() === "POST"),
+    skip.click(),
+  ]);
 }
 
 export async function createPatient(page: Page, name: string) {

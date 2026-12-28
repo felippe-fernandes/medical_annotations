@@ -2,6 +2,7 @@
 
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SideNav } from "@/components/layout/SideNav";
+import { Tour } from "@/components/tour/Tour";
 import { usePathname } from "next/navigation";
 
 const SIGNED_OUT = ["/login", "/register", "/forgot-password", "/reset-password"];
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SideNav />
       <div className={form ? "" : "pb-24 md:pb-0"}>{children}</div>
       {!form && <BottomNav />}
+      <Tour />
     </div>
   );
 }

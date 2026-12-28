@@ -176,3 +176,11 @@ model RateLimit {
 
   @@map("rate_limit")
 }
+
+// Quem já viu o tour do app. Isolado de propósito: nada clínico depende desta tabela.
+model TourProgress {
+  userId String   @id
+  seenAt DateTime @default(now())
+
+  @@map("tour_progress")
+}

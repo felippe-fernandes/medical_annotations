@@ -9,4 +9,4 @@ export const NAV = [
 ];
 
 export const isCurrent = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`) || (href === "/mais" && pathname === "/lixeira");
+  pathname === href || pathname.startsWith(`${href}/`) || (href === "/mais" && (pathname === "/lixeira" || pathname === "/ajuda"));

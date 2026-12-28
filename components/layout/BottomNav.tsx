@@ -16,6 +16,7 @@ export function BottomNav() {
     <li key={href} className="min-w-0">
       <Link
         href={href}
+        data-tour={href}
         aria-current={isCurrent(pathname, href) ? "page" : undefined}
         className="flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-primary"
       >
@@ -29,7 +30,7 @@ export function BottomNav() {
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card md:hidden">
       <ul className="mx-auto grid max-w-lg grid-cols-[1fr_1fr_auto_1fr_1fr] items-end">
         {NAV.slice(0, 2).map(item)}
-        <li className="flex justify-center">
+        <li data-tour="anotar" className="-mt-6 flex justify-center pt-6">
           <AnnotateButton className="flex min-h-16 flex-col items-center justify-end gap-1 pb-1 font-bold text-primary disabled:opacity-60">
             <span className="-mt-6 flex size-14 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-md">
               <Plus aria-hidden className="size-7" />

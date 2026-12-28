@@ -6,7 +6,7 @@ import { EVENT_NAMES, MEDICATION_FIELDS } from "./events";
 
 /** Pedaços fixos das rotas do app. Qualquer outro pedaço é um id e vira `:id`. */
 const STATIC_SEGMENTS = new Set([
-  "api", "ai", "resumo", "auth", "dashboard", "stats", "dev", "erro-teste", "export", "lixeira",
+  "api", "ai", "ajuda", "tour", "resumo", "auth", "dashboard", "stats", "dev", "erro-teste", "export", "lixeira",
   "trash", "login", "mais", "today", "register", "forgot-password", "reset-password", "medications", "notes", "hourly", "new", "edit", "patients", "tags",
 ]);
 

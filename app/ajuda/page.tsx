@@ -1,0 +1,80 @@
+import { ReplayTourButton } from "@/components/tour/ReplayTourButton";
+import { Page, PageHeader } from "@/components/ui/page";
+import { requireUser } from "@/lib/auth/session";
+import { ChevronDown } from "lucide-react";
+
+const TOPICS = [
+  {
+    title: "Como anotar o dia",
+    steps: [
+      "Toque em “Anotar” no meio da barra de baixo (no computador, no menu ao lado).",
+      "Marque que horas acordou e dormiu, escolha o humor e as marcações do dia.",
+      "Para algo que aconteceu numa hora certa, preencha “registro por horário” e toque em “Adicionar Registro”.",
+      "Toque em “Salvar anotação”. Se você sair antes de salvar, o texto fica guardado neste aparelho por 7 dias. Sair da conta apaga o rascunho.",
+    ],
+  },
+  {
+    title: "Corrigir ou excluir uma anotação",
+    steps: [
+      "Abra a pessoa em “Pacientes” e toque no dia, na lista ou no calendário.",
+      "Use “Editar anotação” para corrigir. “Excluir anotação” fica no fim da tela e manda para a lixeira.",
+    ],
+  },
+  {
+    title: "Remédios",
+    steps: [
+      "Em “Remédios” você adiciona, edita e desativa o que a pessoa toma.",
+      "Desativar guarda o remédio na lista de desativados. “Histórico” mostra cada mudança de dose.",
+    ],
+  },
+  {
+    title: "Levar para o médico (PDF e resumo com IA)",
+    steps: [
+      "Abra a pessoa em “Pacientes” e procure “Relatórios para o médico”.",
+      "Escolha o período. “Desde a última consulta” aparece quando algum dia foi marcado com “Consulta médica”.",
+      "O resumo com IA pode errar: leia e corrija antes de mostrar ao médico.",
+    ],
+  },
+  {
+    title: "Excluí sem querer",
+    steps: [
+      "Abra “Mais” e depois “Lixeira”, e toque em “Restaurar”.",
+      "Nada é apagado sozinho. Apagar para sempre pede que você digite EXCLUIR.",
+    ],
+  },
+  {
+    title: "Letra maior e cópia dos dados",
+    steps: [
+      "O app acompanha o tamanho de letra do celular, e dá para ampliar a tela com dois dedos.",
+      "Em “Mais”, “Exportar meus dados” baixa uma cópia de tudo num arquivo.",
+    ],
+  },
+];
+
+export default async function HelpPage() {
+  await requireUser();
+
+  return (
+    <Page>
+      <PageHeader title="Ajuda" back={{ href: "/mais", label: "Mais" }} />
+
+      <div className="space-y-2">
+        {TOPICS.map(({ title, steps }) => (
+          <details key={title} className="group rounded-xl border border-border bg-card">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 text-lg font-bold">
+              <span className="flex-1">{title}</span>
+              <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground group-open:rotate-180" />
+            </summary>
+            <ol className="list-decimal space-y-2 px-4 pb-4 pl-9">
+              {steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </details>
+        ))}
+      </div>
+
+      <ReplayTourButton />
+    </Page>
+  );
+}

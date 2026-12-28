@@ -47,6 +47,8 @@ const ATTACKS: Attack[] = [
   { route: "/api/ai/resumo", method: "post", url: () => "/api/ai/resumo", data: (i) => ({ patientId: i.patient }), intruder: 404 },
   { route: "/api/dashboard/stats", method: "get", url: () => "/api/dashboard/stats", intruder: 200 },
   { route: "/api/today", method: "get", url: () => `/api/today?date=${new Date().toISOString().slice(0, 10)}`, intruder: 200 },
+  { route: "/api/tour", method: "get", url: () => "/api/tour", intruder: 200 },
+  { route: "/api/tour", method: "post", url: () => "/api/tour", intruder: 200 },
   { route: "/api/export", method: "get", url: () => "/api/export", intruder: 200 },
   { route: "/api/trash/[entity]/[id]", method: "post", url: (i) => `/api/trash/patients/${i.patient}`, intruder: 404 },
   { route: "/api/trash/[entity]/[id]", method: "delete", url: (i) => `/api/trash/patients/${i.patient}`, data: () => ({ confirmacao: "EXCLUIR" }), intruder: 404 },

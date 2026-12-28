@@ -23,3 +23,10 @@ Quem usa: familiar ou cuidador sem formação clínica, quase sempre no celular,
 - O zoom não é travado. Alturas são mínimas, nunca fixas, para a fonte ampliada não cortar texto.
 - Botão tem rótulo escrito, não só ícone.
 - Sem gradiente, vidro, 3D ou textura. Animação só em mudança de estado e desligada com "reduzir movimento".
+
+## Tour e ajuda
+
+- O tour abre sozinho na primeira visita ao Início. "Pular" e "Concluir" guardam isso em `tour_progress` (uma linha por usuário, sem dado clínico).
+- Os alvos são itens da navegação, marcados com `data-tour`: assim o tour não troca de página.
+- Sem a tabela (migration não aplicada), ele não abre sozinho; "Ver o tour de novo" continua funcionando.
+- A ajuda fica em `/ajuda`. Mudou uma tela ou um nome de botão, atualize o texto dela e o do tour.
