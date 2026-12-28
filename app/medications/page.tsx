@@ -33,10 +33,7 @@ export default async function MedicationsPage() {
         </EmptyState>
       ) : (
         patients.map((patient) => (
-          <section key={patient.id} className="space-y-2">
-            <h2 className="text-lg font-bold">{patient.nome}</h2>
-            <MedicationsManager patientId={patient.id} />
-          </section>
+          <MedicationsManager key={patient.id} patientId={patient.id} title={patient.nome} />
         ))
       )}
     </Page>

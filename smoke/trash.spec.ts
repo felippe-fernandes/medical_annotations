@@ -5,8 +5,6 @@ const trashItem = (page: Page, title: string) =>
   page.getByTestId("trash-item").filter({ has: page.getByRole("heading", { name: title }) });
 
 test("excluir manda para a lixeira, restaurar devolve e apagar exige confirmação", async ({ page }) => {
-  // O medicamento ainda pergunta pelo confirm do navegador.
-  page.on("dialog", (dialog) => dialog.accept());
   const confirmDelete = () => page.getByRole("alertdialog").getByRole("button", { name: "Sim, excluir" }).click();
 
   await login(page, newEmail("lixeira"));
@@ -15,7 +13,8 @@ test("excluir manda para a lixeira, restaurar devolve e apagar exige confirmaç�
   await createMedication(page, patientId, "Remédio Lixeira");
 
   // Medicamento: some da lista e aparece na lixeira.
-  await page.getByTitle("Deletar").click();
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await confirmDelete();
   await expect(page.getByRole("heading", { name: "Remédio Lixeira" })).toHaveCount(0);
 
   // Anotação: some das telas, e o dia fica livre para uma nova.

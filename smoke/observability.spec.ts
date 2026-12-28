@@ -30,9 +30,9 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
   const noteId = await createNote(page, patientId, SECRETS.details, SECRETS.hourly);
   await createMedication(page, patientId, SECRETS.medication);
 
-  await page.getByTitle("Editar").click();
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
   await page.getByPlaceholder("Ex: 500mg").fill(SECRETS.newDose);
-  await page.getByRole("button", { name: "Atualizar" }).click();
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText(SECRETS.newDose).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Exportar PDF" }).click();

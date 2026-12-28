@@ -73,10 +73,10 @@ export async function createNote(page: Page, patientId: string, details: string,
 
 export async function createMedication(page: Page, patientId: string, name: string) {
   await page.goto(`/patients/${patientId}`);
-  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar medicamento" }).click();
   await page.getByPlaceholder("Ex: Paracetamol").fill(name);
   await page.getByPlaceholder("Ex: 500mg").fill("10mg");
   await page.getByPlaceholder("Ex: 8 em 8 horas").fill("1x ao dia");
-  await page.locator("form").getByRole("button", { name: "Adicionar" }).click();
+  await page.getByRole("button", { name: "Salvar medicamento" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }
