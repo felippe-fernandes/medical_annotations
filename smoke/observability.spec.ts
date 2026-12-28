@@ -60,6 +60,11 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
   const forbidden = [...Object.values(SECRETS), email, "segredodaquery", "Medicamento Sintético", patientId, noteId];
   expect(forbidden.filter((value) => sent.includes(value))).toEqual([]);
   expect(sent).toContain('"campo":"dosagem"');
+  // Fora de produção: tudo marcado como local e sem identificar ninguém.
+  expect(sent).toContain('"ambiente":"local"');
+  expect(sent).not.toContain('"ambiente":"production"');
+  expect(sent).not.toContain('"$identify"');
+  expect(sent).toContain("teste:anonimo");
   expect(sent).toContain("[mensagem removida]");
   expect(sent).not.toContain("Erro de teste de observabilidade");
 });

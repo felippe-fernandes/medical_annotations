@@ -1,8 +1,24 @@
+import { headers } from "next/headers";
 import { after } from "next/server";
 import { eventProperties, type EventDetails, type EventName } from "./events";
+import { posthogEnv, posthogMode } from "./posthog-gate";
 
-async function send(userId: string, event: EventName, details?: EventDetails) {
+/** Host pedido pelo navegador. Fora de uma requisição não há prova, e nada é enviado. */
+function requestHost(): Promise<string | null> {
   try {
+    return headers().then(
+      (list) => list.get("host"),
+      () => null
+    );
+  } catch {
+    return Promise.resolve(null);
+  }
+}
+
+async function send(host: Promise<string | null>, userId: string, event: EventName, details?: EventDetails) {
+  try {
+    const mode = posthogMode(posthogEnv(), await host);
+    if (!mode) return;
     const { PostHog } = await import("posthog-node");
     const client = new PostHog(process.env.NEXT_PUBLIC_POSTHOG_KEY as string, {
       host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
@@ -11,20 +27,29 @@ async function send(userId: string, event: EventName, details?: EventDetails) {
       disableGeoip: true,
       requestTimeout: 3000,
     });
-    await client.captureImmediate({ distinctId: userId, event, properties: eventProperties(event, details) });
+    await client.captureImmediate({
+      distinctId: mode.teste ? "teste:anonimo" : userId,
+      event,
+      properties: {
+        ...eventProperties(event, details),
+        ambiente: mode.ambiente,
+        ...(mode.teste && { $process_person_profile: false }),
+      },
+    });
     await client.shutdown(3000);
   } catch {
     console.error("[posthog] evento não enviado:", event);
   }
 }
 
-/** Sem chave não faz nada. Com chave, envia depois da resposta e nunca derruba a ação. */
+/** Fora de produção não faz nada. Quando envia, é depois da resposta e nunca derruba a ação. */
 export function track(userId: string, event: EventName, details?: EventDetails): void {
   if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  const host = requestHost();
   try {
-    after(() => send(userId, event, details));
+    after(() => send(host, userId, event, details));
   } catch {
-    void send(userId, event, details);
+    void send(host, userId, event, details);
   }
 }
 

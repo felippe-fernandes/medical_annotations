@@ -1,11 +1,12 @@
 import type { EventDetails, EventName } from "./events";
 import { eventProperties } from "./events";
+import { posthogEnv, posthogMode } from "./posthog-gate";
 import { routePattern, scrubPosthogEvent } from "./scrub";
 import { sentryOptions } from "./sentry-options";
 
 /**
- * Lado do navegador. Os SDKs só são baixados quando a chave existe, e nenhuma falha
- * daqui chega à tela.
+ * Lado do navegador. O Sentry só é baixado quando há DSN, o PostHog só quando o portão
+ * (posthog-gate.ts) libera, e nenhuma falha daqui chega à tela.
  */
 let posthog: Promise<typeof import("posthog-js").default> | null = null;
 let sentry: Promise<typeof import("@sentry/nextjs")> | null = null;
@@ -22,11 +23,13 @@ export function getSentry() {
   return sentry;
 }
 
+const browserMode = () => (typeof window === "undefined" ? null : posthogMode(posthogEnv(), window.location.hostname));
+
 export function getPosthog() {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  if (!key) return null;
+  const mode = browserMode();
+  if (!mode) return null;
   posthog ??= import("posthog-js").then(({ default: client }) => {
-    client.init(key, {
+    client.init(process.env.NEXT_PUBLIC_POSTHOG_KEY as string, {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
       autocapture: false,
       capture_pageview: false,
@@ -45,7 +48,13 @@ export function getPosthog() {
       save_campaign_params: false,
       person_profiles: "identified_only",
       persistence: "localStorage",
-      before_send: scrubPosthogEvent,
+      before_send: (event) => {
+        const clean = scrubPosthogEvent(event);
+        if (!clean) return null;
+        clean.properties.ambiente = mode.ambiente;
+        if (mode.teste) clean.properties.$process_person_profile = false;
+        return clean;
+      },
     });
     return client;
   });
@@ -64,7 +73,8 @@ export function capture(event: EventName, details?: EventDetails) {
 
 /** Só o id opaco do usuário. Sem e-mail, sem nome. */
 export function identify(userId: string) {
-  getPosthog()?.then((client) => client.identify(userId)).catch(ignore);
+  // No modo de teste o PostHog fica anônimo.
+  if (!browserMode()?.teste) getPosthog()?.then((client) => client.identify(userId)).catch(ignore);
   getSentry()?.then((Sentry) => Sentry.setUser({ id: userId })).catch(ignore);
 }
 
