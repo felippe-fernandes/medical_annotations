@@ -1,16 +1,18 @@
 import { parseDateToLocal } from "@/lib/dateUtils";
-import { Logo } from "@/components/layout/Logo";
+import { HumorFace } from "@/components/humor/HumorFace";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Page, PageHeader } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowLeft, Clock, Edit, Moon, Sun } from "lucide-react";
+import { Moon, Pencil, Sun } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-
-const humorEmojis = ["😢", "😟", "😐", "🙂", "😄"];
-const humorLabels = ["Muito Ruim", "Ruim", "Neutro", "Bom", "Muito Bom"];
 
 export default async function NoteDetailPage({
   params,
@@ -47,154 +49,105 @@ export default async function NoteDetailPage({
   const isEmpty = !note.horaDormiu && !note.horaAcordou && !note.humor &&
     !note.detalhesExtras && note.tags.length === 0 && note.hourlyNotes.length === 0;
 
+  const stat = "space-y-0.5";
+  const label = "flex items-center gap-1.5 text-sm text-muted-foreground [&_svg]:size-4";
+  const editHref = `/patients/${id}/notes/${noteId}/edit`;
+
   return (
-    <div className="min-h-screen ">
-      <div className="max-w-2xl mx-auto p-4">
-        <div className="mb-4">
-          <Logo />
-        </div>
+    <Page>
+      <PageHeader
+        back={{ href: `/patients/${id}`, label: note.patient.nome }}
+        title={format(parseDateToLocal(note.data), "d 'de' MMMM 'de' yyyy", { locale: ptBR })}
+        subtitle={<span className="block first-letter:uppercase">{format(parseDateToLocal(note.data), "EEEE", { locale: ptBR })}</span>}
+      />
 
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            href={`/patients/${id}`}
-            className="p-2 hover:bg-accent rounded-lg transition-colors"
-          >
-            <ArrowLeft size={24} />
-          </Link>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-foreground">
-              {format(parseDateToLocal(note.data), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
-            </h1>
-            <p className="text-sm text-muted-foreground">{note.patient.nome}</p>
-          </div>
-          <Link
-            href={`/patients/${id}/notes/${noteId}/edit`}
-            className="p-2 hover:bg-accent rounded-lg transition-colors"
-          >
-            <Edit size={20} />
-          </Link>
-          <DeleteButton
-            itemType="note"
-            itemId={noteId}
-            itemName={format(parseDateToLocal(note.data), "dd/MM/yyyy")}
-            redirectTo={`/patients/${id}`}
-          />
-        </div>
-
-        {isEmpty ? (
-          <div className="bg-card rounded-lg shadow p-8 text-center mb-6">
-            <Edit size={48} className="mx-auto text-muted-foreground mb-3" />
-            <p className="text-foreground mb-2 text-lg">Anotação sem informações</p>
-            <p className="text-muted-foreground text-sm mb-4">
-              Clique no ícone de edição acima para adicionar informações sobre este dia
-            </p>
-            <Link
-              href={`/patients/${id}/notes/${noteId}/edit`}
-              className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              <Edit size={20} />
-              Adicionar Informações
+      {isEmpty ? (
+        <EmptyState
+          icon={Pencil}
+          title="Anotação sem informações"
+          action={
+            <Button asChild size="lg">
+              <Link href={editHref}>Adicionar informações</Link>
+            </Button>
+          }
+        >
+          O dia {format(parseDateToLocal(note.data), "dd/MM")} está criado, mas nada foi preenchido.
+        </EmptyState>
+      ) : (
+        <>
+          <Button asChild size="lg" block>
+            <Link href={editHref}>
+              <Pencil aria-hidden />
+              Editar anotação
             </Link>
-          </div>
-        ) : (
-          <>
-            {/* Main Card */}
-            <div className="bg-card rounded-lg shadow p-6 mb-6">
-              {/* Tags */}
-              {note.tags && note.tags.length > 0 && (
-                <div className="mb-6 pb-6 border-b border-border">
-                  <p className="text-sm text-muted-foreground mb-3">Tags</p>
-                  <div className="flex flex-wrap gap-2">
-                    {note.tags.map((tag: any, index: number) => (
-                      <span
-                        key={index}
-                        className="inline-flex items-center px-3 py-1 bg-primary text-primary-foreground rounded-full text-sm"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+          </Button>
 
-              {/* Sono */}
-              {(note.horaDormiu || note.horaAcordou) && (
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  {note.horaAcordou && (
-                    <div className="flex items-center gap-3">
-                      <div className="p-3 bg-warning-soft rounded-lg">
-                        <Sun size={24} className="text-warning" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Acordou</p>
-                        <p className="text-lg font-semibold text-foreground">{note.horaAcordou}</p>
-                      </div>
-                    </div>
-                  )}
-                  {note.horaDormiu && (
-                    <div className="flex items-center gap-3">
-                      <div className="p-3 bg-primary-soft rounded-lg">
-                        <Moon size={24} className="text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Dormiu</p>
-                        <p className="text-lg font-semibold text-foreground">{note.horaDormiu}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Mood */}
-              {note.humor && (
-                <div className="mb-6">
-                  <p className="text-sm text-muted-foreground mb-2">Humor</p>
-                  <div className="flex items-center gap-3">
-                    <span className="text-4xl">{humorEmojis[note.humor - 1]}</span>
-                    <span className="text-lg font-medium text-foreground">
-                      {humorLabels[note.humor - 1]}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Extra Details */}
-              {note.detalhesExtras && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">Detalhes</p>
-                  <p className="text-foreground whitespace-pre-wrap">{note.detalhesExtras}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Hourly Notes */}
-            {note.hourlyNotes.length > 0 && (
-              <div className="bg-card rounded-lg shadow p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <Clock size={20} />
-                    Registros por Hora
-                  </h2>
-                </div>
-
-                <div className="space-y-3">
-                  {note.hourlyNotes.map((hourlyNote: any) => (
-                    <div
-                      key={hourlyNote.id}
-                      className="p-4 bg-muted rounded-lg"
-                    >
-                      <p className="text-sm font-medium text-primary mb-1">
-                        {hourlyNote.hora}
-                      </p>
-                      <p className="text-foreground">{hourlyNote.descricao}</p>
-                    </div>
-                  ))}
-                </div>
+          <Card>
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-3">
+              <div className={stat}>
+                <dt className={label}>Humor</dt>
+                <dd className="text-lg font-bold">
+                  {note.humor ? <HumorFace value={note.humor} iconClassName="size-9" /> : "Sem registro"}
+                </dd>
               </div>
-            )}
-          </>
-        )}
+              <div className={stat}>
+                <dt className={label}>
+                  <Sun aria-hidden />
+                  Acordou
+                </dt>
+                <dd className="text-3xl font-bold tabular-nums">{note.horaAcordou ?? "–"}</dd>
+              </div>
+              <div className={stat}>
+                <dt className={label}>
+                  <Moon aria-hidden />
+                  Dormiu
+                </dt>
+                <dd className="text-3xl font-bold tabular-nums">{note.horaDormiu ?? "–"}</dd>
+              </div>
+            </dl>
+          </Card>
+
+          {note.tags.length > 0 && (
+            <section aria-label="Marcações" className="flex flex-wrap gap-2">
+              {note.tags.map((tag: string) => (
+                <Badge key={tag} tone="primary">
+                  {tag}
+                </Badge>
+              ))}
+            </section>
+          )}
+
+          {note.detalhesExtras && (
+            <section className="space-y-1">
+              <h2 className="text-lg font-bold">Observações</h2>
+              <p className="whitespace-pre-wrap break-words">{note.detalhesExtras}</p>
+            </section>
+          )}
+
+          {note.hourlyNotes.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-lg font-bold">Registros por horário</h2>
+              <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+                {note.hourlyNotes.map((hourlyNote) => (
+                  <li key={hourlyNote.id} className="flex gap-3 p-3">
+                    <span className="font-bold tabular-nums">{hourlyNote.hora}</span>
+                    <span className="min-w-0 break-words">{hourlyNote.descricao}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+
+      <div className="pt-6">
+        <DeleteButton
+          itemType="note"
+          itemId={noteId}
+          itemName={format(parseDateToLocal(note.data), "dd/MM/yyyy")}
+          redirectTo={`/patients/${id}`}
+        />
       </div>
-    </div>
+    </Page>
   );
 }

@@ -65,7 +65,7 @@ export async function createNote(page: Page, patientId: string, details: string,
   await page.getByPlaceholder("Descrição do registro...").fill(hourly);
   await page.getByRole("button", { name: "Adicionar Registro" }).click();
   await page.getByPlaceholder("Observações adicionais...").fill(details);
-  await page.getByRole("button", { name: "Criar Anotação" }).click();
+  await page.getByRole("button", { name: "Salvar anotação" }).click();
   await expect(page).toHaveURL(new RegExp(`/patients/${patientId}/notes/(?!new)[a-z0-9]+$`));
   await expect(page.getByText(hourly)).toBeVisible();
   return page.url().split("/").pop() as string;

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
+import { clearDrafts } from "@/lib/noteDraft";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +16,7 @@ export function SignOutButton({ block }: { block?: boolean }) {
     setLeaving(true);
     try {
       await authClient.signOut();
+      clearDrafts();
       router.push("/login");
       router.refresh();
     } catch {
