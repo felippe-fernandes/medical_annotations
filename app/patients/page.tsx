@@ -2,16 +2,13 @@ import { parseDateToLocal } from "@/lib/dateUtils";
 import { Logo } from "@/components/layout/Logo";
 import { ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function PatientsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     redirect("/login");

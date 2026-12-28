@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Teste de fumaça de ponta a ponta: build de produção, Postgres DESCARTÁVEL na própria
- * máquina e auth falso. Ele grava dados, por isso só aceita banco em localhost.
+ * máquina Better Auth de verdade e e-mail falso. Ele grava dados, por isso só aceita banco em localhost.
  */
 const database = process.env.SMOKE_DATABASE_URL ?? "";
 const host = database ? new URL(database).hostname : "";
@@ -15,8 +15,11 @@ const withObservability = !process.env.SMOKE_SEM_OBSERVABILIDADE;
 const env = {
   DATABASE_URL: database,
   DIRECT_URL: database,
-  NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: "smoke-anon-key",
+  BETTER_AUTH_SECRET: "smoke-secret-smoke-secret-smoke-secret",
+  BETTER_AUTH_URL: "http://localhost:3100",
+  RESEND_API_KEY: "smoke-resend-key",
+  RESEND_API_URL: "http://localhost:54999",
+  EMAIL_FROM: "Medical Notes <nao-responda@exemplo.test>",
   NEXT_TELEMETRY_DISABLED: "1",
   // PostHog, Sentry e Groq falsos (smoke/fake-services.mjs). SMOKE_SEM_OBSERVABILIDADE=1
   // roda o app sem nenhuma chave, para provar que ele funciona igual.
@@ -40,7 +43,6 @@ export default defineConfig({
   },
   webServer: [
     { command: "node smoke/fake-services.mjs", url: "http://localhost:54999/health", reuseExistingServer: false },
-    { command: "node smoke/fake-supabase.mjs", url: "http://localhost:54321/health", reuseExistingServer: false },
     {
       command: "npx prisma migrate deploy && npm run build && npx next start -p 3100",
       url: "http://localhost:3100/login",

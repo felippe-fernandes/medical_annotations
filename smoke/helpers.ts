@@ -3,11 +3,52 @@ import { expect, type Page } from "@playwright/test";
 /** Usuário novo a cada execução: os testes nunca dependem de limpar o banco. */
 export const newEmail = (name: string) => `${name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@exemplo.test`;
 
-export async function login(page: Page, email: string) {
+export const PASSWORD = "senha-sintetica";
+const APP = "http://localhost:3100";
+const MAIL = "http://localhost:54999/mails";
+
+/** O Better Auth limita tentativas por IP; cada pessoa de teste tem o seu. */
+export const ipHeaders = () => {
+  const part = () => 1 + Math.floor(Math.random() * 250);
+  return { origin: APP, "x-forwarded-for": `10.${part()}.${part()}.${part()}` };
+};
+
+/** Último link enviado por e-mail para este endereço. */
+export async function mailedLink(page: Page, email: string) {
+  let link: string | undefined;
+  await expect
+    .poll(async () => {
+      const mails = (await (await page.request.get(MAIL)).json()) as { to: string; text: string }[];
+      link = mails.filter((mail) => mail.to === email).at(-1)?.text.match(/https?:\/\/\S+/)?.[0];
+      return link;
+    })
+    .toBeTruthy();
+  return link as string;
+}
+
+/** Cria a conta pela API e confirma o e-mail pelo link recebido. */
+export async function register(page: Page, email: string) {
+  const created = await page.request.post("/api/auth/sign-up/email", {
+    headers: ipHeaders(),
+    data: { email, password: PASSWORD, name: "", callbackURL: "/patients" },
+  });
+  expect(created.status()).toBe(200);
+  await page.request.get(await mailedLink(page, email));
+  // A confirmação já abre uma sessão; o teste entra pela tela, como a pessoa faria.
+  await page.context().clearCookies();
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": ipHeaders()["x-forwarded-for"] });
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Senha").fill("senha-sintetica");
+  await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
+}
+
+export async function login(page: Page, email: string) {
+  await register(page, email);
+  await signIn(page, email);
   await expect(page).toHaveURL(/\/patients$/);
 }
 

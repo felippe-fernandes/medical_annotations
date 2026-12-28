@@ -1,5 +1,6 @@
 "use client";
 
+import { authClient } from "@/lib/auth/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Edit2, History, Pill, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -50,7 +51,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } catch (error) {
           console.error("Erro ao fazer logout:", error);
         } finally {
@@ -77,7 +78,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } finally {
           window.location.href = "/login";
         }
@@ -108,7 +109,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } finally {
           window.location.href = "/login";
         }
@@ -134,7 +135,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } finally {
           window.location.href = "/login";
         }

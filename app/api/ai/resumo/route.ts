@@ -3,7 +3,7 @@ import { noteDateRange } from "@/lib/dateUtils";
 import { ownedPatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
 
@@ -17,8 +17,7 @@ export const maxDuration = 60;
 // POST - Generate AI summary of a patient's notes
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(

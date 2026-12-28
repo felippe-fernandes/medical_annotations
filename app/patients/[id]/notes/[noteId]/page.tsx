@@ -2,7 +2,7 @@ import { parseDateToLocal } from "@/lib/dateUtils";
 import { Logo } from "@/components/layout/Logo";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowLeft, Clock, Edit, Moon, Sun } from "lucide-react";
@@ -19,10 +19,7 @@ export default async function NoteDetailPage({
 }) {
   const { id, noteId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     redirect("/login");

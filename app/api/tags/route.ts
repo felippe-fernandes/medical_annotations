@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // This endpoint has been discontinued
@@ -6,8 +6,7 @@ import { NextResponse } from "next/server";
 // There is no longer a separate table for tags
 
 export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     return NextResponse.json(

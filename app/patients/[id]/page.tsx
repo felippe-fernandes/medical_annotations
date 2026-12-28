@@ -7,7 +7,7 @@ import { StartDailyNote } from "@/components/notes/StartDailyNote";
 import { ExportPDFButton } from "@/components/pdf/ExportPDFButton";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowLeft, Calendar } from "lucide-react";
@@ -21,10 +21,7 @@ export default async function PatientDetailPage({
 }) {
   const { id } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     redirect("/login");

@@ -66,32 +66,21 @@ jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
 }))
 
-// Mock Supabase
-jest.mock('@/lib/supabase/client', () => ({
-  createClient: jest.fn(() => ({
-    auth: {
-      signUp: jest.fn(),
-      signInWithPassword: jest.fn(),
-      signOut: jest.fn(),
-      getUser: jest.fn(),
-      getSession: jest.fn(),
-    },
-  })),
+// Sessão: por padrão há um usuário logado. Os testes trocam com getUser.mockResolvedValue.
+jest.mock('@/lib/auth/session', () => ({
+  getUser: jest.fn(() => Promise.resolve({ id: 'test-user-id', email: 'test@example.com' })),
 }))
 
-jest.mock('@/lib/supabase/server', () => ({
-  createClient: jest.fn(() => Promise.resolve({
-    auth: {
-      getUser: jest.fn(() => Promise.resolve({
-        data: { user: { id: 'test-user-id', email: 'test@example.com' } },
-        error: null,
-      })),
-      getSession: jest.fn(() => Promise.resolve({
-        data: { session: { user: { id: 'test-user-id' } } },
-        error: null,
-      })),
-    },
-  })),
+jest.mock('@/lib/auth/client', () => ({
+  authClient: {
+    signIn: { email: jest.fn() },
+    signUp: { email: jest.fn() },
+    signOut: jest.fn(),
+    requestPasswordReset: jest.fn(),
+    resetPassword: jest.fn(),
+    useSession: jest.fn(() => ({ data: null, isPending: false })),
+  },
+  authErrorMessage: jest.fn(() => 'erro'),
 }))
 
 // Mock Prisma

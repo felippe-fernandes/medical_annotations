@@ -1,7 +1,7 @@
 import { Logo } from "@/components/layout/Logo";
 import { DailyNoteForm } from "@/components/notes/DailyNoteForm";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -13,10 +13,7 @@ export default async function EditNotePage({
 }) {
   const { id, noteId } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     redirect("/login");

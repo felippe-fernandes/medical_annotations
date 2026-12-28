@@ -1,7 +1,7 @@
 "use client";
 
 import { Logo } from "@/components/layout/Logo";
-import { createClient } from "@/lib/supabase/client";
+import { authClient, authErrorMessage } from "@/lib/auth/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,15 +35,16 @@ export default function RegisterPage() {
       return;
     }
 
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signUp({
+    const { error } = await authClient.signUp.email({
       email,
       password,
+      // O app não pede nome; o campo é obrigatório no Better Auth.
+      name: "",
+      callbackURL: "/patients",
     });
 
     if (error) {
-      setError(error.message);
+      setError(authErrorMessage(error));
       toast.error("Erro ao criar conta. Tente novamente.");
       setLoading(false);
     } else {

@@ -1,3 +1,5 @@
+import { authClient } from "@/lib/auth/client";
+
 /**
  * Wrapper para fetch que trata erros 401 automaticamente
  * e redireciona para a tela de login após fazer logout
@@ -11,7 +13,7 @@ export async function fetchWithAuth(
   // Se retornar 401, fazer logout e redirecionar
   if (response.status === 401) {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await authClient.signOut();
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
     } finally {
@@ -29,7 +31,7 @@ export async function fetchWithAuth(
 export function useUnauthorizedHandler() {
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await authClient.signOut();
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
     } finally {

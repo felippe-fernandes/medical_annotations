@@ -1,9 +1,8 @@
 import { GET, POST } from '../route'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { getUser } from '@/lib/auth/session'
 
 jest.mock('@/lib/prisma')
-jest.mock('@/lib/supabase/server')
 
 describe('/api/patients', () => {
   const mockUser = { id: 'user-123', email: 'test@example.com' }
@@ -14,11 +13,7 @@ describe('/api/patients', () => {
 
   describe('GET', () => {
     it('should return 401 if user is not authenticated', async () => {
-      (createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        },
-      })
+      (getUser as jest.Mock).mockResolvedValue(null)
 
       const response = await GET()
       const data = await response.json()
@@ -41,11 +36,7 @@ describe('/api/patients', () => {
         },
       ]
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findMany as jest.Mock).mockResolvedValue(mockPatients)
 
@@ -66,11 +57,7 @@ describe('/api/patients', () => {
     })
 
     it('should return 500 on database error', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findMany as jest.Mock).mockRejectedValue(new Error('Database error'))
 
@@ -84,11 +71,7 @@ describe('/api/patients', () => {
 
   describe('POST', () => {
     it('should return 401 if user is not authenticated', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(null)
 
       const request = new Request('http://localhost:3000/api/patients', {
         method: 'POST',
@@ -103,11 +86,7 @@ describe('/api/patients', () => {
     })
 
     it('should return 400 if name is missing', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       const request = new Request('http://localhost:3000/api/patients', {
         method: 'POST',
@@ -132,11 +111,7 @@ describe('/api/patients', () => {
         updatedAt: now,
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.create as jest.Mock).mockResolvedValue(mockPatient)
 
@@ -173,11 +148,7 @@ describe('/api/patients', () => {
         updatedAt: now,
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.create as jest.Mock).mockResolvedValue(mockPatient)
 
@@ -194,11 +165,7 @@ describe('/api/patients', () => {
     })
 
     it('should return 500 on database error', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.create as jest.Mock).mockRejectedValue(new Error('Database error'))
 
