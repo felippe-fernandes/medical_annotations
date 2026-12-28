@@ -78,7 +78,7 @@ test("importa mantendo id e senha, é repetível e não grava nada sem --apply",
   expect(wrong.status()).toBe(401);
 
   await signIn(page, email, oldPassword);
-  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText("Paciente Importado Sintético")).toBeVisible();
 });
 

@@ -19,7 +19,7 @@ test("cadastro pela tela: só entra depois de confirmar o e-mail", async ({ page
   await expect(page).toHaveURL(/\/login$/);
 
   await page.goto(await mailedLink(page, email));
-  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("a sessão continua ao recarregar e acaba ao sair", async ({ page }) => {
@@ -27,7 +27,7 @@ test("a sessão continua ao recarregar e acaba ao sair", async ({ page }) => {
   await login(page, newEmail("sessao"));
 
   await page.reload();
-  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   // No celular, sair fica em "Mais".
   await page.getByRole("link", { name: "Mais" }).click();
@@ -76,7 +76,7 @@ test("redefinir a senha pelo e-mail encerra as sessões e troca a senha", async 
   await signIn(other, email);
   await expect(other.getByText(/^E-mail ou senha incorretos/)).toBeVisible();
   await signIn(other, email, "outra-senha-sintetica");
-  await expect(other).toHaveURL(/\/patients$/);
+  await expect(other).toHaveURL(/\/dashboard$/);
 });
 
 test("muitas tentativas do mesmo lugar são barradas", async ({ request }) => {

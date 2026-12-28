@@ -3,17 +3,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatLocalDate } from "@/lib/dateUtils";
+import type { TodayPatient } from "@/lib/types/today";
 import { fetchWithAuth } from "@/lib/utils/api";
 import { Check, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-
-interface TodayPatient {
-  id: string;
-  nome: string;
-  todayNoteId: string | null;
-}
 
 /**
  * "Anotar": leva direto à anotação de hoje. Se ela já existe, abre para editar, para nunca
@@ -26,9 +21,9 @@ export function AnnotateButton({ className, children }: { className?: string; ch
 
   const go = (patient: TodayPatient) => {
     setChoices(null);
-    if (patient.todayNoteId) {
+    if (patient.todayNote) {
       toast.info("Hoje já tem anotação. Abrindo para editar.");
-      router.push(`/patients/${patient.id}/notes/${patient.todayNoteId}/edit`);
+      router.push(`/patients/${patient.id}/notes/${patient.todayNote.id}/edit`);
     } else {
       router.push(`/patients/${patient.id}/notes/new`);
     }
@@ -72,7 +67,7 @@ export function AnnotateButton({ className, children }: { className?: string; ch
                   className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-input px-4 py-3 text-left text-lg font-semibold hover:bg-muted"
                 >
                   <span className="min-w-0 break-words">{patient.nome}</span>
-                  {patient.todayNoteId ? (
+                  {patient.todayNote ? (
                     <Badge tone="success">
                       <Check aria-hidden />
                       Anotado hoje

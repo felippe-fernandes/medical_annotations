@@ -32,7 +32,7 @@ export default function RegisterPage() {
         password,
         // O app não pede nome; o campo é obrigatório no Better Auth.
         name: "",
-        callbackURL: "/patients",
+        callbackURL: "/dashboard",
       });
       if (error) setError(authErrorMessage(error));
       else setSuccess(true);

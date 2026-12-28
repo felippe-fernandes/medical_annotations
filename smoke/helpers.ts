@@ -30,7 +30,7 @@ export async function mailedLink(page: Page, email: string) {
 export async function register(page: Page, email: string) {
   const created = await page.request.post("/api/auth/sign-up/email", {
     headers: ipHeaders(),
-    data: { email, password: PASSWORD, name: "", callbackURL: "/patients" },
+    data: { email, password: PASSWORD, name: "", callbackURL: "/dashboard" },
   });
   expect(created.status()).toBe(200);
   await page.request.get(await mailedLink(page, email));
@@ -49,7 +49,7 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
 export async function login(page: Page, email: string) {
   await register(page, email);
   await signIn(page, email);
-  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 export async function createPatient(page: Page, name: string) {

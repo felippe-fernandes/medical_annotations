@@ -6,8 +6,9 @@ import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 /**
- * Quem já tem anotação no dia. O dia vem do aparelho de quem está olhando: o servidor roda
- * em UTC e, à noite no Brasil, já estaria no dia seguinte.
+ * O dia de cada paciente: a anotação de hoje, os últimos sete dias e os remédios em uso.
+ * O dia vem do aparelho de quem está olhando: o servidor roda em UTC e, à noite no Brasil,
+ * já estaria no dia seguinte.
  */
 export async function GET(request: Request) {
   try {
@@ -18,10 +19,14 @@ export async function GET(request: Request) {
     }
 
     const date = new URL(request.url).searchParams.get("date");
-    const range = noteDateRange(date, date);
-    if (!range?.gte) {
+    const day = noteDateRange(date, date);
+    if (!date || !day?.gte) {
       return NextResponse.json({ error: "Data inválida" }, { status: 400 });
     }
+
+    const noon = new Date(`${date}T12:00:00.000Z`).getTime();
+    const days = Array.from({ length: 7 }, (_, i) => new Date(noon - i * 86_400_000).toISOString().slice(0, 10));
+    const week = noteDateRange(days[6], date)!;
 
     const patients = await prisma.patient.findMany({
       where: ownedPatient(user.id),
@@ -29,12 +34,28 @@ export async function GET(request: Request) {
       select: {
         id: true,
         nome: true,
-        dailyNotes: { where: { deletedAt: null, data: range }, select: { id: true }, take: 1 },
+        dailyNotes: {
+          where: { deletedAt: null, data: week },
+          orderBy: { data: "desc" },
+          select: { id: true, data: true, humor: true, horaAcordou: true, horaDormiu: true },
+        },
+        medications: {
+          where: { deletedAt: null, ativo: true },
+          orderBy: { createdAt: "asc" },
+          select: { id: true, nome: true, dosagem: true, frequencia: true },
+        },
       },
     });
 
     return NextResponse.json({
-      patients: patients.map(({ dailyNotes, ...patient }) => ({ ...patient, todayNoteId: dailyNotes[0]?.id ?? null })),
+      patients: patients.map(({ dailyNotes, ...patient }) => {
+        const byDay = new Map(dailyNotes.map(({ data, ...note }) => [data.toISOString().slice(0, 10), note]));
+        return {
+          ...patient,
+          todayNote: byDay.get(date) ?? null,
+          week: days.map((d) => ({ date: d, note: byDay.get(d) ?? null })),
+        };
+      }),
     });
   } catch (error) {
     await captureError(error, "/api/today");

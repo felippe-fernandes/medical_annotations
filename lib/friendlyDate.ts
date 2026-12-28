@@ -1,0 +1,22 @@
+import { parseLocalDate } from "@/lib/dateUtils";
+import { differenceInCalendarDays, format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+/** "hoje", "ontem" ou "24 de dezembro" (com o ano só quando não é o atual). Datas em AAAA-MM-DD. */
+export function friendlyDay(day: string, today: string): string {
+  const date = parseLocalDate(day);
+  const reference = parseLocalDate(today);
+  const distance = differenceInCalendarDays(reference, date);
+  if (distance === 0) return "hoje";
+  if (distance === 1) return "ontem";
+  const pattern = date.getFullYear() === reference.getFullYear() ? "d 'de' MMMM" : "d 'de' MMMM 'de' yyyy";
+  return format(date, pattern, { locale: ptBR });
+}
+
+/** "segunda-feira, 28 de dezembro". */
+export const longDay = (day: string) => format(parseLocalDate(day), "EEEE, d 'de' MMMM", { locale: ptBR });
+
+/** "seg 28", para tabelas estreitas. */
+export const shortDay = (day: string) =>
+  // O date-fns escreve "sab", sem acento.
+  format(parseLocalDate(day), "EEEEEE d", { locale: ptBR }).replace("sab", "sáb");

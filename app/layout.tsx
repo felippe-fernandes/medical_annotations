@@ -1,7 +1,6 @@
 import { Observability } from "@/components/observability/Observability";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "react-datepicker/dist/react-datepicker.css";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { AppShell } from "@/components/layout/AppShell";
 import { Toaster } from "@/components/ui/toaster";

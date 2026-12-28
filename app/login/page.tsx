@@ -29,7 +29,7 @@ export default function LoginPage() {
         email,
         password,
         // Se o e-mail ainda não foi confirmado, o novo link leva para cá.
-        callbackURL: "/patients",
+        callbackURL: "/dashboard",
       });
 
       if (error) {
@@ -41,7 +41,7 @@ export default function LoginPage() {
       identify(data.user.id);
       capture("login_concluido");
       toast.success("Você entrou.");
-      router.push("/patients");
+      router.push("/dashboard");
       router.refresh();
     } catch {
       setError(OFFLINE_MESSAGE);

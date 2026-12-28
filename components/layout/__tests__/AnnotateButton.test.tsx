@@ -16,21 +16,21 @@ describe('AnnotateButton', () => {
   beforeEach(() => push.mockClear())
 
   it('abre uma anotação nova quando o dia ainda está em branco', async () => {
-    today([{ id: 'p1', nome: 'Sintético', todayNoteId: null }])
+    today([{ id: 'p1', nome: 'Sintético', todayNote: null }])
     click()
     await waitFor(() => expect(push).toHaveBeenCalledWith('/patients/p1/notes/new'))
   })
 
   it('abre a de hoje para editar em vez de criar outra', async () => {
-    today([{ id: 'p1', nome: 'Sintético', todayNoteId: 'n1' }])
+    today([{ id: 'p1', nome: 'Sintético', todayNote: { id: 'n1' } }])
     click()
     await waitFor(() => expect(push).toHaveBeenCalledWith('/patients/p1/notes/n1/edit'))
   })
 
   it('pergunta de quem é quando há mais de um paciente', async () => {
     today([
-      { id: 'p1', nome: 'Primeiro', todayNoteId: null },
-      { id: 'p2', nome: 'Segundo', todayNoteId: 'n2' },
+      { id: 'p1', nome: 'Primeiro', todayNote: null },
+      { id: 'p2', nome: 'Segundo', todayNote: { id: 'n2' } },
     ])
     click()
     expect(await screen.findByText('Anotar de quem?')).toBeInTheDocument()
