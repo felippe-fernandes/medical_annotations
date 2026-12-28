@@ -24,12 +24,12 @@ Não foi mexido: layout das telas, ordem das anotações, conteúdo do PDF (fora
 
 ## Antes e depois
 
-| | `develop` antes | com os PRs abaixo |
+| | `develop` antes | depois |
 | --- | --- | --- |
 | Testes de unidade | 131 (17 arquivos) | 191 (26 arquivos) |
 | Testes de fumaça | 8 | 16 |
 | Cobertura de linhas | 25,1% | 33,5% |
-| Arquivos / linhas versionados | 135 / 12.161 | 158 / 13.674 (sem os documentos deste PR) |
+| Arquivos / linhas versionados | 135 / 12.161 | 158 / 13.674 |
 | Dependências (app / dev) | 25 / 19 | 25 / 19 (sai Supabase, entram Better Auth e bcryptjs) |
 | Migrations | 2 | 3, todas aditivas |
 | JS compartilhado | 106 kB | 106 kB |
@@ -40,18 +40,11 @@ Não foi mexido: layout das telas, ordem das anotações, conteúdo do PDF (fora
 
 Lint e tipos limpos antes e depois.
 
-## PRs, na ordem de merge
+## PRs
 
-| PR | O que é | Risco | Como reverter |
-| --- | --- | --- | --- |
-| #74 | Resumo com IA | baixo | reverter o merge |
-| #75 | Datas e campos em pt-BR (depois do #74) | médio: mexe em todo formulário com data | reverter o merge |
-| #76 | Better Auth | alto: login inteiro. Preview precisa das variáveis antes | reverter o merge; as tabelas podem ficar |
-| #77 | Importação de usuários (depois do #76) | baixo: só roda à mão | reverter o merge |
-| #78 | Nome Medical Notes | baixo | reverter o merge |
-| #80 | PostHog só em produção | baixo | reverter o merge |
-| este | Guias e relatório (por último) | nenhum no app | reverter o merge |
-| #73 | `develop` → `main`, só na janela 2 | alto: vai para produção | Instant Rollback, ver o guia |
+Na `develop` desde 28/12/2026, nesta ordem: #74 (resumo com IA), #75 (datas e campos em pt-BR), #76 (Better Auth), #77 (importação de usuários), #78 (nome), #80 (PostHog só em produção) e #79 (guias). Para desfazer um deles, reverta o merge; as tabelas novas podem ficar. O de maior risco é o #76, que troca o login inteiro.
+
+Falta o #73, `develop` → `main`, só na janela 2. Ele vai para produção; para voltar, Instant Rollback (ver o guia).
 
 ## Achados não corrigidos
 
@@ -64,7 +57,7 @@ Os de segurança não ficam neste repositório público; estão no relatório en
 
 ## Provado e não provado
 
-**Provado** em Postgres descartável, com serviços externos simulados: cadastro, confirmação, sessão, saída, recuperação de senha, limite de tentativas, isolamento entre usuários, importação (inclusive simulação e repetição), ensaio de dump, restore, conferência, importação e trava do build, datas em outros fusos, e nada médico nos eventos e erros. O CI passou nos PRs #74 a #78 e #80.
+**Provado** em Postgres descartável, com serviços externos simulados: cadastro, confirmação, sessão, saída, recuperação de senha, limite de tentativas, isolamento entre usuários, importação (inclusive simulação e repetição), ensaio de dump, restore, conferência, importação e trava do build, datas em outros fusos, e nada médico nos eventos e erros. O CI passou nos PRs e na `develop` depois dos merges.
 
 **Não provado:** nenhuma chamada real a Groq, Resend, PostHog ou Sentry; preview na Vercel; importação contra o Supabase de verdade; calendário nativo em iPhone e Android; atalho instalado em aparelho; cookies no domínio real.
 
@@ -99,12 +92,11 @@ Só com paciente inventado, em Preview. Hoje existe um único papel (quem cadast
 | 3 | Criar as API keys do Resend (dev e produção) | confirmação e recuperação de senha |
 | 4 | Criar o projeto PostHog (só produção) e os projetos Sentry (dev e produção) | [observabilidade.md](observabilidade.md) |
 | 5 | Criar as variáveis de Preview na Vercel | [migracao-neon.md](migracao-neon.md), "Preview" |
-| 6 | Mergear os PRs na ordem acima, na `develop` | o preview passa a ter o código novo |
-| 7 | Rodar o teste manual no preview | o que o CI não cobre |
-| 8 | Marcar como Sensitive `DATABASE_URL` e `GROQ_API_KEY` | a Vercel aponta como legíveis |
-| 9 | Janela 1: banco para o Neon | [migracao-neon.md](migracao-neon.md) |
-| 10 | Janela 2: importar usuários, merge do #73, smoke | idem |
-| 11 | Tirar o redirect do domínio antigo no painel | vale o 308 do código |
-| 12 | Depois de 30 dias, decidir sobre o Supabase | é o rollback |
+| 6 | Rodar o teste manual no preview | o que o CI não cobre |
+| 7 | Marcar `DIRECT_URL` como Sensitive (`DATABASE_URL` e `GROQ_API_KEY` já estão) | é a senha do banco |
+| 8 | Janela 1: banco para o Neon | [migracao-neon.md](migracao-neon.md) |
+| 9 | Janela 2: importar usuários, merge do #73, smoke | idem |
+| 10 | Tirar o redirect do domínio antigo no painel | vale o 308 do código |
+| 11 | Depois de 30 dias, decidir sobre o Supabase | é o rollback |
 
 Falta sua aprovação, quando chegar a hora: atualizar o Next.js (etapa 3) e o custo de armazenamento dos exames (etapa 4).
