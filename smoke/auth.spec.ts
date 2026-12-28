@@ -8,7 +8,7 @@ test("cadastro pela tela: só entra depois de confirmar o e-mail", async ({ page
   const email = newEmail("cadastro");
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": ipHeaders()["x-forwarded-for"] });
   await page.goto("/register");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirmar Senha").fill(PASSWORD);
   await page.getByRole("button", { name: "Criar Conta" }).click();
@@ -49,7 +49,7 @@ test("senha errada não entra", async ({ page }) => {
 
   await signIn(page, email, "senha-errada");
 
-  await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
+  await expect(page.getByText(/^E-mail ou senha incorretos/)).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -62,7 +62,7 @@ test("redefinir a senha pelo e-mail encerra as sessões e troca a senha", async 
   await other.goto("/login");
   await other.getByRole("link", { name: "Esqueci minha senha" }).click();
   await expect(other.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
-  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("E-mail").fill(email);
   await other.getByRole("button", { name: "Enviar link" }).click();
   await expect(other.getByRole("status")).toContainText("Se existir uma conta");
 
@@ -74,7 +74,7 @@ test("redefinir a senha pelo e-mail encerra as sessões e troca a senha", async 
 
   expect((await page.request.get("/api/patients")).status()).toBe(401);
   await signIn(other, email);
-  await expect(other.getByText("E-mail ou senha incorretos.")).toBeVisible();
+  await expect(other.getByText(/^E-mail ou senha incorretos/)).toBeVisible();
   await signIn(other, email, "outra-senha-sintetica");
   await expect(other).toHaveURL(/\/patients$/);
 });

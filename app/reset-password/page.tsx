@@ -1,13 +1,14 @@
 "use client";
 
 import { AuthCard } from "@/components/auth/AuthCard";
-import { authClient, authErrorMessage } from "@/lib/auth/client";
+import { FormError } from "@/components/auth/FormError";
+import { PasswordField } from "@/components/auth/PasswordField";
+import { Button } from "@/components/ui/button";
+import { authClient, authErrorMessage, OFFLINE_MESSAGE } from "@/lib/auth/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-
-const inputClass =
-  "w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground";
+import { toast } from "sonner";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -20,71 +21,60 @@ function ResetPasswordForm() {
 
   if (!token || params.get("error")) {
     return (
-      <p role="alert" className="text-sm text-foreground">
-        Este link expirou ou já foi usado.{" "}
-        <Link href="/forgot-password" className="text-primary hover:text-primary font-medium">
-          Pedir um novo
-        </Link>
-      </p>
+      <div className="space-y-4">
+        <FormError>Este link expirou ou já foi usado. Peça um novo.</FormError>
+        <Button asChild size="lg" block>
+          <Link href="/forgot-password">Pedir um novo link</Link>
+        </Button>
+      </div>
     );
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) return setError("As senhas não coincidem");
-    if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres");
+    if (password.length < 6) return setError("Senha curta demais. Use pelo menos 6 caracteres.");
+    if (password !== confirmPassword) return setError("As duas senhas estão diferentes. Digite a mesma nas duas.");
 
     setLoading(true);
     setError(null);
-    const { error } = await authClient.resetPassword({ newPassword: password, token });
-    if (error) {
-      setError(authErrorMessage(error));
-      setLoading(false);
-    } else {
+    try {
+      const { error } = await authClient.resetPassword({ newPassword: password, token });
+      if (error) {
+        setError(authErrorMessage(error));
+        setLoading(false);
+        return;
+      }
+      toast.success("Senha trocada. Entre com a nova.");
       router.push("/login");
+    } catch {
+      setError(OFFLINE_MESSAGE);
+      setLoading(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1">
-          Nova senha
-        </label>
-        <input
-          type="password"
-          id="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          className={inputClass}
-        />
-      </div>
-      <div>
-        <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground mb-1">
-          Confirmar nova senha
-        </label>
-        <input
-          type="password"
-          id="confirmPassword"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          required
-          className={inputClass}
-        />
-      </div>
-      {error && (
-        <p role="alert" className="p-3 bg-destructive-soft border border-destructive rounded-lg text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-primary text-primary-foreground py-3 px-4 rounded-lg hover:bg-primary/90 disabled:bg-secondary disabled:cursor-not-allowed transition-colors font-medium"
-      >
+      <PasswordField
+        id="password"
+        label="Nova senha"
+        hint="Pelo menos 6 caracteres."
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        required
+      />
+      <PasswordField
+        id="confirmPassword"
+        label="Confirmar nova senha"
+        autoComplete="new-password"
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+        required
+      />
+      <FormError>{error}</FormError>
+      <Button type="submit" size="lg" block disabled={loading}>
         {loading ? "Salvando..." : "Salvar nova senha"}
-      </button>
+      </Button>
     </form>
   );
 }
