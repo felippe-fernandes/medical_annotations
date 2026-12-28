@@ -18,6 +18,8 @@ it('abre na primeira vez, anda e guarda ao concluir', async () => {
   render(<Tour />)
 
   expect(await screen.findByText('Passo 1 de 6')).toBeInTheDocument()
+  // O número do texto é o mesmo do contador.
+  expect(screen.getByText(/São 6 passos rápidos/)).toBeInTheDocument()
   for (let i = 0; i < 5; i++) await userEvent.click(screen.getByRole('button', { name: 'Próximo' }))
   await userEvent.click(screen.getByRole('button', { name: 'Concluir' }))
 

@@ -8,13 +8,21 @@ import { useEffect, useState } from "react";
 export const TOUR_EVENT = "tour:start";
 
 /* Os alvos ficam na navegação, que está em toda tela: o tour não precisa trocar de página. */
-const STEPS = [
-  { target: null, title: "Boas-vindas", text: "Anote o dia de quem você cuida e leve um resumo para o médico. São 5 passos rápidos." },
+const PLACES = [
   { target: "anotar", title: "Anotar o dia", text: "Um toque abre a anotação de hoje. Marque sono, humor e o que aconteceu, e salve." },
   { target: "/dashboard", title: "Início", text: "Mostra quem ainda falta anotar hoje e como foi a semana." },
   { target: "/patients", title: "Pacientes", text: "A ficha de cada pessoa: anotações, calendário, PDF e resumo para o médico." },
   { target: "/medications", title: "Remédios", text: "O que está em uso, as doses e o histórico de cada mudança." },
   { target: "/mais", title: "Mais", text: "Lixeira, cópia dos seus dados, ajuda e este tour de novo." },
+];
+const STEPS = [
+  {
+    target: null,
+    title: "Boas-vindas",
+    // A conta sai da lista (mais esta tela), para o texto não desencontrar do "Passo X de Y".
+    text: `Anote o dia de quem você cuida e leve um resumo para o médico. São ${PLACES.length + 1} passos rápidos.`,
+  },
+  ...PLACES,
 ];
 
 /** O mesmo alvo existe na barra do celular e na lateral do computador: vale o que está visível. */

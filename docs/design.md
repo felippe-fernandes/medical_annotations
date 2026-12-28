@@ -25,6 +25,12 @@ Quem usa: familiar ou cuidador sem formação clínica, quase sempre no celular,
 - Botão tem rótulo escrito, não só ícone.
 - Sem gradiente, vidro, 3D ou textura. Animação só em mudança de estado e desligada com "reduzir movimento".
 
+- O zero da Atkinson é cortado e a fonte não tem alternativa. Só o caractere "0" vem de
+  `app/fonts/zero-*.woff2` (o mesmo desenho sem o traço), gerados por `scripts/make-zero-font.py`.
+- Avisos (toasts) aparecem embaixo, acima da barra de navegação, de "Salvar" ou dos botões do painel
+  (`--toast-bottom`). Barra nova fixa no pé da tela precisa entrar nessa regra.
+- "N dias" sempre conta N datas, com hoje (`lastDays` em `lib/period.ts`), na Home, no PDF e na IA.
+
 ## Tour e ajuda
 
 - O tour abre sozinho na primeira visita ao Início. "Pular" e "Concluir" guardam isso em `tour_progress` (uma linha por usuário, sem dado clínico).
