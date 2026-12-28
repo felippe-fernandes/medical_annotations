@@ -1,6 +1,6 @@
 {
   "name": "Anotações Médicas",
-  "short_name": "Med Notes",
+  "short_name": "Medical Notes",
   "description": "Sistema de anotações médicas para acompanhamento de pacientes",
   "start_url": "/",
   "display": "standalone",

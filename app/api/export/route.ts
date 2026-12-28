@@ -41,7 +41,7 @@ export async function GET() {
     return new Response(new Blob([json]).stream(), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": `attachment; filename="medical-annotations-${exportedAt.slice(0, 10)}.json"`,
+        "Content-Disposition": `attachment; filename="medical-notes-${exportedAt.slice(0, 10)}.json"`,
         "Cache-Control": "no-store",
       },
     });
