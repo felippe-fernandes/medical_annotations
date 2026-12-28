@@ -1,3 +1,4 @@
+import { parseDateToLocal } from "@/lib/dateUtils";
 import { Logo } from "@/components/layout/Logo";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { prisma } from "@/lib/prisma";
@@ -65,7 +66,7 @@ export default async function NoteDetailPage({
           </Link>
           <div className="flex-1">
             <h1 className="text-2xl font-bold text-slate-100">
-              {format(new Date(note.data), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+              {format(parseDateToLocal(note.data), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
             </h1>
             <p className="text-sm text-slate-500">{note.patient.nome}</p>
           </div>
@@ -78,7 +79,7 @@ export default async function NoteDetailPage({
           <DeleteButton
             itemType="note"
             itemId={noteId}
-            itemName={format(new Date(note.data), "dd/MM/yyyy")}
+            itemName={format(parseDateToLocal(note.data), "dd/MM/yyyy")}
             redirectTo={`/patients/${id}`}
           />
         </div>

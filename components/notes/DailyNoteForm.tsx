@@ -1,11 +1,12 @@
 "use client";
 
+import { DateField, TimeField } from "@/components/ui/DateTimeFields";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock, Pill, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
 const dailyNoteSchema = z.object({
@@ -91,6 +92,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
     setValue,
     getValues,
@@ -345,12 +347,18 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         <label htmlFor="data" className="block text-sm font-medium text-slate-300 mb-1">
           Data da Anotação *
         </label>
-        <input
-          {...register("data")}
-          type="date"
-          id="data"
-          required
-          className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-700 text-slate-100"
+        <Controller
+          control={control}
+          name="data"
+          render={({ field }) => (
+            <DateField
+              id="data"
+              required
+              value={field.value}
+              onChange={field.onChange}
+              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-700 text-slate-100"
+            />
+          )}
         />
         {errors.data && (
           <p className="mt-1 text-sm text-red-400">{errors.data.message}</p>
@@ -363,22 +371,34 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
           <label htmlFor="horaAcordou" className="block text-sm font-medium text-slate-300 mb-1">
             Hora que Acordou
           </label>
-          <input
-            {...register("horaAcordou")}
-            type="time"
-            id="horaAcordou"
-            className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <Controller
+            control={control}
+            name="horaAcordou"
+            render={({ field }) => (
+              <TimeField
+                id="horaAcordou"
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            )}
           />
         </div>
         <div>
           <label htmlFor="horaDormiu" className="block text-sm font-medium text-slate-300 mb-1">
             Hora que Dormiu
           </label>
-          <input
-            {...register("horaDormiu")}
-            type="time"
-            id="horaDormiu"
-            className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <Controller
+            control={control}
+            name="horaDormiu"
+            render={({ field }) => (
+              <TimeField
+                id="horaDormiu"
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            )}
           />
         </div>
       </div>
@@ -527,11 +547,10 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                 {saveError && !note.id ? (
                   <div className="flex-1 space-y-2">
                     <p className="text-xs text-red-400">Ainda não salvo</p>
-                    <input
-                      type="time"
+                    <TimeField
                       aria-label="Hora do registro não salvo"
                       value={note.hora}
-                      onChange={(e) => updateHourlyNote(index, { hora: e.target.value })}
+                      onChange={(hora) => updateHourlyNote(index, { hora })}
                       className="px-3 py-2 border border-slate-600 rounded-lg text-sm"
                     />
                     <input
@@ -567,11 +586,10 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         {/* Adicionar nova anotação horária */}
         <div className="space-y-2 p-3 bg-slate-900 rounded-lg">
           <div className="grid grid-cols-3 gap-2">
-            <input
-              type="time"
+            <TimeField
               value={newHourlyHora}
-              onChange={(e) => setNewHourlyHora(e.target.value)}
-              className="px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              onChange={setNewHourlyHora}
+              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               placeholder="Hora"
             />
             <input

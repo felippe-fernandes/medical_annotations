@@ -1,3 +1,4 @@
+import { parseDateToLocal } from "@/lib/dateUtils";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { Logo } from "@/components/layout/Logo";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
@@ -73,7 +74,7 @@ export default async function PatientDetailPage({
             <h1 className="text-2xl font-bold text-slate-100">{patient.nome}</h1>
             {patient.dataNascimento && (
               <p className="text-sm text-slate-500">
-                {format(new Date(patient.dataNascimento), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                {format(parseDateToLocal(patient.dataNascimento), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
               </p>
             )}
           </div>

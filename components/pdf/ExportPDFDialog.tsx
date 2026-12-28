@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/ui/DateTimeFields";
 import { capture } from "@/lib/observability/client";
 import { useState, useMemo } from "react";
 import { Download, X, Calendar, Tag } from "lucide-react";
@@ -15,6 +16,10 @@ interface ExportPDFDialogProps {
 export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [startInvalid, setStartInvalid] = useState(false);
+  const [endInvalid, setEndInvalid] = useState(false);
+  // Muda a cada "Limpar período", para os campos esquecerem também o texto incompleto.
+  const [periodKey, setPeriodKey] = useState(0);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   // Extrair todas as tags únicas das anotações do paciente
@@ -95,10 +100,12 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                 <label className="block text-sm text-slate-400 mb-2">
                   Data Início
                 </label>
-                <input
-                  type="date"
+                <DateField
+                  key={`inicio-${periodKey}`}
+                  aria-label="Data Início"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={setStartDate}
+                  onInvalidChange={setStartInvalid}
                   className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -107,10 +114,12 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                 <label className="block text-sm text-slate-400 mb-2">
                   Data Fim
                 </label>
-                <input
-                  type="date"
+                <DateField
+                  key={`fim-${periodKey}`}
+                  aria-label="Data Fim"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={setEndDate}
+                  onInvalidChange={setEndInvalid}
                   className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -121,6 +130,9 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                 onClick={() => {
                   setStartDate("");
                   setEndDate("");
+                  setStartInvalid(false);
+                  setEndInvalid(false);
+                  setPeriodKey((key) => key + 1);
                 }}
                 className="text-sm text-blue-400 hover:text-blue-300"
               >
@@ -194,6 +206,7 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
           </button>
           <button
             onClick={handleExport}
+            disabled={startInvalid || endInvalid}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             <Download size={18} />

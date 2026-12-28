@@ -1,3 +1,4 @@
+import { noteDateRange } from "@/lib/dateUtils";
 import { ownedHourlyNote, ownedNote, ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
@@ -19,10 +20,19 @@ export async function GET(request: Request) {
   const startDateParam = searchParams.get("startDate");
   const endDateParam = searchParams.get("endDate");
 
-  const endDate = endDateParam ? new Date(endDateParam) : new Date();
-  const startDate = startDateParam
-    ? new Date(startDateParam)
-    : startOfDay(subDays(endDate, 30));
+  // O dia de hoje é o de quem está olhando, não o do servidor.
+  const today = searchParams.get("today") || new Date().toISOString().slice(0, 10);
+  const end = endDateParam || today;
+  const start =
+    startDateParam ||
+    subDays(new Date(`${end}T12:00:00.000Z`), 30).toISOString().slice(0, 10);
+
+  const range = noteDateRange(start, end);
+  const todayRange = noteDateRange(today, today);
+  if (!range?.gte || !range.lte || !todayRange) {
+    return NextResponse.json({ error: "Datas inválidas" }, { status: 400 });
+  }
+  const { gte: startDate, lte: endDate } = range;
 
   const totalPatients = await prisma.patient.count({
     where: ownedPatient(user.id),
@@ -46,13 +56,10 @@ export async function GET(request: Request) {
     },
   });
 
-  const today = startOfDay(new Date());
   const todayNotes = await prisma.dailyNote.count({
     where: {
       ...ownedNote(user.id),
-      data: {
-        gte: today,
-      },
+      data: todayRange,
     },
   });
 

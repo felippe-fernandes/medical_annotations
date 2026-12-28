@@ -62,7 +62,7 @@ describe('PatientForm', () => {
       const dateInput = screen.getByLabelText(/data de nascimento/i)
 
       await userEvent.type(nameInput, 'João Silva')
-      await userEvent.type(dateInput, '1990-01-01')
+      await userEvent.type(dateInput, '01011990')
 
       const submitButton = screen.getByRole('button', { name: /criar/i })
       fireEvent.click(submitButton)
@@ -124,7 +124,7 @@ describe('PatientForm', () => {
       render(<PatientForm initialData={initialData} />)
 
       expect(screen.getByLabelText(/nome \*/i)).toHaveValue('João Silva')
-      expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue('1990-01-01')
+      expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue('01/01/1990')
       expect(screen.getByRole('button', { name: /atualizar/i })).toBeInTheDocument()
     })
 
