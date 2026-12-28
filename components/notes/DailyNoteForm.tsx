@@ -1,13 +1,23 @@
 "use client";
 
+import { TimeStepper } from "@/components/notes/TimeStepper";
+import { Button } from "@/components/ui/button";
+import { chipClass } from "@/components/ui/chips";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateField, TimeField } from "@/components/ui/DateTimeFields";
+import { Field, Input, inputClass, Label, Textarea } from "@/components/ui/field";
 import { authClient } from "@/lib/auth/client";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
+import { HUMORES } from "@/lib/humor";
+import { draftKey, fingerprint, readDraft, removeDraft, writeDraft, type NoteFields } from "@/lib/noteDraft";
+import { cn } from "@/lib/utils/cn";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock, Pill, Plus, Trash2, X } from "lucide-react";
+import { Check, Clock, Moon, Pill, Plus, Sun, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import * as z from "zod";
 
 const dailyNoteSchema = z.object({
@@ -40,6 +50,8 @@ interface HourlyNote {
 
 interface DailyNoteFormProps {
   patientId: string;
+  /** Dias que já têm anotação (AAAA-MM-DD), para avisar antes de duplicar. */
+  existing?: { id: string; day: string }[];
   initialData?: {
     id: string;
     data: Date;
@@ -52,39 +64,43 @@ interface DailyNoteFormProps {
   };
 }
 
-const humorOptions = [
-  { value: "1", emoji: "😢", label: "Muito Ruim" },
-  { value: "2", emoji: "😟", label: "Ruim" },
-  { value: "3", emoji: "😐", label: "Neutro" },
-  { value: "4", emoji: "🙂", label: "Bom" },
-  { value: "5", emoji: "😄", label: "Muito Bom" },
-];
+const WAKE_TIMES = ["06:00", "07:00", "08:00", "09:00"];
+const SLEEP_TIMES = ["20:00", "21:00", "22:00", "23:00"];
 
-export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
+const getCurrentBrazilTime = () => {
+  const now = new Date();
+  const brazilTime = new Date(now.getTime() - (3 * 60 * 60 * 1000));
+  const hours = brazilTime.getUTCHours().toString().padStart(2, '0');
+  const minutes = brazilTime.getUTCMinutes().toString().padStart(2, '0');
+  return `${hours}:${minutes}`;
+};
+
+export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNoteFormProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedHumor, setSelectedHumor] = useState<string>(
-    initialData?.humor?.toString() || ""
-  );
-  const [selectedTags, setSelectedTags] = useState<string[]>(
-    initialData?.tags || []
-  );
+  const [initial, setInitial] = useState<NoteFields>(() => ({
+    data: initialData?.data
+      ? formatLocalDate(parseDateToLocal(initialData.data))
+      : formatLocalDate(new Date()),
+    horaDormiu: initialData?.horaDormiu || "",
+    horaAcordou: initialData?.horaAcordou || "",
+    humor: initialData?.humor?.toString() || "",
+    detalhesExtras: initialData?.detalhesExtras || "",
+    tags: initialData?.tags || [],
+  }));
+  const [selectedTags, setSelectedTags] = useState<string[]>(initial.tags);
   const [newTagName, setNewTagName] = useState("");
+  const [tagError, setTagError] = useState<string>();
   const [activeMedications, setActiveMedications] = useState<any[]>([]);
-
-  const getCurrentBrazilTime = () => {
-    const now = new Date();
-    const brazilTime = new Date(now.getTime() - (3 * 60 * 60 * 1000));
-    const hours = brazilTime.getUTCHours().toString().padStart(2, '0');
-    const minutes = brazilTime.getUTCMinutes().toString().padStart(2, '0');
-    return `${hours}:${minutes}`;
-  };
 
   const [hourlyNotes, setHourlyNotes] = useState<HourlyNote[]>(
     initialData?.hourlyNotes || []
   );
-  const [newHourlyHora, setNewHourlyHora] = useState(getCurrentBrazilTime());
+  const [newHourlyHora, setNewHourlyHora] = useState(getCurrentBrazilTime);
   const [newHourlyDesc, setNewHourlyDesc] = useState("");
+  const [hourlyError, setHourlyError] = useState<string>();
+  const [hourlyToDelete, setHourlyToDelete] = useState<HourlyNote | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   // Preenchido assim que a anotação existe no servidor, para que uma nova
   // tentativa atualize a mesma em vez de criar outra.
   const [savedNoteId, setSavedNoteId] = useState(initialData?.id);
@@ -99,16 +115,85 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
     getValues,
   } = useForm<DailyNoteFormData>({
     resolver: zodResolver(dailyNoteSchema),
-    defaultValues: {
-      data: initialData?.data
-        ? formatLocalDate(parseDateToLocal(initialData.data))
-        : formatLocalDate(new Date()),
-      horaDormiu: initialData?.horaDormiu || "",
-      horaAcordou: initialData?.horaAcordou || "",
-      humor: initialData?.humor?.toString() || "",
-      detalhesExtras: initialData?.detalhesExtras || "",
-    },
+    defaultValues: initial,
   });
+
+  // ---- rascunho
+  const [base, setBase] = useState(() => fingerprint(initial));
+  const [draftReady, setDraftReady] = useState(false);
+  const [recovered, setRecovered] = useState(false);
+  const finished = useRef(false);
+
+  const values = useWatch({ control });
+  const fields: NoteFields = {
+    data: values.data ?? "",
+    horaAcordou: values.horaAcordou ?? "",
+    horaDormiu: values.horaDormiu ?? "",
+    humor: values.humor ?? "",
+    detalhesExtras: values.detalhesExtras ?? "",
+    tags: selectedTags,
+  };
+  const unsavedHourly = hourlyNotes.filter((note) => !note.id).map(({ hora, descricao }) => ({ hora, descricao }));
+  const dirty = fingerprint(fields) !== base || unsavedHourly.length > 0 || newHourlyDesc.trim() !== "";
+  const draft = dirty
+    ? { base: savedNoteId ? base : null, fields, hourly: unsavedHourly, hora: newHourlyHora, descricao: newHourlyDesc }
+    : null;
+  const draftText = JSON.stringify(draft);
+
+  const applyFields = (next: NoteFields) => {
+    const { tags, ...rest } = next;
+    for (const [name, value] of Object.entries(rest)) setValue(name as keyof DailyNoteFormData, value);
+    setSelectedTags(tags);
+  };
+
+  useEffect(() => {
+    let start = initial;
+    // O dia de hoje é o do aparelho; o que veio pronto do servidor está em UTC.
+    if (!initialData) {
+      start = { ...initial, data: formatLocalDate(new Date()) };
+      setInitial(start);
+      setBase(fingerprint(start));
+      setValue("data", start.data);
+      setNewHourlyHora(getCurrentBrazilTime());
+    }
+
+    const found = readDraft(draftKey(patientId, initialData?.id));
+    if (found) {
+      // Se a anotação mudou no servidor depois do rascunho, o rascunho não passa por cima.
+      const sameNote = !initialData || found.base === fingerprint(start);
+      if (sameNote) applyFields(found.fields);
+      setHourlyNotes([...(initialData?.hourlyNotes || []), ...found.hourly]);
+      if (found.descricao) {
+        setNewHourlyHora(found.hora);
+        setNewHourlyDesc(found.descricao);
+      }
+      setRecovered(sameNote || found.hourly.length > 0 || found.descricao !== "");
+    }
+    setDraftReady(true);
+    // Só na abertura da tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady || finished.current) return;
+    const key = draftKey(patientId, savedNoteId);
+    if (draft) writeDraft(key, draft);
+    else removeDraft(key);
+    // `draftText` resume o conteúdo de `draft`, que é um objeto novo a cada desenho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftReady, draftText, patientId, savedNoteId]);
+
+  const discardDraft = () => {
+    removeDraft(draftKey(patientId, savedNoteId));
+    applyFields(initial);
+    setHourlyNotes(initialData?.hourlyNotes || []);
+    setNewHourlyDesc("");
+    setRecovered(false);
+  };
+
+  const cancel = () => (dirty ? setConfirmDiscard(true) : router.back());
+
+  const clash = !savedNoteId ? existing.find((note) => note.day === fields.data) : undefined;
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -121,16 +206,13 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
     if (!trimmedTag) return;
 
     if (selectedTags.includes(trimmedTag)) {
-      alert("Esta tag já foi adicionada");
+      setTagError("Essa marcação já está escolhida.");
       return;
     }
 
+    setTagError(undefined);
     setSelectedTags((prev) => [...prev, trimmedTag]);
     setNewTagName("");
-  };
-
-  const removeTag = (tag: string) => {
-    setSelectedTags((prev) => prev.filter((t) => t !== tag));
   };
 
   // Buscar medicamentos ativos
@@ -162,7 +244,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
   const addMedicationsToNote = () => {
     if (activeMedications.length === 0) {
-      alert("Nenhum medicamento ativo encontrado");
+      toast.info("Nenhum medicamento ativo encontrado.");
       return;
     }
 
@@ -186,10 +268,11 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
   // Funções para anotações horárias
   const addHourlyNote = () => {
     if (!newHourlyHora || !newHourlyDesc.trim()) {
-      alert("Preencha hora e descrição");
+      setHourlyError("Preencha a hora e o que aconteceu.");
       return;
     }
 
+    setHourlyError(undefined);
     setHourlyNotes((prev) => [
       ...prev,
       { hora: newHourlyHora, descricao: newHourlyDesc.trim() },
@@ -209,8 +292,6 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
   };
 
   const deleteHourlyNoteFromServer = async (id: string) => {
-    if (!confirm("Excluir este registro? Ele vai para a lixeira e pode ser restaurado.")) return;
-
     try {
       const response = await fetch(`/api/notes/${savedNoteId}/hourly/${id}`, {
         method: "DELETE",
@@ -231,15 +312,19 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
       if (response.ok) {
         setHourlyNotes((prev) => prev.filter((note) => note.id !== id));
       } else {
-        alert("Erro ao deletar registro");
+        toast.error("Não foi possível excluir o registro. Tente de novo.");
       }
-    } catch (error) {
-      console.error(error);
-      alert("Erro ao deletar registro");
+    } catch {
+      toast.error("Não foi possível excluir o registro. Confira a internet e tente de novo.");
     }
   };
 
   const onSubmit = async (data: DailyNoteFormData) => {
+    // O que está digitado e não foi adicionado se perderia calado.
+    if (newHourlyDesc.trim()) {
+      setHourlyError("Você escreveu um registro e não adicionou. Toque em “Adicionar Registro” ou apague o texto.");
+      return;
+    }
     setIsLoading(true);
     setSaveError(null);
     const pendingHourlyNotes = hourlyNotes.filter((note) => !note.id);
@@ -289,7 +374,10 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
       }
 
       const result = await response.json();
+      // A anotação já está no servidor: o rascunho passa a ser só o que faltar.
+      removeDraft(draftKey(patientId, savedNoteId));
       setSavedNoteId(result.id);
+      setBase(fingerprint(fields));
 
       // Salvar anotações horárias novas (que não têm ID)
       let failures = 0;
@@ -331,330 +419,295 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         return;
       }
 
+      finished.current = true;
+      removeDraft(draftKey(patientId, result.id));
+      toast.success("Anotação salva.");
       router.push(`/patients/${patientId}/notes/${result.id}`);
       router.refresh();
-    } catch (error: any) {
-      console.error(error);
-      alert(error.message || "Erro ao salvar anotação");
+    } catch (error) {
+      setSaveError(
+        error instanceof TypeError || !(error instanceof Error)
+          ? "Sem resposta do servidor. O que você digitou continua aqui: confira a internet e tente de novo."
+          : error.message
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
+  const tagOptions = [...COMMON_TAGS, ...selectedTags.filter((tag) => !COMMON_TAGS.includes(tag))];
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Data */}
-      <div>
-        <label htmlFor="data" className="block text-sm font-medium text-slate-300 mb-1">
-          Data da Anotação *
-        </label>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-7">
+      {recovered && (
+        <div role="status" className="space-y-2 rounded-xl border border-warning bg-warning-soft p-3">
+          <p className="font-semibold text-warning">Recuperamos o que você não tinha salvo.</p>
+          <Button variant="outline" size="sm" onClick={discardDraft}>
+            Descartar rascunho
+          </Button>
+        </div>
+      )}
+
+      <Field label="Dia da anotação" htmlFor="data" error={errors.data?.message}>
         <Controller
           control={control}
           name="data"
           render={({ field }) => (
-            <DateField
-              id="data"
-              required
-              value={field.value}
-              onChange={field.onChange}
-              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-700 text-slate-100"
-            />
+            <DateField id="data" required value={field.value} onChange={field.onChange} className={inputClass} />
           )}
         />
-        {errors.data && (
-          <p className="mt-1 text-sm text-red-400">{errors.data.message}</p>
+        {clash && (
+          <p role="status" className="rounded-lg border border-warning bg-warning-soft p-3 text-warning">
+            Este dia já tem anotação.{" "}
+            <Link href={`/patients/${patientId}/notes/${clash.id}/edit`} className="font-bold underline underline-offset-4">
+              Editar a anotação desse dia
+            </Link>
+          </p>
         )}
-      </div>
+      </Field>
 
-      {/* Sono */}
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="horaAcordou" className="block text-sm font-medium text-slate-300 mb-1">
-            Hora que Acordou
-          </label>
-          <Controller
-            control={control}
-            name="horaAcordou"
-            render={({ field }) => (
-              <TimeField
-                id="horaAcordou"
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            )}
-          />
-        </div>
-        <div>
-          <label htmlFor="horaDormiu" className="block text-sm font-medium text-slate-300 mb-1">
-            Hora que Dormiu
-          </label>
-          <Controller
-            control={control}
-            name="horaDormiu"
-            render={({ field }) => (
-              <TimeField
-                id="horaDormiu"
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            )}
-          />
-        </div>
-      </div>
-
-      {/* Humor */}
-      <div>
-        <label className="block text-sm font-medium text-slate-300 mb-3">
-          Humor
-        </label>
-        <div className="flex gap-2 justify-between">
-          {humorOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => {
-                setSelectedHumor(option.value);
-                setValue("humor", option.value);
-              }}
-              className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all ${selectedHumor === option.value
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-slate-700 hover:border-slate-600"
-                }`}
-            >
-              <span className="text-3xl">{option.emoji}</span>
-              <span className="text-xs text-slate-400">{option.label}</span>
-            </button>
-          ))}
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-lg font-bold">Humor</legend>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(3.75rem,1fr))] gap-1.5">
+          {HUMORES.map(({ value, label, icon: Icon, color }) => {
+            const selected = fields.humor === String(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                // Tocar de novo desmarca: um toque sem querer não obriga a escolher um humor.
+                onClick={() => setValue("humor", selected ? "" : String(value))}
+                className={cn(
+                  "flex min-h-20 flex-col items-center justify-start gap-1 rounded-lg border-2 px-1 py-2 text-sm leading-tight",
+                  selected ? "border-primary bg-primary-soft font-bold" : "border-border bg-card"
+                )}
+              >
+                <Icon aria-hidden className={cn("size-9", color)} />
+                {label}
+              </button>
+            );
+          })}
         </div>
         <input type="hidden" {...register("humor")} />
-      </div>
+      </fieldset>
 
-      {/* Tags */}
-      <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">
-          Tags (marcar eventos importantes)
-        </label>
-
-        {/* Tags comuns sugeridas */}
-        <p className="text-xs text-slate-400 mb-2">Tags comuns:</p>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {COMMON_TAGS.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => toggleTag(tag)}
-              className={`px-3 py-1 rounded-full text-sm transition-all ${selectedTags.includes(tag)
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                }`}
-            >
-              {tag}
-            </button>
-          ))}
-        </div>
-
-        {/* Botão para adicionar medicamentos */}
-        {activeMedications.length > 0 && (
-          <div className="mb-3">
-            <button
-              type="button"
-              onClick={addMedicationsToNote}
-              className="flex items-center gap-2 px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-600 transition-colors text-sm"
-            >
-              <Pill size={16} />
-              Adicionar Medicamentos Ativos ({activeMedications.length})
-            </button>
-            <p className="text-xs text-slate-500 mt-1">
-              Adiciona a tag &quot;Medicamento&quot; e lista os medicamentos ativos nos detalhes
-            </p>
-          </div>
+      <Controller
+        control={control}
+        name="horaAcordou"
+        render={({ field }) => (
+          <TimeStepper
+            id="horaAcordou"
+            label="Acordou"
+            icon={Sun}
+            common={WAKE_TIMES}
+            value={field.value ?? ""}
+            onChange={field.onChange}
+          />
         )}
+      />
+      <Controller
+        control={control}
+        name="horaDormiu"
+        render={({ field }) => (
+          <TimeStepper
+            id="horaDormiu"
+            label="Dormiu"
+            icon={Moon}
+            common={SLEEP_TIMES}
+            value={field.value ?? ""}
+            onChange={field.onChange}
+          />
+        )}
+      />
 
-        {/* Tags selecionadas */}
-        {selectedTags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-3 p-3 bg-slate-900 rounded-lg">
-            <p className="w-full text-xs text-slate-400 mb-1">Tags selecionadas:</p>
-            {selectedTags.map((tag) => (
-              <span
+      <section aria-labelledby="marcacoes" className="space-y-3">
+        <h2 id="marcacoes" className="text-lg font-bold">
+          O que marcou o dia
+        </h2>
+        <div role="group" aria-labelledby="marcacoes" className="flex flex-wrap gap-2">
+          {tagOptions.map((tag) => {
+            const on = selectedTags.includes(tag);
+            return (
+              <button
                 key={tag}
-                className="inline-flex items-center gap-1 px-3 py-1 bg-blue-600 text-white rounded-full text-sm"
+                type="button"
+                aria-pressed={on}
+                data-state={on ? "on" : "off"}
+                onClick={() => toggleTag(tag)}
+                className={chipClass}
               >
+                {on && <Check aria-hidden className="size-4" />}
                 {tag}
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag)}
-                  className="hover:opacity-80 rounded-full p-0.5"
-                >
-                  <X size={14} />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Adicionar tag personalizada */}
-        <div className="space-y-1">
-          <p className="text-xs text-slate-400 mb-1">Ou adicione uma tag personalizada:</p>
+              </button>
+            );
+          })}
+        </div>
+        <Field label="Outra marcação" htmlFor="novaTag" error={tagError}>
           <div className="flex gap-2">
-            <input
-              type="text"
+            <Input
+              id="novaTag"
               value={newTagName}
               onChange={(e) => setNewTagName(e.target.value)}
-              onKeyPress={(e) => {
+              onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   addCustomTag();
                 }
               }}
               maxLength={30}
-              placeholder="Digite sua tag..."
-              className="flex-1 px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              placeholder="Ex: visita da família"
+              className="min-w-0 flex-1"
             />
-            <button
-              type="button"
-              onClick={addCustomTag}
-              disabled={!newTagName.trim()}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors text-sm flex items-center gap-1"
-            >
-              <Plus size={16} />
-              Adicionar
-            </button>
+            <Button variant="outline" onClick={addCustomTag} disabled={!newTagName.trim()}>
+              Incluir
+            </Button>
           </div>
-          {newTagName.length > 0 && (
-            <p className="text-xs text-slate-400 text-right">
-              {newTagName.length}/30 caracteres
-            </p>
-          )}
-        </div>
-      </div>
+        </Field>
+      </section>
 
-      {/* Anotações Horárias */}
-      <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">
-          <Clock size={16} className="inline mr-2" />
-          Registros Horários
-        </label>
+      <section aria-labelledby="registros" className="space-y-3">
+        <h2 id="registros" className="flex items-center gap-2 text-lg font-bold">
+          <Clock aria-hidden className="size-5 text-muted-foreground" />
+          Registros por horário
+        </h2>
 
-        {/* Lista de anotações horárias */}
         {hourlyNotes.length > 0 && (
-          <div className="space-y-2 mb-3">
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {hourlyNotes.map((note, index) => (
-              <div
-                key={note.id || index}
-                className="flex items-start gap-3 p-3 bg-slate-900 rounded-lg"
-              >
+              <li key={note.id || index} className="flex flex-wrap items-start gap-3 p-3">
                 {saveError && !note.id ? (
-                  <div className="flex-1 space-y-2">
-                    <p className="text-xs text-red-400">Ainda não salvo</p>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <p className="text-sm font-semibold text-destructive">Ainda não salvo</p>
                     <TimeField
                       aria-label="Hora do registro não salvo"
                       value={note.hora}
                       onChange={(hora) => updateHourlyNote(index, { hora })}
-                      className="px-3 py-2 border border-slate-600 rounded-lg text-sm"
+                      className={inputClass}
                     />
-                    <input
-                      type="text"
+                    <Input
                       aria-label="Descrição do registro não salvo"
                       value={note.descricao}
                       onChange={(e) => updateHourlyNote(index, { descricao: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-600 rounded-lg text-sm"
                     />
                   </div>
                 ) : (
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-blue-400">{note.hora}</p>
-                    <p className="text-sm text-slate-300">{note.descricao}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold tabular-nums">{note.hora}</p>
+                    <p className="break-words">{note.descricao}</p>
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    note.id
-                      ? deleteHourlyNoteFromServer(note.id)
-                      : removeHourlyNote(index)
-                  }
-                  className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                <Button
+                  variant="destructive-outline"
+                  size="sm"
+                  aria-label={`Excluir registro das ${note.hora}`}
+                  onClick={() => (note.id ? setHourlyToDelete(note) : removeHourlyNote(index))}
                 >
-                  <Trash2 size={16} />
-                </button>
-              </div>
+                  <Trash2 aria-hidden />
+                  Excluir
+                </Button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
 
-        {/* Adicionar nova anotação horária */}
-        <div className="space-y-2 p-3 bg-slate-900 rounded-lg">
-          <div className="grid grid-cols-3 gap-2">
-            <TimeField
-              value={newHourlyHora}
-              onChange={setNewHourlyHora}
-              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-              placeholder="Hora"
-            />
-            <input
-              type="text"
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-start gap-2">
+            <div className="w-24">
+              <TimeField
+                aria-label="Hora do novo registro"
+                value={newHourlyHora}
+                onChange={setNewHourlyHora}
+                className={cn(inputClass, "text-center tabular-nums")}
+                placeholder="Hora"
+              />
+            </div>
+            <Input
+              aria-label="O que aconteceu"
               value={newHourlyDesc}
               onChange={(e) => setNewHourlyDesc(e.target.value)}
-              onKeyPress={(e) => {
+              onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   addHourlyNote();
                 }
               }}
-              className="col-span-2 px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="min-w-40 flex-1"
               placeholder="Descrição do registro..."
             />
           </div>
-          <button
-            type="button"
-            onClick={addHourlyNote}
-            className="w-full px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-colors text-sm flex items-center justify-center gap-2"
-          >
-            <Plus size={16} />
+          {hourlyError && (
+            <p role="alert" className="text-sm font-semibold text-destructive">
+              {hourlyError}
+            </p>
+          )}
+          <Button variant="secondary" block onClick={addHourlyNote}>
+            <Plus aria-hidden />
             Adicionar Registro
-          </button>
+          </Button>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <Label htmlFor="detalhesExtras" className="text-lg font-bold">
+          Observações
+        </Label>
+        <Textarea {...register("detalhesExtras")} id="detalhesExtras" rows={4} placeholder="Observações adicionais..." />
+        {activeMedications.length > 0 && (
+          <>
+            <Button variant="outline" block onClick={addMedicationsToNote}>
+              <Pill aria-hidden />
+              Adicionar Medicamentos Ativos ({activeMedications.length})
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Escreve a lista nas observações e marca “Medicamento”.
+            </p>
+          </>
+        )}
+      </section>
+
+      {/* Sempre ao alcance do polegar. */}
+      <div className="sticky bottom-0 -mx-4 space-y-2 border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {saveError && (
+          <p role="alert" className="rounded-lg border border-destructive bg-destructive-soft p-3 text-destructive">
+            {saveError}
+          </p>
+        )}
+        <div className="flex flex-wrap-reverse gap-2">
+          <Button variant="outline" size="lg" onClick={cancel}>
+            Cancelar
+          </Button>
+          <Button type="submit" size="lg" className="flex-1" disabled={isLoading}>
+            {isLoading ? "Salvando..." : saveError ? "Tentar salvar de novo" : initialData ? "Salvar alterações" : "Salvar anotação"}
+          </Button>
         </div>
       </div>
 
-      {/* Detalhes Extras */}
-      <div>
-        <label htmlFor="detalhesExtras" className="block text-sm font-medium text-slate-300 mb-1">
-          Detalhes Extras
-        </label>
-        <textarea
-          {...register("detalhesExtras")}
-          id="detalhesExtras"
-          rows={4}
-          className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Observações adicionais..."
-        />
-      </div>
-
-      {saveError && (
-        <div role="alert" className="p-3 rounded-lg border border-red-500 bg-red-950 text-sm text-red-200">
-          {saveError}
-        </div>
-      )}
-
-      {/* Botões */}
-      <div className="flex gap-3 pt-4">
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
-        >
-          {isLoading ? "Salvando..." : saveError ? "Tentar salvar de novo" : initialData ? "Atualizar" : "Criar Anotação"}
-        </button>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="px-4 py-3 border border-slate-600 rounded-lg hover:bg-slate-900 transition-colors"
-        >
-          Cancelar
-        </button>
-      </div>
+      <ConfirmDialog
+        open={hourlyToDelete !== null}
+        onOpenChange={(open) => !open && setHourlyToDelete(null)}
+        title="Excluir este registro?"
+        confirmLabel="Sim, excluir"
+        onConfirm={() => {
+          deleteHourlyNoteFromServer(hourlyToDelete!.id!);
+          setHourlyToDelete(null);
+        }}
+      >
+        O registro das {hourlyToDelete?.hora} vai para a lixeira e pode ser restaurado.
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        title="Descartar o que você escreveu?"
+        confirmLabel="Descartar"
+        onConfirm={() => {
+          finished.current = true;
+          removeDraft(draftKey(patientId, savedNoteId));
+          router.back();
+        }}
+      >
+        O que ainda não foi salvo será perdido.
+      </ConfirmDialog>
     </form>
   );
 }

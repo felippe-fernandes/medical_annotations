@@ -30,7 +30,7 @@ export async function mailedLink(page: Page, email: string) {
 export async function register(page: Page, email: string) {
   const created = await page.request.post("/api/auth/sign-up/email", {
     headers: ipHeaders(),
-    data: { email, password: PASSWORD, name: "", callbackURL: "/patients" },
+    data: { email, password: PASSWORD, name: "", callbackURL: "/dashboard" },
   });
   expect(created.status()).toBe(200);
   await page.request.get(await mailedLink(page, email));
@@ -41,7 +41,7 @@ export async function register(page: Page, email: string) {
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": ipHeaders()["x-forwarded-for"] });
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
 }
@@ -49,13 +49,19 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
 export async function login(page: Page, email: string) {
   await register(page, email);
   await signIn(page, email);
-  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  // Primeira vez: o tour abre, e pular fica guardado.
+  const skip = page.getByRole("button", { name: "Pular o tour" });
+  await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/api/tour") && response.request().method() === "POST"),
+    skip.click(),
+  ]);
 }
 
 export async function createPatient(page: Page, name: string) {
   await page.goto("/patients/new");
-  await page.getByLabel("Nome *").fill(name);
-  await page.getByRole("button", { name: "Criar", exact: true }).click();
+  await page.getByLabel("Nome", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Cadastrar paciente" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return page.url().split("/").pop() as string;
 }
@@ -65,7 +71,7 @@ export async function createNote(page: Page, patientId: string, details: string,
   await page.getByPlaceholder("Descrição do registro...").fill(hourly);
   await page.getByRole("button", { name: "Adicionar Registro" }).click();
   await page.getByPlaceholder("Observações adicionais...").fill(details);
-  await page.getByRole("button", { name: "Criar Anotação" }).click();
+  await page.getByRole("button", { name: "Salvar anotação" }).click();
   await expect(page).toHaveURL(new RegExp(`/patients/${patientId}/notes/(?!new)[a-z0-9]+$`));
   await expect(page.getByText(hourly)).toBeVisible();
   return page.url().split("/").pop() as string;
@@ -73,10 +79,10 @@ export async function createNote(page: Page, patientId: string, details: string,
 
 export async function createMedication(page: Page, patientId: string, name: string) {
   await page.goto(`/patients/${patientId}`);
-  await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await page.getByRole("button", { name: "Adicionar medicamento" }).click();
   await page.getByPlaceholder("Ex: Paracetamol").fill(name);
   await page.getByPlaceholder("Ex: 500mg").fill("10mg");
   await page.getByPlaceholder("Ex: 8 em 8 horas").fill("1x ao dia");
-  await page.locator("form").getByRole("button", { name: "Adicionar" }).click();
+  await page.getByRole("button", { name: "Salvar medicamento" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }

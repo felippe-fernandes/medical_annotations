@@ -23,5 +23,5 @@ it.each([
 
   render(<DashboardClient />)
 
-  expect(await screen.findByText('10 de março')).toBeInTheDocument()
+  expect(await screen.findByText(/^10 de março/)).toBeInTheDocument()
 })

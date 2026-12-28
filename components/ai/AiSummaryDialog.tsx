@@ -1,83 +1,35 @@
 "use client";
 
-import { DateField } from "@/components/ui/DateTimeFields";
+import { useReportFilters } from "@/components/reports/useReportFilters";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/states";
+import { downloadSummaryPdf } from "@/lib/ai/summaryPdf";
 import { authClient } from "@/lib/auth/client";
 import { capture } from "@/lib/observability/client";
-import { Calendar, Download, Edit2, Eye, Loader2, Sparkles, Tag, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import type { ReportNote } from "@/lib/period";
+import { Copy, Eye, FileDown, Pencil, Sparkles } from "lucide-react";
+import { useState } from "react";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { toast } from "sonner";
 
 interface AISummaryDialogProps {
   patientId: string;
   patientName: string;
+  notes: ReportNote[];
   onClose: () => void;
 }
 
-export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDialogProps) {
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [startInvalid, setStartInvalid] = useState(false);
-  const [endInvalid, setEndInvalid] = useState(false);
-  // Muda a cada "Limpar período", para os campos esquecerem também o texto incompleto.
-  const [periodKey, setPeriodKey] = useState(0);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [availableTags, setAvailableTags] = useState<string[]>([]);
+export function AISummaryDialog({ patientId, patientName, notes, onClose }: AISummaryDialogProps) {
+  const { fields, range, tags, invalid, empty } = useReportFilters(notes);
   const [resumo, setResumo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notesCount, setNotesCount] = useState<number>(0);
   const [isEditing, setIsEditing] = useState(false);
-
-  useEffect(() => {
-    const fetchTags = async (retryCount = 0) => {
-      try {
-        const response = await fetch(`/api/patients/${patientId}`);
-
-        // Se retornar 401, redirecionar para o login
-        if (response.status === 401) {
-          try {
-            await authClient.signOut();
-          } catch (error) {
-            console.error("Erro ao fazer logout:", error);
-          } finally {
-            window.location.href = "/login";
-          }
-          return;
-        }
-
-        if (!response.ok && retryCount < 3) {
-          setTimeout(() => fetchTags(retryCount + 1), 1000 * (retryCount + 1));
-          return;
-        }
-
-        const data = await response.json();
-
-        if (response.ok && data.dailyNotes) {
-          const tagsSet = new Set<string>();
-          data.dailyNotes.forEach((note: any) => {
-            if (note.tags && Array.isArray(note.tags)) {
-              note.tags.forEach((tag: string) => tagsSet.add(tag));
-            }
-          });
-          setAvailableTags(Array.from(tagsSet).sort());
-        }
-      } catch (err) {
-        console.error("Erro ao buscar tags:", err);
-        if (retryCount < 3) {
-          setTimeout(() => fetchTags(retryCount + 1), 1000 * (retryCount + 1));
-        }
-      }
-    };
-
-    fetchTags();
-  }, [patientId]);
-
-  const handleToggleTag = (tag: string) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
-  };
 
   const handleGenerateResumo = async () => {
     setLoading(true);
@@ -92,17 +44,15 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
         },
         body: JSON.stringify({
           patientId,
-          startDate: startDate || null,
-          endDate: endDate || null,
-          tags: selectedTags.length > 0 ? selectedTags : null,
+          startDate: range.start || null,
+          endDate: range.end || null,
+          tags: tags.length > 0 ? tags : null,
         }),
       });
 
       if (response.status === 401) {
         try {
           await authClient.signOut();
-        } catch (error) {
-          console.error("Erro ao fazer logout:", error);
         } finally {
           window.location.href = "/login";
         }
@@ -121,654 +71,190 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
       setResumo(data.resumo);
       setNotesCount(data.notesCount);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro desconhecido");
+      setError(
+        err instanceof TypeError || !(err instanceof Error)
+          ? "Sem resposta do servidor. Confira a internet e gere de novo."
+          : err.message
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCopyResumo = () => {
-    if (resumo) {
-      navigator.clipboard.writeText(resumo);
+  const handleCopyResumo = async () => {
+    try {
+      await navigator.clipboard.writeText(resumo!);
+      toast.success("Resumo copiado.");
+    } catch {
+      toast.error("Não deu para copiar. Use “Baixar PDF” ou selecione o texto.");
     }
   };
-
 
   const handleDownloadPDF = async () => {
-    if (!resumo) return;
-
     try {
-      const { default: jsPDF } = await import("jspdf");
-      const autoTable = (await import("jspdf-autotable")).default;
-      const { sanitizeFileName } = await import("@/lib/utils/security");
-
-      const doc = new jsPDF() as any;
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const margin = 15;
-      const contentWidth = pageWidth - (margin * 2);
-      let yPosition = margin;
-
-      const addText = (text: string, fontSize: number, isBold: boolean, color: number[] = [0, 0, 0]) => {
-        doc.setFontSize(fontSize);
-        doc.setFont(undefined, isBold ? 'bold' : 'normal');
-        doc.setTextColor(...color);
-
-        const lines = doc.splitTextToSize(text, contentWidth);
-
-        lines.forEach((line: string, index: number) => {
-          if (yPosition > 270) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          doc.text(line, margin, yPosition);
-          yPosition += fontSize * 0.4;
-        });
-
-        doc.setTextColor(0, 0, 0);
-        doc.setFont(undefined, 'normal');
-      };
-
-      const lines = resumo.split('\n');
-      let inTable = false;
-      let tableData: string[][] = [];
-      let tableHeaders: string[] = [];
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-
-        if (!line) {
-          yPosition += 3;
-          continue;
-        }
-
-        if (line.startsWith('|') && !inTable) {
-          inTable = true;
-          tableHeaders = line.split('|').map(c => c.trim()).filter(c => c && c !== '---' && !c.includes(':---'));
-          continue;
-        }
-
-        if (line.includes('|') && line.includes(':---')) {
-          continue;
-        }
-
-        if (inTable && line.startsWith('|')) {
-          const cells = line.split('|').map(c => c.trim().replace(/\*\*/g, '')).filter(c => c);
-          if (cells.length > 0) {
-            tableData.push(cells);
-          }
-          continue;
-        }
-
-        if (inTable && !line.startsWith('|')) {
-          if (tableData.length > 0) {
-            autoTable(doc, {
-              startY: yPosition,
-              head: tableHeaders.length > 0 ? [tableHeaders] : undefined,
-              body: tableData,
-              theme: 'grid',
-              styles: {
-                fontSize: 9,
-                cellPadding: 3,
-                textColor: [0, 0, 0],
-              },
-              headStyles: {
-                fillColor: [139, 92, 246],
-                textColor: [255, 255, 255],
-                fontStyle: 'bold',
-              },
-              alternateRowStyles: {
-                fillColor: [245, 245, 245],
-              },
-              margin: { left: margin, right: margin },
-            });
-            yPosition = doc.lastAutoTable.finalY + 5;
-          }
-          inTable = false;
-          tableData = [];
-          tableHeaders = [];
-        }
-
-        if (line.startsWith('## ')) {
-          if (yPosition > 250) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          const text = line.replace(/^## /, '');
-          addText(text, 16, true, [139, 92, 246]);
-          yPosition += 5;
-          continue;
-        }
-
-        if (line.startsWith('### ')) {
-          if (yPosition > 255) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          const text = line.replace(/^### /, '');
-          addText(text, 13, true, [167, 139, 250]);
-          yPosition += 3;
-          continue;
-        }
-
-        if (line.startsWith('#### ')) {
-          if (yPosition > 260) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          const text = line.replace(/^#### /, '').replace(/\*\*/g, '');
-          addText(text, 11, true, [50, 50, 50]);
-          yPosition += 2;
-          continue;
-        }
-
-        if (/^\*\*[^*]+\*\*$/.test(line)) {
-          if (yPosition > 260) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          const text = line.replace(/\*\*/g, '');
-          doc.setFontSize(11);
-          doc.setFont(undefined, 'bold');
-          doc.setTextColor(50, 50, 50);
-          doc.text(text, margin, yPosition);
-          yPosition += 7;
-          doc.setFont(undefined, 'normal');
-          doc.setTextColor(0, 0, 0);
-          continue;
-        }
-
-        if (line === '---') {
-          if (yPosition > 265) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          doc.setDrawColor(200, 200, 200);
-          doc.line(margin, yPosition, pageWidth - margin, yPosition);
-          yPosition += 5;
-          continue;
-        }
-
-        if (line.startsWith('* ') || line.startsWith('- ')) {
-          if (yPosition > 260) {
-            doc.addPage();
-            yPosition = margin;
-          }
-
-          const text = line.replace(/^[*-] /, '');
-
-          const segments = text.split(/(\*\*[^*]+\*\*)/g);
-          doc.setFontSize(10);
-          let xPos = margin + 4;
-
-          doc.text('•', margin, yPosition);
-
-          segments.forEach(segment => {
-            if (segment.startsWith('**') && segment.endsWith('**')) {
-              const boldText = segment.replace(/\*\*/g, '');
-              doc.setFont(undefined, 'bold');
-              const lines = doc.splitTextToSize(boldText, contentWidth - 8);
-              lines.forEach((line: string, idx: number) => {
-                if (idx > 0) {
-                  yPosition += 5;
-                  if (yPosition > 270) {
-                    doc.addPage();
-                    yPosition = margin;
-                  }
-                  xPos = margin + 4;
-                }
-                doc.text(line, xPos, yPosition);
-                xPos += doc.getTextWidth(line);
-              });
-              doc.setFont(undefined, 'normal');
-            } else if (segment) {
-              const lines = doc.splitTextToSize(segment, contentWidth - 8);
-              lines.forEach((line: string, idx: number) => {
-                if (idx > 0) {
-                  yPosition += 5;
-                  if (yPosition > 270) {
-                    doc.addPage();
-                    yPosition = margin;
-                  }
-                  xPos = margin + 4;
-                }
-                doc.text(line, xPos, yPosition);
-                xPos += doc.getTextWidth(line);
-              });
-            }
-          });
-
-          yPosition += 6;
-          continue;
-        }
-
-        if (yPosition > 260) {
-          doc.addPage();
-          yPosition = margin;
-        }
-
-        doc.setFontSize(10);
-        const segments = line.split(/(\*\*[^*]+\*\*)/g);
-        let xPos = margin;
-
-        segments.forEach(segment => {
-          if (segment.startsWith('**') && segment.endsWith('**')) {
-            const boldText = segment.replace(/\*\*/g, '');
-            doc.setFont(undefined, 'bold');
-            const lines = doc.splitTextToSize(boldText, contentWidth);
-            lines.forEach((line: string, idx: number) => {
-              if (idx > 0) {
-                yPosition += 5;
-                if (yPosition > 270) {
-                  doc.addPage();
-                  yPosition = margin;
-                }
-                xPos = margin;
-              }
-              doc.text(line, xPos, yPosition);
-              xPos += doc.getTextWidth(line);
-            });
-            doc.setFont(undefined, 'normal');
-          } else if (segment) {
-            const lines = doc.splitTextToSize(segment, contentWidth);
-            lines.forEach((line: string, idx: number) => {
-              if (idx > 0) {
-                yPosition += 5;
-                if (yPosition > 270) {
-                  doc.addPage();
-                  yPosition = margin;
-                }
-                xPos = margin;
-              }
-              doc.text(line, xPos, yPosition);
-              xPos += doc.getTextWidth(line);
-            });
-          }
-        });
-
-        yPosition += 5;
-      }
-
-      if (inTable && tableData.length > 0) {
-        autoTable(doc, {
-          startY: yPosition,
-          head: tableHeaders.length > 0 ? [tableHeaders] : undefined,
-          body: tableData,
-          theme: 'grid',
-          styles: {
-            fontSize: 9,
-            cellPadding: 3,
-          },
-          headStyles: {
-            fillColor: [139, 92, 246],
-            textColor: [255, 255, 255],
-            fontStyle: 'bold',
-          },
-          margin: { left: margin, right: margin },
-        });
-      }
-
-      const sanitizedName = sanitizeFileName(patientName);
-      const fileName = `resumo_${sanitizedName}_${new Date().toISOString().split('T')[0]}.pdf`;
-      doc.save(fileName);
+      await downloadSummaryPdf(resumo!, patientName);
       capture("pdf_exportado");
-    } catch (error) {
-      console.error("Erro ao gerar PDF:", error);
-      setError("Erro ao gerar PDF. Tente novamente.");
+    } catch {
+      toast.error("Não foi possível gerar o PDF. Tente de novo.");
     }
   };
 
+  const footer = resumo ? (
+    <>
+      <Button variant="outline" className="flex-1" onClick={handleCopyResumo}>
+        <Copy aria-hidden />
+        Copiar
+      </Button>
+      <Button className="flex-1" onClick={handleDownloadPDF}>
+        <FileDown aria-hidden />
+        Baixar PDF
+      </Button>
+    </>
+  ) : (
+    <Button size="lg" className="flex-1" disabled={loading || invalid || empty} onClick={handleGenerateResumo}>
+      <Sparkles aria-hidden />
+      {loading ? "Gerando..." : error ? "Tentar de novo" : "Gerar resumo"}
+    </Button>
+  );
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-slate-800 rounded-lg shadow-xl max-w-4xl w-full my-8">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700">
-          <div className="flex items-center gap-2">
-            <Sparkles size={24} className="text-purple-400" />
-            <h2 className="text-xl font-bold text-slate-100">Resumo com IA</h2>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent title="Resumo com IA" description={patientName} footer={footer} keepOpen={loading || resumo !== null} className="sm:w-[min(48rem,calc(100vw-2rem))]">
+        {loading ? (
+          <div role="status" className="space-y-3">
+            <p className="font-semibold">Gerando o resumo. Pode levar um minuto.</p>
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
-          >
-            <X size={20} className="text-slate-400" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Paciente Info */}
-          <div>
-            <p className="text-sm text-slate-400 mb-1">Paciente</p>
-            <p className="text-lg font-semibold text-slate-100">{patientName}</p>
+        ) : resumo === null ? (
+          <div className="space-y-4">
+            {fields}
+            {error && <ErrorState title="O resumo não foi gerado">{error}</ErrorState>}
           </div>
-
-          {/* Date Range */}
-          {!resumo && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-300">
-                <Calendar size={18} />
-                <span className="font-medium">Período (opcional)</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm text-slate-400 mb-2">
-                    Data Início
-                  </label>
-                  <DateField
-                    key={`inicio-${periodKey}`}
-                    aria-label="Data Início"
-                    value={startDate}
-                    onChange={setStartDate}
-                    onInvalidChange={setStartInvalid}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm text-slate-400 mb-2">
-                    Data Fim
-                  </label>
-                  <DateField
-                    key={`fim-${periodKey}`}
-                    aria-label="Data Fim"
-                    value={endDate}
-                    onChange={setEndDate}
-                    onInvalidChange={setEndInvalid}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  />
-                </div>
-              </div>
-
-              {(startDate || endDate) && (
-                <button
-                  onClick={() => {
-                    setStartDate("");
-                    setEndDate("");
-                    setStartInvalid(false);
-                    setEndInvalid(false);
-                    setPeriodKey((key) => key + 1);
-                  }}
-                  className="text-sm text-purple-400 hover:text-purple-300"
-                >
-                  Limpar período
-                </button>
-              )}
+        ) : (
+          <div className="space-y-4">
+            <p className="rounded-lg border border-warning bg-warning-soft p-3 text-warning">
+              {`Feito por IA com base em ${notesCount} ${notesCount === 1 ? "anotação" : "anotações"}. Confira antes de mostrar ao médico.`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => setIsEditing(!isEditing)}>
+                {isEditing ? <Eye aria-hidden /> : <Pencil aria-hidden />}
+                {isEditing ? "Ver o resultado" : "Editar o texto"}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setResumo(null)}>
+                Mudar o período
+              </Button>
             </div>
-          )}
 
-          {/* Tags Filter */}
-          {!resumo && availableTags.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-300">
-                <Tag size={18} />
-                <span className="font-medium">Filtrar por Tags (opcional)</span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {availableTags.map((tag) => (
-                  <button
-                    key={tag}
-                    onClick={() => handleToggleTag(tag)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${selectedTags.includes(tag)
-                      ? "bg-purple-600 text-white"
-                      : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                      }`}
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-
-              {selectedTags.length > 0 && (
-                <button
-                  onClick={() => setSelectedTags([])}
-                  className="text-sm text-purple-400 hover:text-purple-300"
-                >
-                  Limpar tags ({selectedTags.length})
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Info */}
-          {!resumo && (
-            <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
-              <p className="text-sm text-slate-400">
-                {startDate || endDate || selectedTags.length > 0 ? (
-                  <>
-                    A IA analisará apenas as anotações que correspondem aos filtros selecionados
-                    {selectedTags.length > 0 && (
-                      <> (tags: {selectedTags.join(", ")})</>
-                    )}
-                    .
-                  </>
-                ) : (
-                  <>
-                    A IA analisará todas as anotações do paciente.
-                  </>
-                )}
-              </p>
-            </div>
-          )}
-
-          {/* Loading State */}
-          {loading && (
-            <div className="flex flex-col items-center justify-center py-12 space-y-4">
-              <Loader2 size={48} className="text-purple-400 animate-spin" />
-              <p className="text-slate-300">Gerando resumo com IA...</p>
-              <p className="text-sm text-slate-500">Isso pode levar alguns segundos</p>
-            </div>
-          )}
-
-          {/* Error State */}
-          {error && (
-            <div className="bg-red-900/20 border border-red-500 rounded-lg p-4">
-              <p className="text-red-400">{error}</p>
-            </div>
-          )}
-
-          {/* Resumo */}
-          {resumo && !loading && (
-            <div className="space-y-4">
-              {/* Toolbar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-sm text-slate-400">
-                  Resumo gerado com base em {notesCount} anotaç{notesCount === 1 ? "ão" : "ões"}
-                </p>
-                <div className="flex gap-2">
-                  {/* Toggle View/Edit */}
-                  <div className="flex items-center rounded-lg bg-slate-700 p-1">
-                    <button
-                      onClick={() => setIsEditing(false)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${!isEditing
-                        ? "bg-slate-600 text-white"
-                        : "text-slate-300 hover:text-white"
-                        }`}
-                    >
-                      <Eye size={16} />
-                      <span className="hidden sm:inline">Visualizar</span>
-                    </button>
-                    <button
-                      onClick={() => setIsEditing(true)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${isEditing
-                        ? "bg-slate-600 text-white"
-                        : "text-slate-300 hover:text-white"
-                        }`}
-                    >
-                      <Edit2 size={16} />
-                      <span className="hidden sm:inline">Editar</span>
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={handleCopyResumo}
-                    className="px-3 py-1.5 text-sm bg-slate-700 text-slate-200 rounded hover:bg-slate-600 transition-colors"
-                  >
-                    Copiar
-                  </button>
-                  <button
-                    onClick={handleDownloadPDF}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
-                  >
-                    <Download size={16} />
-                    <span className="hidden sm:inline">Baixar</span> PDF
-                  </button>
-                </div>
-              </div>
-
-              {/* Content Area */}
-              <div className="bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
-                {isEditing ? (
-                  // Editor Mode
-                  <textarea
-                    value={resumo}
-                    onChange={(e) => setResumo(e.target.value)}
-                    className="w-full h-[500px] p-6 bg-slate-900 text-slate-200 font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-inset"
-                    placeholder="Edite o markdown aqui..."
-                  />
-                ) : (
-                  // Preview Mode
-                  <div className="p-6 max-h-[500px] overflow-y-auto">
-                    <div className="prose prose-invert prose-purple max-w-none">
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        components={{
-                          h1: ({ children }) => (
-                            <h1 className="text-2xl font-bold mt-6 mb-3 text-purple-300 border-b border-purple-800 pb-2">
-                              {children}
-                            </h1>
-                          ),
-                          h2: ({ children }) => (
-                            <h2 className="text-xl font-bold mt-5 mb-2 text-purple-400">
-                              {children}
-                            </h2>
-                          ),
-                          h3: ({ children }) => (
-                            <h3 className="text-lg font-bold mt-4 mb-2 text-purple-400">
-                              {children}
-                            </h3>
-                          ),
-                          h4: ({ children }) => (
-                            <h4 className="text-base font-bold mt-3 mb-1.5 text-purple-400">
-                              {children}
-                            </h4>
-                          ),
-                          p: ({ children }) => (
-                            <p className="text-slate-200 mb-3 leading-relaxed">
-                              {children}
-                            </p>
-                          ),
-                          strong: ({ children }) => (
-                            <strong className="font-bold text-slate-100">
-                              {children}
-                            </strong>
-                          ),
-                          ul: ({ children }) => (
-                            <ul className="list-none space-y-1.5 mb-3 ml-0">
-                              {children}
-                            </ul>
-                          ),
-                          ol: ({ children }) => (
-                            <ol className="list-decimal space-y-1.5 mb-3 ml-6">
-                              {children}
-                            </ol>
-                          ),
-                          li: ({ children }) => (
-                            <li className="text-slate-200 pl-1 before:content-['•'] before:mr-2 before:text-purple-400">
-                              {children}
-                            </li>
-                          ),
-                          table: ({ children }) => (
-                            <div className="overflow-x-auto mb-4">
-                              <table className="min-w-full border-collapse border border-slate-700">
+            {isEditing ? (
+              <Textarea
+                aria-label="Texto do resumo"
+                value={resumo}
+                onChange={(e) => setResumo(e.target.value)}
+                // Do tamanho do texto, para não criar uma rolagem dentro da outra.
+                rows={resumo.split("\n").length + 4}
+                className="field-sizing-content"
+              />
+            ) : (
+              <div className="break-words">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            h1: ({ children }) => (
+                              <h1 className="text-2xl font-bold mt-6 mb-3 text-primary border-b border-primary pb-2">
                                 {children}
-                              </table>
-                            </div>
-                          ),
-                          thead: ({ children }) => (
-                            <thead className="bg-slate-800">
-                              {children}
-                            </thead>
-                          ),
-                          th: ({ children }) => (
-                            <th className="border border-slate-700 px-4 py-2 text-left font-bold text-purple-300">
-                              {children}
-                            </th>
-                          ),
-                          td: ({ children }) => (
-                            <td className="border border-slate-700 px-4 py-2 text-slate-200">
-                              {children}
-                            </td>
-                          ),
-                          hr: () => (
-                            <hr className="my-6 border-slate-700" />
-                          ),
-                          blockquote: ({ children }) => (
-                            <blockquote className="border-l-4 border-purple-500 pl-4 py-2 my-4 italic text-slate-300 bg-slate-800/50">
-                              {children}
-                            </blockquote>
-                          ),
-                          code: ({ inline, children }: any) =>
-                            inline ? (
-                              <code className="bg-slate-800 text-purple-300 px-1.5 py-0.5 rounded text-sm font-mono">
+                              </h1>
+                            ),
+                            h2: ({ children }) => (
+                              <h2 className="mt-5 mb-2 text-xl font-bold text-primary">
                                 {children}
-                              </code>
-                            ) : (
-                              <code className="block bg-slate-800 text-slate-200 p-4 rounded my-3 text-sm font-mono overflow-x-auto">
+                              </h2>
+                            ),
+                            h3: ({ children }) => (
+                              <h3 className="text-lg font-bold mt-4 mb-2 text-primary">
                                 {children}
-                              </code>
-                            )
-                        }}
-                      >
-                        {resumo}
-                      </ReactMarkdown>
-                    </div>
-                  </div>
-                )}
+                              </h3>
+                            ),
+                            h4: ({ children }) => (
+                              <h4 className="text-base font-bold mt-3 mb-1.5 text-primary">
+                                {children}
+                              </h4>
+                            ),
+                            p: ({ children }) => (
+                              <p className="text-foreground mb-3 leading-relaxed">
+                                {children}
+                              </p>
+                            ),
+                            strong: ({ children }) => (
+                              <strong className="font-bold text-foreground">
+                                {children}
+                              </strong>
+                            ),
+                            ul: ({ children }) => (
+                              <ul className="list-none space-y-1.5 mb-3 ml-0">
+                                {children}
+                              </ul>
+                            ),
+                            ol: ({ children }) => (
+                              <ol className="list-decimal space-y-1.5 mb-3 ml-6">
+                                {children}
+                              </ol>
+                            ),
+                            li: ({ children }) => (
+                              <li className="text-foreground pl-1 before:content-['•'] before:mr-2 before:text-primary">
+                                {children}
+                              </li>
+                            ),
+                            table: ({ children }) => (
+                              <div className="mb-4 overflow-x-auto">
+                                <table className="min-w-full border-collapse border border-border">
+                                  {children}
+                                </table>
+                              </div>
+                            ),
+                            thead: ({ children }) => (
+                              <thead className="bg-card">
+                                {children}
+                              </thead>
+                            ),
+                            th: ({ children }) => (
+                              <th className="border border-border px-2 py-2 align-top text-left font-bold text-primary">
+                                {children}
+                              </th>
+                            ),
+                            td: ({ children }) => (
+                              <td className="border border-border px-2 py-2 align-top text-foreground">
+                                {children}
+                              </td>
+                            ),
+                            hr: () => (
+                              <hr className="my-6 border-border" />
+                            ),
+                            blockquote: ({ children }) => (
+                              <blockquote className="border-l-4 border-primary pl-4 py-2 my-4 italic text-foreground bg-card">
+                                {children}
+                              </blockquote>
+                            ),
+                            code: ({ inline, children }: any) =>
+                              inline ? (
+                                <code className="bg-card text-primary px-1.5 py-0.5 rounded text-sm font-mono">
+                                  {children}
+                                </code>
+                              ) : (
+                                <code className="block bg-card text-foreground p-4 rounded my-3 text-sm font-mono overflow-x-auto">
+                                  {children}
+                                </code>
+                              )
+                          }}
+                        >
+                          {resumo}
+                        </ReactMarkdown>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-700">
-          {!resumo ? (
-            <>
-              <button
-                onClick={onClose}
-                className="px-4 py-2 text-slate-300 hover:bg-slate-700 rounded-lg transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={handleGenerateResumo}
-                disabled={loading || startInvalid || endInvalid}
-                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin" />
-                    Gerando...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={18} />
-                    Gerar Resumo
-                  </>
-                )}
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors"
-            >
-              Fechar
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

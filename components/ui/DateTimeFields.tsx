@@ -65,14 +65,16 @@ export function DateField(props: FieldProps) {
           aria-invalid={field.invalid}
           onChange={(e) => field.type(e.target.value)}
           onFocus={(e) => e.target.select()}
-          className={`${className ?? ""} pr-11`}
+          className={`${className ?? ""} pr-14`}
         />
         {/* Calendário do próprio aparelho, para quem prefere tocar a digitar. */}
-        <span className="absolute right-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center">
-          <Calendar size={18} className="text-slate-400" aria-hidden />
+        <span className="absolute right-0.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center">
+          <Calendar size={18} className="text-muted-foreground" aria-hidden />
           <input
             type="date"
             aria-label="Abrir calendário"
+            // Só para escolher no calendário: digitar aqui seguiria a ordem do idioma do aparelho.
+            tabIndex={-1}
             value={value}
             onChange={(e) => field.pick(e.target.value)}
             onClick={(e) => e.currentTarget.showPicker?.()}
@@ -80,7 +82,7 @@ export function DateField(props: FieldProps) {
           />
         </span>
       </div>
-      {field.invalid && <p className="mt-1 text-sm text-red-400">Use dd/mm/aaaa.</p>}
+      {field.invalid && <p className="mt-1 text-sm text-destructive">Use dd/mm/aaaa.</p>}
     </div>
   );
 }
@@ -104,7 +106,7 @@ export function TimeField(props: FieldProps) {
         onFocus={(e) => e.target.select()}
         className={className}
       />
-      {field.invalid && <p className="mt-1 text-sm text-red-400">Use 24h, de 00:00 a 23:59.</p>}
+      {field.invalid && <p className="mt-1 text-sm text-destructive">Use 24h, de 00:00 a 23:59.</p>}
     </div>
   );
 }

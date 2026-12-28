@@ -5,7 +5,7 @@ const trashItem = (page: Page, title: string) =>
   page.getByTestId("trash-item").filter({ has: page.getByRole("heading", { name: title }) });
 
 test("excluir manda para a lixeira, restaurar devolve e apagar exige confirmação", async ({ page }) => {
-  page.on("dialog", (dialog) => dialog.accept());
+  const confirmDelete = () => page.getByRole("alertdialog").getByRole("button", { name: "Sim, excluir" }).click();
 
   await login(page, newEmail("lixeira"));
   const patientId = await createPatient(page, "Paciente Lixeira");
@@ -13,12 +13,14 @@ test("excluir manda para a lixeira, restaurar devolve e apagar exige confirmaç�
   await createMedication(page, patientId, "Remédio Lixeira");
 
   // Medicamento: some da lista e aparece na lixeira.
-  await page.getByTitle("Deletar").click();
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
+  await confirmDelete();
   await expect(page.getByRole("heading", { name: "Remédio Lixeira" })).toHaveCount(0);
 
   // Anotação: some das telas, e o dia fica livre para uma nova.
   await page.goto(`/patients/${patientId}/notes/${noteId}`);
-  await page.getByTitle("Excluir anotação").click();
+  await page.getByRole("button", { name: "Excluir anotação" }).click();
+  await confirmDelete();
   await expect(page).toHaveURL(new RegExp(`/patients/${patientId}$`));
   await expect(page.getByText("Nenhuma anotação ainda")).toBeVisible();
   expect((await page.request.get(`/api/notes/${noteId}`)).status()).toBe(404);
@@ -45,7 +47,8 @@ test("excluir manda para a lixeira, restaurar devolve e apagar exige confirmaç�
 
   // Paciente: leva tudo junto e volta exatamente como estava.
   await page.goto(`/patients/${patientId}`);
-  await page.getByTitle("Excluir paciente").click();
+  await page.getByRole("button", { name: "Excluir paciente" }).click();
+  await confirmDelete();
   await expect(page).toHaveURL(/\/patients$/);
   await expect(page.getByText("Paciente Lixeira")).toHaveCount(0);
   expect((await page.request.get(`/api/patients/${patientId}`)).status()).toBe(404);

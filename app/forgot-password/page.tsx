@@ -1,7 +1,11 @@
 "use client";
 
 import { AuthCard } from "@/components/auth/AuthCard";
-import { authClient, authErrorMessage } from "@/lib/auth/client";
+import { FormError } from "@/components/auth/FormError";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { authClient, authErrorMessage, OFFLINE_MESSAGE } from "@/lib/auth/client";
+import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -15,55 +19,52 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
-    setLoading(false);
-    if (error) setError(authErrorMessage(error));
-    else setSent(true);
+    try {
+      const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
+      if (error) setError(authErrorMessage(error));
+      else setSent(true);
+    } catch {
+      setError(OFFLINE_MESSAGE);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <AuthCard title="Recuperar senha">
       {sent ? (
         // A mesma resposta para qualquer e-mail, para não revelar quem tem conta.
-        <p role="status" className="text-sm text-slate-300">
-          Se existir uma conta para <strong>{email}</strong>, enviamos um link para criar uma nova senha.
-          Verifique também a pasta de spam.
-        </p>
+        <div role="status" className="space-y-3">
+          <MailCheck aria-hidden className="size-10 text-success" />
+          <p>
+            Se existir uma conta para <strong className="break-all">{email}</strong>, enviamos um link para criar
+            uma nova senha. Verifique também a pasta de spam.
+          </p>
+        </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-1">
-              Email
-            </label>
-            <input
+          <Field label="E-mail" htmlFor="email" hint="Enviamos um link para você criar uma senha nova.">
+            <Input
               type="email"
               id="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
               placeholder="seu@email.com"
             />
-          </div>
-          {error && (
-            <p role="alert" className="p-3 bg-red-900/50 border border-red-500 rounded-lg text-sm text-red-200">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed transition-colors font-medium"
-          >
+          </Field>
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" block disabled={loading}>
             {loading ? "Enviando..." : "Enviar link"}
-          </button>
+          </Button>
         </form>
       )}
-      <p className="mt-6 text-center text-sm">
-        <Link href="/login" className="text-blue-400 hover:text-blue-300 font-medium">
-          Voltar para Entrar
-        </Link>
-      </p>
+      <div className="border-t border-border pt-4">
+        <Button asChild variant="outline" block>
+          <Link href="/login">Voltar para Entrar</Link>
+        </Button>
+      </div>
     </AuthCard>
   );
 }

@@ -33,7 +33,7 @@ function mockFetch(handler: (call: Call) => unknown, meds: unknown[] = []) {
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement
 const details = () => screen.getByPlaceholderText('Observações adicionais...') as HTMLTextAreaElement
-const submit = () => fireEvent.click(screen.getByRole('button', { name: /^(Atualizar|Criar Anotação|Tentar salvar de novo)$/ }))
+const submit = () => fireEvent.click(screen.getByRole('button', { name: /^(Salvar anotação|Salvar alterações|Tentar salvar de novo)$/ }))
 
 function addHourly(description: string) {
   // O formulário esvazia a hora depois de cada registro adicionado.
@@ -44,6 +44,7 @@ function addHourly(description: string) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  localStorage.clear()
   global.alert = jest.fn()
   // Sem isto o teste não prova nada sobre o fuso.
   expect(new Date('2026-03-10T00:00:00Z').getTimezoneOffset()).toBe(180)
@@ -179,7 +180,6 @@ describe('registro por horário que falha ao salvar', () => {
   })
 
   it('apaga um registro já salvo de uma anotação recém-criada pelo caminho certo', async () => {
-    global.confirm = jest.fn(() => true)
     server((call) => (call.body?.descricao === 'segundo' ? reply(500) : reply(201, { id: 'h1' })))
     render(<DailyNoteForm patientId="p1" />)
     addHourly('primeiro')
@@ -187,7 +187,9 @@ describe('registro por horário que falha ao salvar', () => {
     submit()
     await screen.findByRole('alert')
 
-    fireEvent.click(screen.getByText('primeiro').parentElement!.parentElement!.querySelector('button')!)
+    // Os dois são das 08:00; o primeiro da lista é o 'primeiro'.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Excluir registro das 08:00' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Sim, excluir' }))
 
     await waitFor(() => expect(screen.queryByText('primeiro')).not.toBeInTheDocument())
     expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/notes/n9/hourly/h1' })
@@ -227,5 +229,81 @@ describe('botão de medicamentos ativos', () => {
     await useButton()
 
     expect(details().value).toBe(`${block}\n\nsalvo antes, mais o que digitei agora`)
+  })
+})
+
+describe('rascunho neste aparelho', () => {
+  const stored = () => Object.keys(localStorage).filter((key) => key.startsWith('medical-notes:rascunho:'))
+  const note = {
+    id: 'n1', data: new Date('2026-03-10T12:00:00Z'), horaDormiu: null, horaAcordou: null,
+    humor: null, detalhesExtras: 'salvo', tags: [],
+  }
+  const reopen = (props: Partial<Parameters<typeof DailyNoteForm>[0]> = {}) =>
+    render(<DailyNoteForm patientId="p1" {...props} />)
+
+  beforeEach(() => mockFetch(() => reply(201, { id: 'n9' })))
+
+  it('volta com o que foi digitado depois de fechar a tela', () => {
+    const view = reopen()
+    fireEvent.change(details(), { target: { value: 'não salvei ainda' } })
+    addHourly('registro do rascunho')
+    fireEvent.click(screen.getByRole('button', { name: 'Ansiedade' }))
+    view.unmount()
+
+    reopen()
+
+    expect(details().value).toBe('não salvei ainda')
+    expect(screen.getByText('registro do rascunho')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ansiedade' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Recuperamos o que você não tinha salvo.')).toBeInTheDocument()
+  })
+
+  it('não guarda nada se nada foi digitado, e some ao descartar', () => {
+    reopen()
+    expect(stored()).toEqual([])
+
+    fireEvent.change(details(), { target: { value: 'x' } })
+    expect(stored()).toHaveLength(1)
+    fireEvent.change(details(), { target: { value: '' } })
+    expect(stored()).toEqual([])
+  })
+
+  it('some depois de salvar', async () => {
+    reopen()
+    fireEvent.change(details(), { target: { value: 'vai ser salvo' } })
+    submit()
+
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalled())
+    expect(stored()).toEqual([])
+  })
+
+  it('não passa por cima de uma anotação que mudou no servidor', () => {
+    const view = reopen({ initialData: note })
+    fireEvent.change(details(), { target: { value: 'edição que ficou no aparelho' } })
+    view.unmount()
+
+    reopen({ initialData: { ...note, detalhesExtras: 'alterado em outro aparelho' } })
+
+    expect(details().value).toBe('alterado em outro aparelho')
+    expect(screen.queryByText('Recuperamos o que você não tinha salvo.')).not.toBeInTheDocument()
+  })
+
+  it('não envia se há um registro digitado e não adicionado', async () => {
+    reopen()
+    fireEvent.change(screen.getByPlaceholderText('Descrição do registro...'), { target: { value: 'esqueci' } })
+    submit()
+
+    expect(await screen.findByText(/não adicionou/)).toBeInTheDocument()
+    expect(calls).toEqual([])
+  })
+
+  it('avisa antes de duplicar o dia e leva para a edição', () => {
+    reopen({ existing: [{ id: 'n7', day: '2026-03-10' }] })
+    fireEvent.change(field('data'), { target: { value: '10/03/2026' } })
+
+    expect(screen.getByRole('link', { name: 'Editar a anotação desse dia' })).toHaveAttribute(
+      'href',
+      '/patients/p1/notes/n7/edit'
+    )
   })
 })
