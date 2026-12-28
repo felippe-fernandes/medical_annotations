@@ -1,6 +1,5 @@
-import { parseDateToLocal } from "@/lib/dateUtils";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
-import { Logo } from "@/components/layout/Logo";
+import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
 import { NotesFilterView } from "@/components/notes/NotesFilterView";
 import { StartDailyNote } from "@/components/notes/StartDailyNote";
@@ -8,10 +7,9 @@ import { ExportPDFButton } from "@/components/pdf/ExportPDFButton";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { ArrowLeft, Calendar } from "lucide-react";
-import Link from "next/link";
+import { Page, PageHeader } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
+import { Calendar } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 
 export default async function PatientDetailPage({
@@ -52,40 +50,19 @@ export default async function PatientDetailPage({
   }
 
   return (
-    <div className="min-h-screen ">
-      <div className="max-w-2xl mx-auto p-4">
-        {/* Logo */}
-        <div className="mb-4">
-          <Logo />
-        </div>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-4">
-          <Link
-            href="/patients"
-            className="p-2 hover:bg-accent rounded-lg transition-colors"
-          >
-            <ArrowLeft size={24} />
-          </Link>
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-foreground">{patient.nome}</h1>
-            {patient.dataNascimento && (
-              <p className="text-sm text-muted-foreground">
-                {format(parseDateToLocal(patient.dataNascimento), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
-              </p>
-            )}
-          </div>
-          <DeleteButton
-            itemType="patient"
-            itemId={patient.id}
-            itemName={patient.nome}
-            redirectTo="/patients"
-          />
-        </div>
+    <Page>
+      <PageHeader
+        back={{ href: "/patients", label: "Pacientes" }}
+        title={patient.nome}
+        subtitle={<PatientAge birth={patient.dataNascimento?.toISOString().slice(0, 10) ?? null} />}
+      />
 
         {/* Actions Buttons */}
-        <div className="space-y-3 mb-6">
-          <StartDailyNote patientId={id} />
+        <div className="space-y-3">
+          <StartDailyNote
+            patientId={id}
+            notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
+          />
 
           {patient.dailyNotes.length > 0 && (
             <div className="flex gap-3">
@@ -117,17 +94,15 @@ export default async function PatientDetailPage({
         </div>
 
         {/* Medications */}
-        <div className="mb-6">
+        <div>
           <MedicationsManager patientId={id} />
         </div>
 
         {/* Daily Notes */}
         {patient.dailyNotes.length === 0 ? (
-          <div className="bg-card rounded-lg shadow p-8 text-center">
-            <Calendar size={48} className="mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground mb-2">Nenhuma anotação ainda</p>
-            <p className="text-muted-foreground text-sm">Clique no botão acima para iniciar</p>
-          </div>
+          <EmptyState icon={Calendar} title="Nenhuma anotação ainda">
+            Toque em “Anotar hoje” para registrar o primeiro dia.
+          </EmptyState>
         ) : (
           <NotesFilterView
             patientId={id}
@@ -146,7 +121,14 @@ export default async function PatientDetailPage({
             }))}
           />
         )}
-      </div>
-    </div>
+
+      <section aria-labelledby="perigo" className="mt-10 space-y-3 rounded-xl border border-destructive p-4">
+        <h2 id="perigo" className="text-lg font-bold text-destructive">
+          Zona de perigo
+        </h2>
+        <p>Excluir manda o paciente, as anotações e os medicamentos para a lixeira. Dá para restaurar depois.</p>
+        <DeleteButton itemType="patient" itemId={patient.id} itemName={patient.nome} redirectTo="/patients" />
+      </section>
+    </Page>
   );
 }

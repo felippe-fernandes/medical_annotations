@@ -20,3 +20,11 @@ export const longDay = (day: string) => format(parseLocalDate(day), "EEEE, d 'de
 export const shortDay = (day: string) =>
   // O date-fns escreve "sab", sem acento.
   format(parseLocalDate(day), "EEEEEE d", { locale: ptBR }).replace("sab", "sáb");
+
+/** Idade completa em anos, com datas em AAAA-MM-DD. */
+export function ageOn(birth: string, today: string): number | null {
+  const years = Number(today.slice(0, 4)) - Number(birth.slice(0, 4));
+  // Ainda não fez aniversário este ano.
+  const age = today.slice(5) < birth.slice(5) ? years - 1 : years;
+  return age >= 0 ? age : null;
+}

@@ -1,6 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/DateTimeFields";
+import { Field, Input, inputClass } from "@/components/ui/field";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -62,11 +65,11 @@ export function PatientForm({ initialData }: PatientFormProps) {
       if (!response.ok) throw new Error("Erro ao salvar paciente");
 
       const result = await response.json();
+      toast.success(initialData ? "Paciente atualizado." : "Paciente cadastrado.");
       router.push(`/patients/${result.id}`);
       router.refresh();
-    } catch (error) {
-      console.error(error);
-      alert("Erro ao salvar paciente");
+    } catch {
+      toast.error("Não foi possível salvar. Confira a internet e tente de novo; o que você digitou continua aqui.");
     } finally {
       setIsLoading(false);
     }
@@ -74,58 +77,27 @@ export function PatientForm({ initialData }: PatientFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* Nome */}
-      <div>
-        <label htmlFor="nome" className="block text-sm font-medium text-foreground mb-1">
-          Nome *
-        </label>
-        <input
-          {...register("nome")}
-          type="text"
-          id="nome"
-          className="w-full px-3 py-2 border border-input rounded-lg "
-          placeholder="Nome do paciente"
-        />
-        {errors.nome && (
-          <p className="mt-1 text-sm text-destructive">{errors.nome.message}</p>
-        )}
-      </div>
+      <Field label="Nome" htmlFor="nome" error={errors.nome?.message}>
+        <Input {...register("nome")} id="nome" autoComplete="off" placeholder="Nome de quem você cuida" />
+      </Field>
 
-      {/* Data de Nascimento */}
-      <div>
-        <label htmlFor="dataNascimento" className="block text-sm font-medium text-foreground mb-1">
-          Data de Nascimento
-        </label>
+      <Field label="Data de nascimento (opcional)" htmlFor="dataNascimento" hint="Dia, mês e ano.">
         <Controller
           control={control}
           name="dataNascimento"
           render={({ field }) => (
-            <DateField
-              id="dataNascimento"
-              value={field.value ?? ""}
-              onChange={field.onChange}
-              className="w-full px-3 py-2 border border-input rounded-lg "
-            />
+            <DateField id="dataNascimento" value={field.value ?? ""} onChange={field.onChange} className={inputClass} />
           )}
         />
-      </div>
+      </Field>
 
-      {/* Botões */}
-      <div className="flex gap-3 pt-4">
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="flex-1 bg-primary text-primary-foreground py-2 px-4 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {isLoading ? "Salvando..." : initialData ? "Atualizar" : "Criar"}
-        </button>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="px-4 py-2 border border-input rounded-lg hover:bg-muted transition-colors"
-        >
+      <div className="space-y-2 pt-2">
+        <Button type="submit" size="lg" block disabled={isLoading}>
+          {isLoading ? "Salvando..." : initialData ? "Atualizar" : "Cadastrar paciente"}
+        </Button>
+        <Button variant="outline" block onClick={() => router.back()}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   );

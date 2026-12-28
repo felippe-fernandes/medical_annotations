@@ -54,8 +54,8 @@ export async function login(page: Page, email: string) {
 
 export async function createPatient(page: Page, name: string) {
   await page.goto("/patients/new");
-  await page.getByLabel("Nome *").fill(name);
-  await page.getByRole("button", { name: "Criar", exact: true }).click();
+  await page.getByLabel("Nome", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Cadastrar paciente" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return page.url().split("/").pop() as string;
 }

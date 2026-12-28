@@ -1,220 +1,86 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { DeleteButton } from '../DeleteButton'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { DeleteButton } from '../DeleteButton'
 
-jest.mock('next/navigation', () => ({
-  useRouter: jest.fn(),
-}))
+jest.mock('next/navigation', () => ({ useRouter: jest.fn() }))
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 
-global.fetch = jest.fn()
+const push = jest.fn()
+const refresh = jest.fn()
+
+const patient = () =>
+  render(<DeleteButton itemType="patient" itemId="patient-123" itemName="João Silva" redirectTo="/patients" />)
+
+const open = () => userEvent.click(screen.getByRole('button', { name: 'Excluir paciente' }))
+const confirm = () => userEvent.click(screen.getByRole('button', { name: 'Sim, excluir' }))
 
 describe('DeleteButton', () => {
-  const mockPush = jest.fn()
-  const mockRefresh = jest.fn()
-
   beforeEach(() => {
     jest.clearAllMocks()
-    ;(useRouter as jest.Mock).mockReturnValue({
-      push: mockPush,
-      refresh: mockRefresh,
-    })
-    ;(global.fetch as jest.Mock).mockClear()
+    ;(useRouter as jest.Mock).mockReturnValue({ push, refresh })
+    global.fetch = jest.fn(async () => ({ ok: true })) as unknown as typeof fetch
     global.confirm = jest.fn()
   })
 
-  it('should render delete button', () => {
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
+  it('asks in an app dialog that names the patient, not in the browser confirm', async () => {
+    patient()
+    await open()
 
-    const button = screen.getByRole('button')
-    expect(button).toBeInTheDocument()
-  })
-
-  it('should show confirmation dialog when clicked', () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(false)
-
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
-    expect(global.confirm).toHaveBeenCalledWith(
-      expect.stringContaining('João Silva')
-    )
-  })
-
-  it('should not delete if user cancels confirmation', () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(false)
-
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Excluir o paciente João Silva?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('lixeira')
+    expect(global.confirm).not.toHaveBeenCalled()
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
-  it('should delete patient successfully', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    })
+  it('does not delete when the person cancels', async () => {
+    patient()
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
 
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
-    await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('/api/patients/patient-123', {
-        method: 'DELETE',
-      })
-      expect(mockPush).toHaveBeenCalledWith('/patients')
-      expect(mockRefresh).toHaveBeenCalled()
-    })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 
-  it('should delete note successfully', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true }),
-    })
+  it('deletes the patient and leaves the screen', async () => {
+    patient()
+    await open()
+    await confirm()
 
-    render(
-      <DeleteButton
-        itemType="note"
-        itemId="note-123"
-        itemName="01/01/2024"
-        redirectTo="/patients/patient-123"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
-    await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith('/api/notes/note-123', {
-        method: 'DELETE',
-      })
-    })
+    expect(global.fetch).toHaveBeenCalledWith('/api/patients/patient-123', { method: 'DELETE' })
+    expect(push).toHaveBeenCalledWith('/patients')
+    expect(refresh).toHaveBeenCalled()
   })
 
-  it('should handle delete error gracefully', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({ error: 'Erro ao deletar' }),
-    })
+  it('deletes a note through the notes route', async () => {
+    render(<DeleteButton itemType="note" itemId="note-123" itemName="01/01/2024" redirectTo="/patients/p" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir anotação' }))
+    await confirm()
 
-    global.alert = jest.fn()
-
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
-    await waitFor(() => {
-      expect(global.alert).toHaveBeenCalledWith('Erro ao deletar')
-    })
+    expect(global.fetch).toHaveBeenCalledWith('/api/notes/note-123', { method: 'DELETE' })
   })
 
-  it('should handle network error', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'))
+  it.each([
+    ['the server refuses', async () => ({ ok: false })],
+    ['the network fails', async () => Promise.reject(new Error('offline'))],
+  ])('says what to do when %s, and stays on the screen', async (_name, response) => {
+    global.fetch = jest.fn(response) as unknown as typeof fetch
+    patient()
+    await open()
+    await confirm()
 
-    global.alert = jest.fn()
-
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
-    await waitFor(() => {
-      expect(global.alert).toHaveBeenCalledWith('Erro ao deletar')
-    })
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('tente de novo')))
+    expect(push).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Excluir paciente' })).toBeEnabled()
   })
 
-  it('should disable button while deleting', async () => {
-    ;(global.confirm as jest.Mock).mockReturnValue(true)
-    ;(global.fetch as jest.Mock).mockImplementationOnce(() =>
-      new Promise(resolve => setTimeout(() => resolve({
-        ok: true,
-        json: async () => ({ success: true }),
-      }), 100))
-    )
+  it('cannot be sent twice', async () => {
+    global.fetch = jest.fn(() => new Promise(() => {})) as unknown as typeof fetch
+    patient()
+    await open()
+    await confirm()
 
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    fireEvent.click(button)
-
-    // Button should be disabled while deleting
-    await waitFor(() => {
-      expect(button).toBeDisabled()
-    })
-  })
-
-  it('should have correct title attribute', () => {
-    render(
-      <DeleteButton
-        itemType="patient"
-        itemId="patient-123"
-        itemName="João Silva"
-        redirectTo="/patients"
-      />
-    )
-
-    const button = screen.getByRole('button')
-    expect(button).toHaveAttribute('title', 'Excluir paciente')
+    expect(screen.getByRole('button', { name: 'Excluindo...' })).toBeDisabled()
   })
 })
