@@ -2,7 +2,7 @@ import { Download, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 const style =
-  "flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm rounded-lg border border-slate-700 transition-colors";
+  "flex items-center gap-2 px-3 py-2 bg-card hover:bg-accent text-foreground text-sm rounded-lg border border-border transition-colors";
 
 export function DataActions() {
   return (

@@ -345,7 +345,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Data */}
       <div>
-        <label htmlFor="data" className="block text-sm font-medium text-slate-300 mb-1">
+        <label htmlFor="data" className="block text-sm font-medium text-foreground mb-1">
           Data da Anotação *
         </label>
         <Controller
@@ -357,19 +357,19 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
               required
               value={field.value}
               onChange={field.onChange}
-              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-700 text-slate-100"
+              className="w-full px-3 py-2 border border-input rounded-lg bg-card text-foreground"
             />
           )}
         />
         {errors.data && (
-          <p className="mt-1 text-sm text-red-400">{errors.data.message}</p>
+          <p className="mt-1 text-sm text-destructive">{errors.data.message}</p>
         )}
       </div>
 
       {/* Sono */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="horaAcordou" className="block text-sm font-medium text-slate-300 mb-1">
+          <label htmlFor="horaAcordou" className="block text-sm font-medium text-foreground mb-1">
             Hora que Acordou
           </label>
           <Controller
@@ -380,13 +380,13 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                 id="horaAcordou"
                 value={field.value ?? ""}
                 onChange={field.onChange}
-                className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-input rounded-lg "
               />
             )}
           />
         </div>
         <div>
-          <label htmlFor="horaDormiu" className="block text-sm font-medium text-slate-300 mb-1">
+          <label htmlFor="horaDormiu" className="block text-sm font-medium text-foreground mb-1">
             Hora que Dormiu
           </label>
           <Controller
@@ -397,7 +397,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                 id="horaDormiu"
                 value={field.value ?? ""}
                 onChange={field.onChange}
-                className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-input rounded-lg "
               />
             )}
           />
@@ -406,7 +406,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
       {/* Humor */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-3">
+        <label className="block text-sm font-medium text-foreground mb-3">
           Humor
         </label>
         <div className="flex gap-2 justify-between">
@@ -419,12 +419,12 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                 setValue("humor", option.value);
               }}
               className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all ${selectedHumor === option.value
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-slate-700 hover:border-slate-600"
+                  ? "border-primary bg-primary-soft"
+                  : "border-border hover:border-input"
                 }`}
             >
               <span className="text-3xl">{option.emoji}</span>
-              <span className="text-xs text-slate-400">{option.label}</span>
+              <span className="text-xs text-muted-foreground">{option.label}</span>
             </button>
           ))}
         </div>
@@ -433,12 +433,12 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
       {/* Tags */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">
+        <label className="block text-sm font-medium text-foreground mb-2">
           Tags (marcar eventos importantes)
         </label>
 
         {/* Tags comuns sugeridas */}
-        <p className="text-xs text-slate-400 mb-2">Tags comuns:</p>
+        <p className="text-xs text-muted-foreground mb-2">Tags comuns:</p>
         <div className="flex flex-wrap gap-2 mb-3">
           {COMMON_TAGS.map((tag) => (
             <button
@@ -446,8 +446,8 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
               type="button"
               onClick={() => toggleTag(tag)}
               className={`px-3 py-1 rounded-full text-sm transition-all ${selectedTags.includes(tag)
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground hover:bg-accent"
                 }`}
             >
               {tag}
@@ -461,12 +461,12 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
             <button
               type="button"
               onClick={addMedicationsToNote}
-              className="flex items-center gap-2 px-4 py-2 bg-green-700 text-white rounded-lg hover:bg-green-600 transition-colors text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm"
             >
               <Pill size={16} />
               Adicionar Medicamentos Ativos ({activeMedications.length})
             </button>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Adiciona a tag &quot;Medicamento&quot; e lista os medicamentos ativos nos detalhes
             </p>
           </div>
@@ -474,12 +474,12 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
         {/* Tags selecionadas */}
         {selectedTags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-3 p-3 bg-slate-900 rounded-lg">
-            <p className="w-full text-xs text-slate-400 mb-1">Tags selecionadas:</p>
+          <div className="flex flex-wrap gap-2 mb-3 p-3 bg-muted rounded-lg">
+            <p className="w-full text-xs text-muted-foreground mb-1">Tags selecionadas:</p>
             {selectedTags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center gap-1 px-3 py-1 bg-blue-600 text-white rounded-full text-sm"
+                className="inline-flex items-center gap-1 px-3 py-1 bg-primary text-primary-foreground rounded-full text-sm"
               >
                 {tag}
                 <button
@@ -496,7 +496,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
         {/* Adicionar tag personalizada */}
         <div className="space-y-1">
-          <p className="text-xs text-slate-400 mb-1">Ou adicione uma tag personalizada:</p>
+          <p className="text-xs text-muted-foreground mb-1">Ou adicione uma tag personalizada:</p>
           <div className="flex gap-2">
             <input
               type="text"
@@ -510,20 +510,20 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
               }}
               maxLength={30}
               placeholder="Digite sua tag..."
-              className="flex-1 px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="flex-1 px-3 py-2 border border-input rounded-lg text-sm"
             />
             <button
               type="button"
               onClick={addCustomTag}
               disabled={!newTagName.trim()}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors text-sm flex items-center gap-1"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm flex items-center gap-1"
             >
               <Plus size={16} />
               Adicionar
             </button>
           </div>
           {newTagName.length > 0 && (
-            <p className="text-xs text-slate-400 text-right">
+            <p className="text-xs text-muted-foreground text-right">
               {newTagName.length}/30 caracteres
             </p>
           )}
@@ -532,7 +532,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
       {/* Anotações Horárias */}
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-2">
+        <label className="block text-sm font-medium text-foreground mb-2">
           <Clock size={16} className="inline mr-2" />
           Registros Horários
         </label>
@@ -543,29 +543,29 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
             {hourlyNotes.map((note, index) => (
               <div
                 key={note.id || index}
-                className="flex items-start gap-3 p-3 bg-slate-900 rounded-lg"
+                className="flex items-start gap-3 p-3 bg-muted rounded-lg"
               >
                 {saveError && !note.id ? (
                   <div className="flex-1 space-y-2">
-                    <p className="text-xs text-red-400">Ainda não salvo</p>
+                    <p className="text-xs text-destructive">Ainda não salvo</p>
                     <TimeField
                       aria-label="Hora do registro não salvo"
                       value={note.hora}
                       onChange={(hora) => updateHourlyNote(index, { hora })}
-                      className="px-3 py-2 border border-slate-600 rounded-lg text-sm"
+                      className="px-3 py-2 border border-input rounded-lg text-sm"
                     />
                     <input
                       type="text"
                       aria-label="Descrição do registro não salvo"
                       value={note.descricao}
                       onChange={(e) => updateHourlyNote(index, { descricao: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-600 rounded-lg text-sm"
+                      className="w-full px-3 py-2 border border-input rounded-lg text-sm"
                     />
                   </div>
                 ) : (
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-blue-400">{note.hora}</p>
-                    <p className="text-sm text-slate-300">{note.descricao}</p>
+                    <p className="text-sm font-medium text-primary">{note.hora}</p>
+                    <p className="text-sm text-foreground">{note.descricao}</p>
                   </div>
                 )}
                 <button
@@ -575,7 +575,7 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                       ? deleteHourlyNoteFromServer(note.id)
                       : removeHourlyNote(index)
                   }
-                  className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                  className="p-1 text-destructive hover:text-destructive transition-colors"
                 >
                   <Trash2 size={16} />
                 </button>
@@ -585,12 +585,12 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         )}
 
         {/* Adicionar nova anotação horária */}
-        <div className="space-y-2 p-3 bg-slate-900 rounded-lg">
+        <div className="space-y-2 p-3 bg-muted rounded-lg">
           <div className="grid grid-cols-3 gap-2">
             <TimeField
               value={newHourlyHora}
               onChange={setNewHourlyHora}
-              className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="w-full px-3 py-2 border border-input rounded-lg text-sm"
               placeholder="Hora"
             />
             <input
@@ -603,14 +603,14 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
                   addHourlyNote();
                 }
               }}
-              className="col-span-2 px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+              className="col-span-2 px-3 py-2 border border-input rounded-lg text-sm"
               placeholder="Descrição do registro..."
             />
           </div>
           <button
             type="button"
             onClick={addHourlyNote}
-            className="w-full px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-colors text-sm flex items-center justify-center gap-2"
+            className="w-full px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-accent transition-colors text-sm flex items-center justify-center gap-2"
           >
             <Plus size={16} />
             Adicionar Registro
@@ -620,20 +620,20 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
 
       {/* Detalhes Extras */}
       <div>
-        <label htmlFor="detalhesExtras" className="block text-sm font-medium text-slate-300 mb-1">
+        <label htmlFor="detalhesExtras" className="block text-sm font-medium text-foreground mb-1">
           Detalhes Extras
         </label>
         <textarea
           {...register("detalhesExtras")}
           id="detalhesExtras"
           rows={4}
-          className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3 py-2 border border-input rounded-lg "
           placeholder="Observações adicionais..."
         />
       </div>
 
       {saveError && (
-        <div role="alert" className="p-3 rounded-lg border border-red-500 bg-red-950 text-sm text-red-200">
+        <div role="alert" className="p-3 rounded-lg border border-destructive bg-destructive-soft text-sm text-destructive">
           {saveError}
         </div>
       )}
@@ -643,14 +643,14 @@ export function DailyNoteForm({ patientId, initialData }: DailyNoteFormProps) {
         <button
           type="submit"
           disabled={isLoading}
-          className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
+          className="flex-1 bg-primary text-primary-foreground py-3 px-4 rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
         >
           {isLoading ? "Salvando..." : saveError ? "Tentar salvar de novo" : initialData ? "Atualizar" : "Criar Anotação"}
         </button>
         <button
           type="button"
           onClick={() => router.back()}
-          className="px-4 py-3 border border-slate-600 rounded-lg hover:bg-slate-900 transition-colors"
+          className="px-4 py-3 border border-input rounded-lg hover:bg-muted transition-colors"
         >
           Cancelar
         </button>

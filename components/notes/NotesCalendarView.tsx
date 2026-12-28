@@ -74,16 +74,16 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-slate-700 bg-slate-800 px-6 py-4">
-        <h2 className="text-base font-semibold text-slate-100">
+      <header className="flex items-center justify-between border-b border-border bg-card px-6 py-4">
+        <h2 className="text-base font-semibold text-foreground">
           {format(currentMonth, "MMMM 'de' yyyy", { locale: ptBR })}
         </h2>
         <div className="flex items-center gap-3">
-          <div className="flex items-center rounded-md bg-slate-700 border border-slate-600">
+          <div className="flex items-center rounded-md bg-card border border-input">
             <button
               type="button"
               onClick={previousMonth}
-              className="flex h-9 w-12 items-center justify-center rounded-l-md text-slate-400 hover:text-slate-100 hover:bg-slate-600 transition-colors"
+              className="flex h-9 w-12 items-center justify-center rounded-l-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
             >
               <span className="sr-only">Mês anterior</span>
               <ChevronLeft className="h-5 w-5" />
@@ -91,14 +91,14 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
             <button
               type="button"
               onClick={goToToday}
-              className="hidden px-3.5 text-sm font-semibold text-slate-100 hover:bg-slate-600 transition-colors md:block"
+              className="hidden px-3.5 text-sm font-semibold text-foreground hover:bg-accent transition-colors md:block"
             >
               Hoje
             </button>
             <button
               type="button"
               onClick={nextMonth}
-              className="flex h-9 w-12 items-center justify-center rounded-r-md text-slate-400 hover:text-slate-100 hover:bg-slate-600 transition-colors"
+              className="flex h-9 w-12 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
             >
               <span className="sr-only">Próximo mês</span>
               <ChevronRight className="h-5 w-5" />
@@ -108,20 +108,20 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
       </header>
 
       {/* Calendar Grid */}
-      <div className="flex-1 bg-slate-900">
+      <div className="flex-1 bg-muted">
         {/* Week days header */}
-        <div className="grid grid-cols-7 gap-px border-b border-slate-700 bg-slate-800 text-center text-xs font-semibold text-slate-400">
-          <div className="bg-slate-900 py-2">Dom</div>
-          <div className="bg-slate-900 py-2">Seg</div>
-          <div className="bg-slate-900 py-2">Ter</div>
-          <div className="bg-slate-900 py-2">Qua</div>
-          <div className="bg-slate-900 py-2">Qui</div>
-          <div className="bg-slate-900 py-2">Sex</div>
-          <div className="bg-slate-900 py-2">Sáb</div>
+        <div className="grid grid-cols-7 gap-px border-b border-border bg-card text-center text-xs font-semibold text-muted-foreground">
+          <div className="bg-muted py-2">Dom</div>
+          <div className="bg-muted py-2">Seg</div>
+          <div className="bg-muted py-2">Ter</div>
+          <div className="bg-muted py-2">Qua</div>
+          <div className="bg-muted py-2">Qui</div>
+          <div className="bg-muted py-2">Sex</div>
+          <div className="bg-muted py-2">Sáb</div>
         </div>
 
         {/* Calendar days */}
-        <div className="grid grid-cols-7 gap-px bg-slate-800 text-xs text-slate-300">
+        <div className="grid grid-cols-7 gap-px bg-card text-xs text-foreground">
           {calendarDays.map((day) => {
             const dateKey = format(day, "yyyy-MM-dd");
             const dayNotes = notesByDate.get(dateKey) || [];
@@ -132,16 +132,16 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
             return (
               <div
                 key={day.toString()}
-                className={`min-h-[100px] bg-slate-900 px-2 py-2 ${!isCurrentMonth ? "relative before:absolute before:inset-0 before:bg-slate-800/50" : ""
+                className={`min-h-[100px] bg-muted px-2 py-2 ${!isCurrentMonth ? "relative before:absolute before:inset-0 before:bg-card" : ""
                   }`}
               >
                 <time
                   dateTime={format(day, "yyyy-MM-dd")}
                   className={`relative inline-flex items-center justify-center w-6 h-6 ${isToday
-                      ? "rounded-full bg-blue-500 font-semibold text-white"
+                      ? "rounded-full bg-primary text-primary-foreground font-semibold"
                       : isCurrentMonth
-                        ? "text-slate-100"
-                        : "text-slate-500"
+                        ? "text-foreground"
+                        : "text-muted-foreground"
                     }`}
                 >
                   {format(day, "d")}
@@ -153,7 +153,7 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
                     {dayInfo.humorMedio && (
                       <Link
                         href={`/patients/${patientId}/notes/${dayNotes[0].id}`}
-                        className="block rounded px-1.5 py-0.5 text-xs font-medium bg-purple-600 text-white hover:bg-purple-500 transition-colors"
+                        className="block rounded px-1.5 py-0.5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                       >
                         <span className="mr-1">{getHumorEmoji(dayInfo.humorMedio)}</span>
                         Humor: {dayInfo.humorMedio}/5
@@ -164,17 +164,17 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
                     {(dayInfo.horaAcordou || dayInfo.horaDormiu) && (
                       <Link
                         href={`/patients/${patientId}/notes/${dayNotes[0].id}`}
-                        className="block rounded px-1.5 py-0.5 text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors"
+                        className="block rounded px-1.5 py-0.5 text-xs font-medium bg-secondary text-foreground hover:bg-accent transition-colors"
                       >
                         {dayInfo.horaAcordou && (
                           <div className="flex items-center gap-1 truncate">
-                            <Sun size={12} className="text-amber-300 flex-shrink-0" />
+                            <Sun size={12} className="text-warning flex-shrink-0" />
                             <span>{dayInfo.horaAcordou}</span>
                           </div>
                         )}
                         {dayInfo.horaDormiu && (
                           <div className="flex items-center gap-1 truncate">
-                            <Moon size={12} className="text-blue-200 flex-shrink-0" />
+                            <Moon size={12} className="text-primary flex-shrink-0" />
                             <span>{dayInfo.horaDormiu}</span>
                           </div>
                         )}
@@ -183,7 +183,7 @@ export function NotesCalendarView({ patientId, dailyNotes }: NotesCalendarViewPr
 
                     {/* Indicador de múltiplas notas */}
                     {dayNotes.length > 1 && (
-                      <div className="text-xs text-slate-400 px-1.5">
+                      <div className="text-xs text-muted-foreground px-1.5">
                         {dayNotes.length} anotações
                       </div>
                     )}

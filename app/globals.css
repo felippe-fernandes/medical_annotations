@@ -1,106 +1,107 @@
+/*
+ * Fonte única de cor, raio e tipografia. Telas e componentes usam só estes tokens.
+ * Os pares de texto e fundo são conferidos contra WCAG AA em lib/__tests__/contrast.test.ts.
+ */
 @import "tailwindcss";
+@import "tw-animate-css";
+/* Atkinson Hyperlegible Next: desenhada para baixa visão, separa 0/O e 1/l/I (importa em dose). */
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
 :root {
-  --background: #0f172a;
-  --foreground: #f1f5f9;
-  --card-bg: #1e293b;
-  --border: #334155;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
+  --background: #f4f5f8;
+  --foreground: #161c2a;
+  --card: #ffffff;
+  --muted: #eceef3;
+  --muted-foreground: #465066;
+  --secondary: #e6e9f0;
+  --accent: #dde2ec;
+  /* Ação e item selecionado. */
+  --primary: #1c4db8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e6edfc;
+  /* Feito / em dia. */
+  --success: #17653a;
+  --success-soft: #e2f3e8;
+  /* Pendente / atenção. */
+  --warning: #7a4600;
+  --warning-soft: #fcefd3;
+  /* Excluir e erro. */
+  --destructive: #a8231b;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fcebe9;
+  --border: #d5d9e3;
+  /* Borda de campo precisa de 3:1 contra o fundo. */
+  --input: #737c90;
+  --ring: #1c4db8;
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 }
 
-/* Input fields styling */
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="date"],
-input[type="time"],
-input[type="number"],
-textarea,
-select {
-  color: #f1f5f9 !important;
-  background-color: #1e293b !important;
-  border-color: #475569 !important;
+@theme {
+  /* Nada menor que 14px, mesmo se alguém escrever text-xs. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
 }
 
-input[type="text"]::placeholder,
-input[type="email"]::placeholder,
-input[type="password"]::placeholder,
-textarea::placeholder {
-  color: #64748b !important;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  input,
+  textarea,
+  select {
+    background-color: var(--card);
+    color: var(--foreground);
+    /* Abaixo de 16px o iOS dá zoom sozinho ao focar. */
+    font-size: 1rem;
+  }
+  ::placeholder {
+    color: var(--muted-foreground);
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-input[type="text"]:focus,
-input[type="email"]:focus,
-input[type="password"]:focus,
-input[type="date"]:focus,
-input[type="time"]:focus,
-input[type="number"]:focus,
-textarea:focus,
-select:focus {
-  border-color: #3b82f6 !important;
-  outline: none !important;
-  ring: 2px solid #3b82f6 !important;
-}
-
-/* Custom DatePicker dark theme styles */
-.react-datepicker {
-  background-color: #1e293b !important;
-  border: 1px solid #475569 !important;
-  font-family: Arial, Helvetica, sans-serif !important;
-}
-
-.react-datepicker__header {
-  background-color: #334155 !important;
-  border-bottom: 1px solid #475569 !important;
-}
-
-.react-datepicker__current-month,
-.react-datepicker__day-name {
-  color: #f1f5f9 !important;
-}
-
-.react-datepicker__day {
-  color: #cbd5e1 !important;
-}
-
-.react-datepicker__day:hover {
-  background-color: #475569 !important;
-  color: #f1f5f9 !important;
-}
-
-.react-datepicker__day--selected,
-.react-datepicker__day--in-selecting-range,
-.react-datepicker__day--in-range {
-  background-color: #3b82f6 !important;
-  color: #ffffff !important;
-}
-
-.react-datepicker__day--keyboard-selected {
-  background-color: #2563eb !important;
-  color: #ffffff !important;
-}
-
-.react-datepicker__day--disabled {
-  color: #64748b !important;
-}
-
-.react-datepicker__navigation-icon::before {
-  border-color: #cbd5e1 !important;
-}
-
-.react-datepicker__navigation:hover *::before {
-  border-color: #f1f5f9 !important;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

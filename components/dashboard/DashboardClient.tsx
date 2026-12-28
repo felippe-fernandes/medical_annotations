@@ -91,12 +91,12 @@ export function DashboardClient() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-        <div className="bg-slate-800 rounded-lg shadow-xl max-w-md w-full p-6">
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="bg-card rounded-lg shadow-xl max-w-md w-full p-6">
           <div className="mb-4">
-            <div className="mx-auto w-16 h-16 bg-red-900/20 rounded-full flex items-center justify-center mb-4">
+            <div className="mx-auto w-16 h-16 bg-destructive-soft rounded-full flex items-center justify-center mb-4">
               <svg
-                className="w-8 h-8 text-red-400"
+                className="w-8 h-8 text-destructive"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -109,14 +109,14 @@ export function DashboardClient() {
                 />
               </svg>
             </div>
-            <h2 className="text-xl font-bold text-slate-100 mb-2 text-center">
+            <h2 className="text-xl font-bold text-foreground mb-2 text-center">
               Erro ao Carregar Dados
             </h2>
-            <p className="text-slate-400 mb-6 text-center">{error}</p>
+            <p className="text-muted-foreground mb-6 text-center">{error}</p>
           </div>
           <button
             onClick={() => fetchStats()}
-            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
           >
             Tentar Novamente
           </button>
@@ -127,27 +127,27 @@ export function DashboardClient() {
 
   if (loading || !stats) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="flex items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400"></div>
-          <div className="text-slate-400">Carregando estatísticas...</div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          <div className="text-muted-foreground">Carregando estatísticas...</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen ">
       <div className="max-w-6xl mx-auto p-4">
         {/* Filtro de Data */}
-        <div className="bg-slate-800 rounded-lg shadow p-6 mb-6">
+        <div className="bg-card rounded-lg shadow p-6 mb-6">
           <div className="flex items-center gap-2 mb-4">
-            <Filter className="text-blue-400" size={20} />
-            <h2 className="text-lg font-semibold text-slate-100">Filtrar Período</h2>
+            <Filter className="text-primary" size={20} />
+            <h2 className="text-lg font-semibold text-foreground">Filtrar Período</h2>
           </div>
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Data Inicial
               </label>
               <DatePicker
@@ -159,11 +159,11 @@ export function DashboardClient() {
                 maxDate={endDate}
                 dateFormat="dd/MM/yyyy"
                 locale={ptBR}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
+                className="w-full px-4 py-2 bg-card border border-input rounded-lg text-foreground"
               />
             </div>
             <div className="flex-1">
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Data Final
               </label>
               <DatePicker
@@ -176,17 +176,17 @@ export function DashboardClient() {
                 maxDate={new Date()}
                 dateFormat="dd/MM/yyyy"
                 locale={ptBR}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
+                className="w-full px-4 py-2 bg-card border border-input rounded-lg text-foreground"
               />
             </div>
           </div>
-          <p className="text-xs text-slate-500 mt-3">
+          <p className="text-xs text-muted-foreground mt-3">
             Mostrando dados de{" "}
-            <span className="font-medium text-slate-400">
+            <span className="font-medium text-muted-foreground">
               {format(startDate, "dd/MM/yyyy")}
             </span>{" "}
             até{" "}
-            <span className="font-medium text-slate-400">
+            <span className="font-medium text-muted-foreground">
               {format(endDate, "dd/MM/yyyy")}
             </span>
           </p>
@@ -195,104 +195,104 @@ export function DashboardClient() {
         {/* Cards de Estatísticas */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
           {/* Total Pacientes */}
-          <div className="bg-slate-800 rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-2">
-              <div className="p-3 bg-blue-950 rounded-lg">
-                <Users size={24} className="text-blue-400" />
+              <div className="p-3 bg-primary-soft rounded-lg">
+                <Users size={24} className="text-primary" />
               </div>
-              <span className="text-3xl font-bold text-slate-100">{stats.totalPatients}</span>
+              <span className="text-3xl font-bold text-foreground">{stats.totalPatients}</span>
             </div>
-            <p className="text-sm text-slate-400">Pacientes</p>
-            <Link href="/patients" className="text-xs text-blue-400 hover:underline mt-2 block">
+            <p className="text-sm text-muted-foreground">Pacientes</p>
+            <Link href="/patients" className="text-xs text-primary hover:underline mt-2 block">
               Ver todos →
             </Link>
           </div>
 
           {/* Total Anotações */}
-          <div className="bg-slate-800 rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-2">
-              <div className="p-3 bg-green-950 rounded-lg">
-                <FileText size={24} className="text-green-400" />
+              <div className="p-3 bg-success-soft rounded-lg">
+                <FileText size={24} className="text-success" />
               </div>
-              <span className="text-3xl font-bold text-slate-100">{stats.totalNotes}</span>
+              <span className="text-3xl font-bold text-foreground">{stats.totalNotes}</span>
             </div>
-            <p className="text-sm text-slate-400">Anotações</p>
-            <p className="text-xs text-slate-600 mt-1">total geral</p>
+            <p className="text-sm text-muted-foreground">Anotações</p>
+            <p className="text-xs text-muted-foreground mt-1">total geral</p>
           </div>
 
           {/* Registros Horários */}
-          <div className="bg-slate-800 rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-2">
-              <div className="p-3 bg-purple-950 rounded-lg">
-                <Clock size={24} className="text-purple-400" />
+              <div className="p-3 bg-primary-soft rounded-lg">
+                <Clock size={24} className="text-primary" />
               </div>
-              <span className="text-3xl font-bold text-slate-100">{stats.totalHourlyNotes}</span>
+              <span className="text-3xl font-bold text-foreground">{stats.totalHourlyNotes}</span>
             </div>
-            <p className="text-sm text-slate-400">Registros Horários</p>
-            <p className="text-xs text-slate-600 mt-1">total geral</p>
+            <p className="text-sm text-muted-foreground">Registros Horários</p>
+            <p className="text-xs text-muted-foreground mt-1">total geral</p>
           </div>
 
           {/* Anotações de Hoje */}
-          <div className="bg-slate-800 rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-2">
-              <div className="p-3 bg-cyan-950 rounded-lg">
-                <Calendar size={24} className="text-cyan-400" />
+              <div className="p-3 bg-muted rounded-lg">
+                <Calendar size={24} className="text-muted-foreground" />
               </div>
-              <span className="text-3xl font-bold text-slate-100">{stats.todayNotes}</span>
+              <span className="text-3xl font-bold text-foreground">{stats.todayNotes}</span>
             </div>
-            <p className="text-sm text-slate-400">Hoje</p>
+            <p className="text-sm text-muted-foreground">Hoje</p>
           </div>
 
           {/* No Período Selecionado */}
-          <div className="bg-slate-800 rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-2">
-              <div className="p-3 bg-amber-950 rounded-lg">
-                <TrendingUp size={24} className="text-amber-400" />
+              <div className="p-3 bg-warning-soft rounded-lg">
+                <TrendingUp size={24} className="text-warning" />
               </div>
-              <span className="text-3xl font-bold text-slate-100">{stats.filteredNotes}</span>
+              <span className="text-3xl font-bold text-foreground">{stats.filteredNotes}</span>
             </div>
-            <p className="text-sm text-slate-400">No Período</p>
+            <p className="text-sm text-muted-foreground">No Período</p>
           </div>
 
           {/* Média de Humor */}
-          <div className="bg-slate-800 rounded-lg shadow p-6">
+          <div className="bg-card rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-2">
-              <div className="p-3 bg-pink-950 rounded-lg">
-                <Activity size={24} className="text-pink-400" />
+              <div className="p-3 bg-muted rounded-lg">
+                <Activity size={24} className="text-muted-foreground" />
               </div>
               {stats.avgHumor ? (
-                <span className="text-3xl font-bold text-slate-100">{stats.avgHumor}</span>
+                <span className="text-3xl font-bold text-foreground">{stats.avgHumor}</span>
               ) : (
-                <span className="text-2xl text-slate-500">-</span>
+                <span className="text-2xl text-muted-foreground">-</span>
               )}
             </div>
-            <p className="text-sm text-slate-400">Humor Médio</p>
-            <p className="text-xs text-slate-600 mt-1">no período</p>
+            <p className="text-sm text-muted-foreground">Humor Médio</p>
+            <p className="text-xs text-muted-foreground mt-1">no período</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Últimas Anotações */}
-          <div className="bg-slate-800 rounded-lg shadow">
-            <div className="p-6 border-b border-slate-700">
-              <h2 className="text-lg font-semibold text-slate-100">Últimas Anotações</h2>
-              <p className="text-xs text-slate-500 mt-1">no período selecionado</p>
+          <div className="bg-card rounded-lg shadow">
+            <div className="p-6 border-b border-border">
+              <h2 className="text-lg font-semibold text-foreground">Últimas Anotações</h2>
+              <p className="text-xs text-muted-foreground mt-1">no período selecionado</p>
             </div>
             <div className="p-6">
               {stats.latestNotes.length === 0 ? (
-                <p className="text-slate-500 text-center py-8">Nenhuma anotação no período</p>
+                <p className="text-muted-foreground text-center py-8">Nenhuma anotação no período</p>
               ) : (
                 <div className="space-y-4">
                   {stats.latestNotes.map((note) => {
                     return <Link
                       key={note.id}
                       href={`/patients/${note.patient.id}/notes/${note.id}`}
-                      className="block p-4 bg-slate-900 rounded-lg hover:bg-slate-700 transition-colors"
+                      className="block p-4 bg-muted rounded-lg hover:bg-accent transition-colors"
                     >
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="font-medium text-slate-100">{note.patient.nome}</p>
-                          <p className="text-sm text-slate-500">
+                          <p className="font-medium text-foreground">{note.patient.nome}</p>
+                          <p className="text-sm text-muted-foreground">
                             {format(parseDateToLocal(note.data), "dd 'de' MMMM", { locale: ptBR })}
                           </p>
                         </div>
@@ -305,7 +305,7 @@ export function DashboardClient() {
                           {note.tags.map((tag, idx) => (
                             <span
                               key={idx + tag}
-                              className="inline-block px-2 py-0.5 text-white rounded-full text-xs"
+                              className="inline-block px-2 py-0.5 bg-muted text-muted-foreground rounded-full text-sm"
                             >
                               {tag}
                             </span>
@@ -313,7 +313,7 @@ export function DashboardClient() {
                         </div>
                       )}
                       {note.detalhesExtras && (
-                        <p className="text-sm text-slate-400 line-clamp-2">
+                        <p className="text-sm text-muted-foreground line-clamp-2">
                           {note.detalhesExtras}
                         </p>
                       )}
@@ -325,35 +325,35 @@ export function DashboardClient() {
           </div>
 
           {/* Pacientes com Mais Anotações */}
-          <div className="bg-slate-800 rounded-lg shadow">
-            <div className="p-6 border-b border-slate-700">
-              <h2 className="text-lg font-semibold text-slate-100">Pacientes Ativos</h2>
-              <p className="text-xs text-slate-500 mt-1">no período selecionado</p>
+          <div className="bg-card rounded-lg shadow">
+            <div className="p-6 border-b border-border">
+              <h2 className="text-lg font-semibold text-foreground">Pacientes Ativos</h2>
+              <p className="text-xs text-muted-foreground mt-1">no período selecionado</p>
             </div>
             <div className="p-6">
               {stats.patientsWithNotes.length === 0 ? (
-                <p className="text-slate-500 text-center py-8">Nenhum paciente no período</p>
+                <p className="text-muted-foreground text-center py-8">Nenhum paciente no período</p>
               ) : (
                 <div className="space-y-3">
                   {stats.patientsWithNotes.map((patient) => (
                     <Link
                       key={patient.id}
                       href={`/patients/${patient.id}`}
-                      className="flex items-center justify-between p-4 bg-slate-900 rounded-lg hover:bg-slate-700 transition-colors"
+                      className="flex items-center justify-between p-4 bg-muted rounded-lg hover:bg-accent transition-colors"
                     >
                       <div>
-                        <p className="font-medium text-slate-100">{patient.nome}</p>
+                        <p className="font-medium text-foreground">{patient.nome}</p>
                         {patient.dataNascimento && (
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-muted-foreground">
                             {format(parseDateToLocal(patient.dataNascimento), "dd/MM/yyyy")}
                           </p>
                         )}
                       </div>
                       <div className="text-right">
-                        <p className="text-2xl font-bold text-blue-400">
+                        <p className="text-2xl font-bold text-primary">
                           {patient._count.dailyNotes}
                         </p>
-                        <p className="text-xs text-slate-500">anotações</p>
+                        <p className="text-xs text-muted-foreground">anotações</p>
                       </div>
                     </Link>
                   ))}
@@ -367,7 +367,7 @@ export function DashboardClient() {
         <div className="mt-6">
           <Link
             href="/patients"
-            className="block w-full bg-blue-600 text-white text-center py-4 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            className="block w-full bg-primary text-primary-foreground text-center py-4 rounded-lg hover:bg-primary/90 transition-colors font-medium"
           >
             Ver Todos os Pacientes
           </Link>

@@ -212,10 +212,10 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
   if (isLoading) {
     return (
-      <div className="bg-slate-800 rounded-lg p-6">
+      <div className="bg-card rounded-lg p-6">
         <div className="flex items-center gap-3">
-          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-400"></div>
-          <p className="text-slate-400">Carregando medicamentos...</p>
+          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary"></div>
+          <p className="text-muted-foreground">Carregando medicamentos...</p>
         </div>
       </div>
     );
@@ -223,21 +223,21 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
   if (error) {
     return (
-      <div className="bg-slate-800 rounded-lg shadow-lg">
-        <div className="p-6 border-b border-slate-700">
+      <div className="bg-card rounded-lg shadow-lg">
+        <div className="p-6 border-b border-border">
           <div className="flex items-center gap-2">
-            <Pill size={24} className="text-green-400" />
-            <h2 className="text-xl font-bold text-slate-100">Medicamentos</h2>
+            <Pill size={24} className="text-success" />
+            <h2 className="text-xl font-bold text-foreground">Medicamentos</h2>
           </div>
         </div>
         <div className="p-6">
-          <div className="bg-red-900/20 border border-red-500 rounded-lg p-4">
-            <p className="text-red-400 mb-3">
+          <div className="bg-destructive-soft border border-destructive rounded-lg p-4">
+            <p className="text-destructive mb-3">
               {error instanceof Error ? error.message : "Erro ao carregar medicamentos"}
             </p>
             <button
               onClick={() => refetch()}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+              className="px-4 py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors text-sm"
             >
               Tentar Novamente
             </button>
@@ -248,16 +248,16 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
   }
 
   return (
-    <div className="bg-slate-800 rounded-lg shadow-lg">
-      <div className="p-6 border-b border-slate-700">
-        <div className="flex items-center justify-between">
+    <div className="bg-card rounded-lg shadow-lg">
+      <div className="p-6 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Pill size={24} className="text-green-400" />
-            <h2 className="text-xl font-bold text-slate-100">Medicamentos</h2>
+            <Pill size={24} className="text-success" />
+            <h2 className="text-xl font-bold text-foreground">Medicamentos</h2>
           </div>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
           >
             {showForm ? <X size={18} /> : <Plus size={18} />}
             {showForm ? "Cancelar" : "Adicionar"}
@@ -267,10 +267,10 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       {/* Formulário */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="p-6 border-b border-slate-700 bg-slate-900">
+        <form onSubmit={handleSubmit} className="p-6 border-b border-border bg-muted">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Nome do Medicamento *
               </label>
               <input
@@ -278,13 +278,13 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
                 required
                 value={formData.nome}
                 onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground "
                 placeholder="Ex: Paracetamol"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Dosagem *
               </label>
               <input
@@ -292,13 +292,13 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
                 required
                 value={formData.dosagem}
                 onChange={(e) => setFormData({ ...formData, dosagem: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground "
                 placeholder="Ex: 500mg"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Frequência *
               </label>
               <input
@@ -306,35 +306,35 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
                 required
                 value={formData.frequencia}
                 onChange={(e) => setFormData({ ...formData, frequencia: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground "
                 placeholder="Ex: 8 em 8 horas"
               />
             </div>
 
             {editingId && (
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   Motivo da Alteração
                 </label>
                 <input
                   type="text"
                   value={formData.motivo}
                   onChange={(e) => setFormData({ ...formData, motivo: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground "
                   placeholder="Ex: Ajuste de dosagem"
                 />
               </div>
             )}
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Observações
               </label>
               <textarea
                 value={formData.observacoes}
                 onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
                 rows={2}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
+                className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground "
                 placeholder="Observações adicionais..."
               />
             </div>
@@ -343,14 +343,14 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
           <div className="flex gap-3 mt-4">
             <button
               type="submit"
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
             >
               {editingId ? "Atualizar" : "Adicionar"}
             </button>
             <button
               type="button"
               onClick={resetForm}
-              className="px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-colors"
+              className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-accent transition-colors"
             >
               Cancelar
             </button>
@@ -361,14 +361,14 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
       {/* Lista de Medicamentos Ativos */}
       <div className="p-6">
         {activeMedications.length === 0 && inactiveMedications.length === 0 ? (
-          <p className="text-slate-400 text-center py-8">
+          <p className="text-muted-foreground text-center py-8">
             Nenhum medicamento cadastrado
           </p>
         ) : (
           <>
             {activeMedications.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-slate-100 mb-3">
+                <h3 className="text-lg font-semibold text-foreground mb-3">
                   Ativos ({activeMedications.length})
                 </h3>
                 <div className="space-y-3">
@@ -389,7 +389,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
             {inactiveMedications.length > 0 && (
               <div>
-                <h3 className="text-lg font-semibold text-slate-100 mb-3">
+                <h3 className="text-lg font-semibold text-foreground mb-3">
                   Inativos ({inactiveMedications.length})
                 </h3>
                 <div className="space-y-3">
@@ -434,35 +434,35 @@ function MedicationCard({
   return (
     <div
       className={`p-4 rounded-lg border ${medication.ativo
-          ? "bg-slate-900 border-green-700"
-          : "bg-slate-900/50 border-slate-700 opacity-60"
+          ? "bg-muted border-success"
+          : "bg-muted border-border opacity-60"
         }`}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
-            <h4 className="text-lg font-semibold text-slate-100">
+            <h4 className="text-lg font-semibold text-foreground">
               {medication.nome}
             </h4>
             {medication.ativo ? (
-              <span className="px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-full border border-green-700">
+              <span className="px-2 py-0.5 text-xs bg-success-soft text-success rounded-full border border-success">
                 Ativo
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-xs bg-slate-700 text-slate-400 rounded-full">
+              <span className="px-2 py-0.5 text-xs bg-secondary text-muted-foreground rounded-full">
                 Inativo
               </span>
             )}
           </div>
           <div className="space-y-1 text-sm">
-            <p className="text-slate-300">
+            <p className="text-foreground">
               <span className="font-medium">Dosagem:</span> {medication.dosagem}
             </p>
-            <p className="text-slate-300">
+            <p className="text-foreground">
               <span className="font-medium">Frequência:</span> {medication.frequencia}
             </p>
             {medication.observacoes && (
-              <p className="text-slate-400 text-xs mt-2">
+              <p className="text-muted-foreground text-xs mt-2">
                 {medication.observacoes}
               </p>
             )}
@@ -475,7 +475,7 @@ function MedicationCard({
               onClick={() =>
                 setShowHistory(showHistory === medication.id ? null : medication.id)
               }
-              className="p-2 text-blue-400 hover:bg-slate-800 rounded transition-colors"
+              className="p-2 text-primary hover:bg-card rounded transition-colors"
               title="Ver histórico"
             >
               <History size={18} />
@@ -483,7 +483,7 @@ function MedicationCard({
           )}
           <button
             onClick={() => onEdit(medication)}
-            className="p-2 text-slate-400 hover:text-blue-400 hover:bg-slate-800 rounded transition-colors"
+            className="p-2 text-muted-foreground hover:text-primary hover:bg-card rounded transition-colors"
             title="Editar"
           >
             <Edit2 size={18} />
@@ -491,8 +491,8 @@ function MedicationCard({
           <button
             onClick={() => onToggleActive(medication)}
             className={`p-2 rounded transition-colors ${medication.ativo
-                ? "text-slate-400 hover:text-orange-400 hover:bg-slate-800"
-                : "text-slate-400 hover:text-green-400 hover:bg-slate-800"
+                ? "text-muted-foreground hover:text-foreground hover:bg-card"
+                : "text-muted-foreground hover:text-success hover:bg-card"
               }`}
             title={medication.ativo ? "Desativar" : "Reativar"}
           >
@@ -500,7 +500,7 @@ function MedicationCard({
           </button>
           <button
             onClick={() => onDelete(medication.id)}
-            className="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded transition-colors"
+            className="p-2 text-muted-foreground hover:text-destructive hover:bg-card rounded transition-colors"
             title="Deletar"
           >
             <Trash2 size={18} />
@@ -510,26 +510,26 @@ function MedicationCard({
 
       {/* Histórico de Mudanças */}
       {showHistory === medication.id && medication.changes && (
-        <div className="mt-4 pt-4 border-t border-slate-700">
-          <h5 className="text-sm font-semibold text-slate-300 mb-2">
+        <div className="mt-4 pt-4 border-t border-border">
+          <h5 className="text-sm font-semibold text-foreground mb-2">
             Histórico de Alterações
           </h5>
           <div className="space-y-2">
             {medication.changes.map((change) => (
-              <div key={change.id} className="text-xs bg-slate-800 p-2 rounded">
-                <p className="text-slate-300">
+              <div key={change.id} className="text-xs bg-card p-2 rounded">
+                <p className="text-foreground">
                   <span className="font-medium capitalize">{change.campo}:</span>{" "}
                   {change.valorAnterior && (
-                    <span className="text-slate-500 line-through">
+                    <span className="text-muted-foreground line-through">
                       {change.valorAnterior}
                     </span>
                   )}{" "}
-                  <span className="text-green-400">{change.valorNovo}</span>
+                  <span className="text-success">{change.valorNovo}</span>
                 </p>
                 {change.motivo && (
-                  <p className="text-slate-500 italic mt-1">{change.motivo}</p>
+                  <p className="text-muted-foreground italic mt-1">{change.motivo}</p>
                 )}
-                <p className="text-slate-600 mt-1">
+                <p className="text-muted-foreground mt-1">
                   {new Date(change.createdAt).toLocaleString("pt-BR")}
                 </p>
               </div>

@@ -46,7 +46,7 @@ export function DeleteButton({ itemType, itemId, itemName, redirectTo }: DeleteB
     <button
       onClick={handleDelete}
       disabled={isDeleting}
-      className="p-2 text-red-400 hover:bg-red-950 rounded-lg transition-colors disabled:opacity-50"
+      className="p-2 text-destructive hover:bg-destructive-soft rounded-lg transition-colors disabled:opacity-50"
       title={`Excluir ${itemType === "patient" ? "paciente" : "anotação"}`}
     >
       <Trash2 size={20} />

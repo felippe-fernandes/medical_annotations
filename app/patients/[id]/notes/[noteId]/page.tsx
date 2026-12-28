@@ -48,7 +48,7 @@ export default async function NoteDetailPage({
     !note.detalhesExtras && note.tags.length === 0 && note.hourlyNotes.length === 0;
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen ">
       <div className="max-w-2xl mx-auto p-4">
         <div className="mb-4">
           <Logo />
@@ -57,19 +57,19 @@ export default async function NoteDetailPage({
         <div className="flex items-center gap-3 mb-6">
           <Link
             href={`/patients/${id}`}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
           >
             <ArrowLeft size={24} />
           </Link>
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-slate-100">
+            <h1 className="text-2xl font-bold text-foreground">
               {format(parseDateToLocal(note.data), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
             </h1>
-            <p className="text-sm text-slate-500">{note.patient.nome}</p>
+            <p className="text-sm text-muted-foreground">{note.patient.nome}</p>
           </div>
           <Link
             href={`/patients/${id}/notes/${noteId}/edit`}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
           >
             <Edit size={20} />
           </Link>
@@ -82,15 +82,15 @@ export default async function NoteDetailPage({
         </div>
 
         {isEmpty ? (
-          <div className="bg-slate-800 rounded-lg shadow p-8 text-center mb-6">
-            <Edit size={48} className="mx-auto text-slate-600 mb-3" />
-            <p className="text-slate-300 mb-2 text-lg">Anotação sem informações</p>
-            <p className="text-slate-500 text-sm mb-4">
+          <div className="bg-card rounded-lg shadow p-8 text-center mb-6">
+            <Edit size={48} className="mx-auto text-muted-foreground mb-3" />
+            <p className="text-foreground mb-2 text-lg">Anotação sem informações</p>
+            <p className="text-muted-foreground text-sm mb-4">
               Clique no ícone de edição acima para adicionar informações sobre este dia
             </p>
             <Link
               href={`/patients/${id}/notes/${noteId}/edit`}
-              className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors"
             >
               <Edit size={20} />
               Adicionar Informações
@@ -99,16 +99,16 @@ export default async function NoteDetailPage({
         ) : (
           <>
             {/* Main Card */}
-            <div className="bg-slate-800 rounded-lg shadow p-6 mb-6">
+            <div className="bg-card rounded-lg shadow p-6 mb-6">
               {/* Tags */}
               {note.tags && note.tags.length > 0 && (
-                <div className="mb-6 pb-6 border-b border-slate-700">
-                  <p className="text-sm text-slate-500 mb-3">Tags</p>
+                <div className="mb-6 pb-6 border-b border-border">
+                  <p className="text-sm text-muted-foreground mb-3">Tags</p>
                   <div className="flex flex-wrap gap-2">
                     {note.tags.map((tag: any, index: number) => (
                       <span
                         key={index}
-                        className="inline-flex items-center px-3 py-1 bg-blue-600 text-white rounded-full text-sm"
+                        className="inline-flex items-center px-3 py-1 bg-primary text-primary-foreground rounded-full text-sm"
                       >
                         {tag}
                       </span>
@@ -122,23 +122,23 @@ export default async function NoteDetailPage({
                 <div className="grid grid-cols-2 gap-4 mb-6">
                   {note.horaAcordou && (
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-amber-950 rounded-lg">
-                        <Sun size={24} className="text-amber-400" />
+                      <div className="p-3 bg-warning-soft rounded-lg">
+                        <Sun size={24} className="text-warning" />
                       </div>
                       <div>
-                        <p className="text-xs text-slate-500">Acordou</p>
-                        <p className="text-lg font-semibold text-slate-100">{note.horaAcordou}</p>
+                        <p className="text-xs text-muted-foreground">Acordou</p>
+                        <p className="text-lg font-semibold text-foreground">{note.horaAcordou}</p>
                       </div>
                     </div>
                   )}
                   {note.horaDormiu && (
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-indigo-950 rounded-lg">
-                        <Moon size={24} className="text-indigo-400" />
+                      <div className="p-3 bg-primary-soft rounded-lg">
+                        <Moon size={24} className="text-primary" />
                       </div>
                       <div>
-                        <p className="text-xs text-slate-500">Dormiu</p>
-                        <p className="text-lg font-semibold text-slate-100">{note.horaDormiu}</p>
+                        <p className="text-xs text-muted-foreground">Dormiu</p>
+                        <p className="text-lg font-semibold text-foreground">{note.horaDormiu}</p>
                       </div>
                     </div>
                   )}
@@ -148,10 +148,10 @@ export default async function NoteDetailPage({
               {/* Mood */}
               {note.humor && (
                 <div className="mb-6">
-                  <p className="text-sm text-slate-500 mb-2">Humor</p>
+                  <p className="text-sm text-muted-foreground mb-2">Humor</p>
                   <div className="flex items-center gap-3">
                     <span className="text-4xl">{humorEmojis[note.humor - 1]}</span>
-                    <span className="text-lg font-medium text-slate-100">
+                    <span className="text-lg font-medium text-foreground">
                       {humorLabels[note.humor - 1]}
                     </span>
                   </div>
@@ -161,17 +161,17 @@ export default async function NoteDetailPage({
               {/* Extra Details */}
               {note.detalhesExtras && (
                 <div>
-                  <p className="text-sm text-slate-500 mb-2">Detalhes</p>
-                  <p className="text-slate-300 whitespace-pre-wrap">{note.detalhesExtras}</p>
+                  <p className="text-sm text-muted-foreground mb-2">Detalhes</p>
+                  <p className="text-foreground whitespace-pre-wrap">{note.detalhesExtras}</p>
                 </div>
               )}
             </div>
 
             {/* Hourly Notes */}
             {note.hourlyNotes.length > 0 && (
-              <div className="bg-slate-800 rounded-lg shadow p-6">
+              <div className="bg-card rounded-lg shadow p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2">
+                  <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                     <Clock size={20} />
                     Registros por Hora
                   </h2>
@@ -181,12 +181,12 @@ export default async function NoteDetailPage({
                   {note.hourlyNotes.map((hourlyNote: any) => (
                     <div
                       key={hourlyNote.id}
-                      className="p-4 bg-slate-900 rounded-lg"
+                      className="p-4 bg-muted rounded-lg"
                     >
-                      <p className="text-sm font-medium text-blue-400 mb-1">
+                      <p className="text-sm font-medium text-primary mb-1">
                         {hourlyNote.hora}
                       </p>
-                      <p className="text-slate-300">{hourlyNote.descricao}</p>
+                      <p className="text-foreground">{hourlyNote.descricao}</p>
                     </div>
                   ))}
                 </div>

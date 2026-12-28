@@ -29,6 +29,8 @@ test("a sessão continua ao recarregar e acaba ao sair", async ({ page }) => {
   await page.reload();
   await expect(page).toHaveURL(/\/patients$/);
 
+  // No celular, sair fica em "Mais".
+  await page.getByRole("link", { name: "Mais" }).click();
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect((await page.request.get("/api/patients")).status()).toBe(401);

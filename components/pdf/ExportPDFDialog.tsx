@@ -62,18 +62,18 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-800 rounded-lg shadow-xl max-w-md w-full">
+      <div className="bg-card rounded-lg shadow-xl max-w-md w-full">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <div className="flex items-center gap-2">
-            <Download size={24} className="text-blue-400" />
-            <h2 className="text-xl font-bold text-slate-100">Exportar PDF</h2>
+            <Download size={24} className="text-primary" />
+            <h2 className="text-xl font-bold text-foreground">Exportar PDF</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
           >
-            <X size={20} className="text-slate-400" />
+            <X size={20} className="text-muted-foreground" />
           </button>
         </div>
 
@@ -81,23 +81,23 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
         <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto pb-20">
           {/* Paciente Info */}
           <div>
-            <p className="text-sm text-slate-400 mb-1">Paciente</p>
-            <p className="text-lg font-semibold text-slate-100">{patient.nome}</p>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground mb-1">Paciente</p>
+            <p className="text-lg font-semibold text-foreground">{patient.nome}</p>
+            <p className="text-sm text-muted-foreground">
               {patient.dailyNotes.length} {patient.dailyNotes.length === 1 ? "anotação" : "anotações"}
             </p>
           </div>
 
           {/* Date Range */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-slate-300">
+            <div className="flex items-center gap-2 text-foreground">
               <Calendar size={18} />
               <span className="font-medium">Período</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm text-slate-400 mb-2">
+                <label className="block text-sm text-muted-foreground mb-2">
                   Data Início
                 </label>
                 <DateField
@@ -106,12 +106,12 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                   value={startDate}
                   onChange={setStartDate}
                   onInvalidChange={setStartInvalid}
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-muted border border-input rounded-lg text-foreground "
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-slate-400 mb-2">
+                <label className="block text-sm text-muted-foreground mb-2">
                   Data Fim
                 </label>
                 <DateField
@@ -120,7 +120,7 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                   value={endDate}
                   onChange={setEndDate}
                   onInvalidChange={setEndInvalid}
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-muted border border-input rounded-lg text-foreground "
                 />
               </div>
             </div>
@@ -134,7 +134,7 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                   setEndInvalid(false);
                   setPeriodKey((key) => key + 1);
                 }}
-                className="text-sm text-blue-400 hover:text-blue-300"
+                className="text-sm text-primary hover:text-primary"
               >
                 Limpar período
               </button>
@@ -144,7 +144,7 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
           {/* Tags Filter */}
           {availableTags.length > 0 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-300">
+              <div className="flex items-center gap-2 text-foreground">
                 <Tag size={18} />
                 <span className="font-medium">Filtrar por Tags</span>
               </div>
@@ -156,8 +156,8 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
                     onClick={() => handleToggleTag(tag)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                       selectedTags.includes(tag)
-                        ? "bg-blue-600 text-white"
-                        : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary text-foreground hover:bg-accent"
                     }`}
                   >
                     {tag}
@@ -168,7 +168,7 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
               {selectedTags.length > 0 && (
                 <button
                   onClick={() => setSelectedTags([])}
-                  className="text-sm text-blue-400 hover:text-blue-300"
+                  className="text-sm text-primary hover:text-primary"
                 >
                   Limpar tags ({selectedTags.length})
                 </button>
@@ -177,8 +177,8 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
           )}
 
           {/* Info */}
-          <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
-            <p className="text-sm text-slate-400">
+          <div className="bg-muted border border-border rounded-lg p-4">
+            <p className="text-sm text-muted-foreground">
               {startDate || endDate || selectedTags.length > 0 ? (
                 <>
                   Serão exportadas apenas as anotações que correspondem aos filtros selecionados
@@ -197,17 +197,17 @@ export function ExportPDFDialog({ patient, onClose }: ExportPDFDialogProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-700">
+        <div className="flex items-center justify-end gap-3 p-6 border-t border-border">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-slate-300 hover:bg-slate-700 rounded-lg transition-colors"
+            className="px-4 py-2 text-foreground hover:bg-accent rounded-lg transition-colors"
           >
             Cancelar
           </button>
           <button
             onClick={handleExport}
             disabled={startInvalid || endInvalid}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
           >
             <Download size={18} />
             Exportar PDF

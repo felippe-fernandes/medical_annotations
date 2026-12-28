@@ -52,7 +52,7 @@ export default async function PatientDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen ">
       <div className="max-w-2xl mx-auto p-4">
         {/* Logo */}
         <div className="mb-4">
@@ -63,14 +63,14 @@ export default async function PatientDetailPage({
         <div className="flex items-center gap-3 mb-4">
           <Link
             href="/patients"
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
           >
             <ArrowLeft size={24} />
           </Link>
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-slate-100">{patient.nome}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{patient.nome}</h1>
             {patient.dataNascimento && (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {format(parseDateToLocal(patient.dataNascimento), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
               </p>
             )}
@@ -123,10 +123,10 @@ export default async function PatientDetailPage({
 
         {/* Daily Notes */}
         {patient.dailyNotes.length === 0 ? (
-          <div className="bg-slate-800 rounded-lg shadow p-8 text-center">
-            <Calendar size={48} className="mx-auto text-slate-600 mb-3" />
-            <p className="text-slate-500 mb-2">Nenhuma anotação ainda</p>
-            <p className="text-slate-400 text-sm">Clique no botão acima para iniciar</p>
+          <div className="bg-card rounded-lg shadow p-8 text-center">
+            <Calendar size={48} className="mx-auto text-muted-foreground mb-3" />
+            <p className="text-muted-foreground mb-2">Nenhuma anotação ainda</p>
+            <p className="text-muted-foreground text-sm">Clique no botão acima para iniciar</p>
           </div>
         ) : (
           <NotesFilterView

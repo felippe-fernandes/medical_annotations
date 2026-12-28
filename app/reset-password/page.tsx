@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 const inputClass =
-  "w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100";
+  "w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -20,9 +20,9 @@ function ResetPasswordForm() {
 
   if (!token || params.get("error")) {
     return (
-      <p role="alert" className="text-sm text-slate-300">
+      <p role="alert" className="text-sm text-foreground">
         Este link expirou ou já foi usado.{" "}
-        <Link href="/forgot-password" className="text-blue-400 hover:text-blue-300 font-medium">
+        <Link href="/forgot-password" className="text-primary hover:text-primary font-medium">
           Pedir um novo
         </Link>
       </p>
@@ -48,7 +48,7 @@ function ResetPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-1">
+        <label htmlFor="password" className="block text-sm font-medium text-foreground mb-1">
           Nova senha
         </label>
         <input
@@ -61,7 +61,7 @@ function ResetPasswordForm() {
         />
       </div>
       <div>
-        <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-300 mb-1">
+        <label htmlFor="confirmPassword" className="block text-sm font-medium text-foreground mb-1">
           Confirmar nova senha
         </label>
         <input
@@ -74,14 +74,14 @@ function ResetPasswordForm() {
         />
       </div>
       {error && (
-        <p role="alert" className="p-3 bg-red-900/50 border border-red-500 rounded-lg text-sm text-red-200">
+        <p role="alert" className="p-3 bg-destructive-soft border border-destructive rounded-lg text-sm text-destructive">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={loading}
-        className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed transition-colors font-medium"
+        className="w-full bg-primary text-primary-foreground py-3 px-4 rounded-lg hover:bg-primary/90 disabled:bg-secondary disabled:cursor-not-allowed transition-colors font-medium"
       >
         {loading ? "Salvando..." : "Salvar nova senha"}
       </button>

@@ -12,7 +12,7 @@ export default async function DashboardPage() {
         {/* Header with Logo */}
         <div className="mb-6">
           <Logo />
-          <p className="text-slate-400 mt-4">Visão geral do sistema de anotações médicas</p>
+          <p className="text-muted-foreground mt-4">Visão geral do sistema de anotações médicas</p>
           <DataActions />
         </div>
       </div>

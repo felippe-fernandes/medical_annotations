@@ -35,21 +35,21 @@ export function TrashList({ items }: { items: TrashItem[] }) {
   };
 
   if (items.length === 0) {
-    return <p className="bg-slate-800 rounded-lg p-8 text-center text-slate-500">A lixeira está vazia.</p>;
+    return <p className="bg-card rounded-lg p-8 text-center text-muted-foreground">A lixeira está vazia.</p>;
   }
 
   return (
     <div className="space-y-3">
       {error && (
-        <p role="alert" className="bg-red-950 text-red-300 rounded-lg p-3 text-sm">
+        <p role="alert" className="bg-destructive-soft text-destructive rounded-lg p-3 text-sm">
           {error}
         </p>
       )}
       {items.map((item) => (
-        <div key={item.id} data-testid="trash-item" className="bg-slate-800 rounded-lg p-4">
-          <h2 className="font-semibold text-slate-100">{item.title}</h2>
-          <p className="text-sm text-slate-400">{item.detail}</p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div key={item.id} data-testid="trash-item" className="bg-card rounded-lg p-4">
+          <h2 className="font-semibold text-foreground">{item.title}</h2>
+          <p className="text-sm text-muted-foreground">{item.detail}</p>
+          <p className="text-xs text-muted-foreground mt-1">
             Excluído em {new Date(item.deletedAt).toLocaleDateString("pt-BR")}
           </p>
 
@@ -58,7 +58,7 @@ export function TrashList({ items }: { items: TrashItem[] }) {
               type="button"
               disabled={busy}
               onClick={() => send(item, { method: "POST" })}
-              className="px-3 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+              className="px-3 py-2 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               Restaurar
             </button>
@@ -69,7 +69,7 @@ export function TrashList({ items }: { items: TrashItem[] }) {
                 setPurging(purging === item.id ? null : item.id);
                 setTyped("");
               }}
-              className="px-3 py-2 text-sm rounded-lg text-red-400 hover:bg-red-950 disabled:opacity-50"
+              className="px-3 py-2 text-sm rounded-lg text-destructive hover:bg-destructive-soft disabled:opacity-50"
             >
               Excluir definitivamente
             </button>
@@ -87,19 +87,19 @@ export function TrashList({ items }: { items: TrashItem[] }) {
                 });
               }}
             >
-              <label className="block text-sm text-red-300">
+              <label className="block text-sm text-destructive">
                 Não há como desfazer. Digite {CONFIRMATION} para confirmar.
                 <input
                   value={typed}
                   onChange={(event) => setTyped(event.target.value)}
                   autoComplete="off"
-                  className="mt-1 w-full px-3 py-2 border border-slate-600 rounded-lg bg-slate-700 text-slate-100"
+                  className="mt-1 w-full px-3 py-2 border border-input rounded-lg bg-card text-foreground"
                 />
               </label>
               <button
                 type="submit"
                 disabled={busy || typed !== CONFIRMATION}
-                className="px-3 py-2 text-sm rounded-lg bg-red-700 text-white disabled:opacity-50"
+                className="px-3 py-2 text-sm rounded-lg bg-destructive text-destructive-foreground disabled:opacity-50"
               >
                 Apagar para sempre
               </button>

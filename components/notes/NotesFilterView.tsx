@@ -117,14 +117,14 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
   return (
     <div className="space-y-4">
       {/* Barra de visualização */}
-      <div className="flex items-center justify-between bg-slate-800 rounded-lg shadow px-4 py-3">
-        <h3 className="text-sm font-medium text-slate-300">Visualização</h3>
-        <div className="flex items-center rounded-lg bg-slate-700 p-1">
+      <div className="flex items-center justify-between bg-card rounded-lg shadow px-4 py-3">
+        <h3 className="text-sm font-medium text-foreground">Visualização</h3>
+        <div className="flex items-center rounded-lg bg-secondary p-1">
           <button
             onClick={() => setViewMode("list")}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${viewMode === "list"
-                ? "bg-slate-800 text-slate-100"
-                : "text-slate-400 hover:text-slate-100"
+                ? "bg-card text-foreground"
+                : "text-muted-foreground hover:text-foreground"
               }`}
           >
             <List size={16} />
@@ -133,8 +133,8 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
           <button
             onClick={() => setViewMode("calendar")}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${viewMode === "calendar"
-                ? "bg-slate-800 text-slate-100"
-                : "text-slate-400 hover:text-slate-100"
+                ? "bg-card text-foreground"
+                : "text-muted-foreground hover:text-foreground"
               }`}
           >
             <Calendar size={16} />
@@ -145,21 +145,21 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
 
       {/* Filtros - apenas para listagem */}
       {viewMode === "list" && (
-        <div className="bg-slate-800 rounded-lg shadow p-4 space-y-3">
+        <div className="bg-card rounded-lg shadow p-4 space-y-3">
           {/* Busca de texto */}
           <div className="relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Buscar em anotações..."
-              className="w-full pl-10 pr-10 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-10 pr-10 py-2 bg-muted border border-input rounded-lg text-foreground placeholder:text-muted-foreground "
             />
             {searchText && (
               <button
                 onClick={() => setSearchText("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 <X size={18} />
               </button>
@@ -169,11 +169,11 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
           {/* Filtro de tag */}
           {allTags.length > 0 && (
             <div className="relative">
-              <Tag size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Tag size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <select
                 value={selectedTag}
                 onChange={(e) => setSelectedTag(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-10 pr-3 py-2 bg-muted border border-input rounded-lg text-foreground "
               >
                 <option value="">Todas as tags</option>
                 {allTags.map((tag) => (
@@ -192,14 +192,14 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
                 setSearchText("");
                 setSelectedTag("");
               }}
-              className="w-full py-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+              className="w-full py-2 text-sm text-primary hover:text-primary transition-colors"
             >
               Limpar filtros
             </button>
           )}
 
           {/* Contador de resultados */}
-          <div className="text-sm text-slate-400 text-center">
+          <div className="text-sm text-muted-foreground text-center">
             {filteredNotes.length} {filteredNotes.length === 1 ? "anotação encontrada" : "anotações encontradas"}
           </div>
         </div>
@@ -215,13 +215,13 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
         <div className="flex gap-2">
           <button
             onClick={expandAll}
-            className="flex-1 py-2 text-sm text-slate-400 hover:text-slate-300 bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors"
+            className="flex-1 py-2 text-sm text-muted-foreground hover:text-foreground bg-card rounded-lg hover:bg-accent transition-colors"
           >
             Expandir todos
           </button>
           <button
             onClick={collapseAll}
-            className="flex-1 py-2 text-sm text-slate-400 hover:text-slate-300 bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors"
+            className="flex-1 py-2 text-sm text-muted-foreground hover:text-foreground bg-card rounded-lg hover:bg-accent transition-colors"
           >
             Recolher todos
           </button>
@@ -230,12 +230,12 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
 
       {/* Lista de anotações agrupadas por mês - apenas para listagem */}
       {viewMode === "list" && filteredNotes.length === 0 ? (
-        <div className="bg-slate-800 rounded-lg shadow p-8 text-center">
-          <p className="text-slate-500 mb-2">
+        <div className="bg-card rounded-lg shadow p-8 text-center">
+          <p className="text-muted-foreground mb-2">
             {hasActiveFilters ? "Nenhuma anotação encontrada" : "Nenhuma anotação ainda"}
           </p>
           {hasActiveFilters && (
-            <p className="text-slate-400 text-sm">Tente ajustar os filtros</p>
+            <p className="text-muted-foreground text-sm">Tente ajustar os filtros</p>
           )}
         </div>
       ) : viewMode === "list" ? (
@@ -244,30 +244,30 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
             const isExpanded = expandedMonths.has(monthKey);
 
             return (
-              <div key={monthKey} className="bg-slate-800 rounded-lg shadow overflow-hidden">
+              <div key={monthKey} className="bg-card rounded-lg shadow overflow-hidden">
                 {/* Cabeçalho do mês */}
                 <button
                   onClick={() => toggleMonth(monthKey)}
-                  className="w-full flex items-center justify-between p-4 hover:bg-slate-700 transition-colors"
+                  className="w-full flex items-center justify-between p-4 hover:bg-accent transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     {isExpanded ? (
-                      <ChevronDown size={20} className="text-slate-400" />
+                      <ChevronDown size={20} className="text-muted-foreground" />
                     ) : (
-                      <ChevronRight size={20} className="text-slate-400" />
+                      <ChevronRight size={20} className="text-muted-foreground" />
                     )}
-                    <h3 className="text-lg font-semibold text-slate-100 capitalize">
+                    <h3 className="text-lg font-semibold text-foreground capitalize">
                       {monthLabel}
                     </h3>
                   </div>
-                  <span className="text-sm text-slate-400">
+                  <span className="text-sm text-muted-foreground">
                     {notes.length} {notes.length === 1 ? "anotação" : "anotações"}
                   </span>
                 </button>
 
                 {/* Anotações do mês */}
                 {isExpanded && (
-                  <div className="border-t border-slate-700">
+                  <div className="border-t border-border">
                     {notes.map((note) => {
                       const noteDate = parseDateToLocal(note.data);
                       const noteDateStartOfDay = startOfDay(noteDate);
@@ -277,15 +277,15 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
                         <Link
                           key={note.id}
                           href={`/patients/${patientId}/notes/${note.id}`}
-                          className={`block p-4 hover:bg-slate-700 transition-colors border-l-4 ${isToday ? "border-blue-500 bg-slate-750" : "border-transparent"
+                          className={`block p-4 hover:bg-accent transition-colors border-l-4 ${isToday ? "border-primary bg-primary-soft" : "border-transparent"
                             }`}
                         >
                           {/* Data */}
                           <div className="flex items-center justify-between mb-3">
-                            <p className="font-semibold text-slate-100">
+                            <p className="font-semibold text-foreground">
                               {format(noteDate, "dd 'de' MMMM", { locale: ptBR })}
                             </p>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-muted-foreground">
                               {format(noteDate, "EEEE", { locale: ptBR })}
                             </p>
                           </div>
@@ -295,16 +295,16 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
                             {/* Hora Acordou */}
                             {note.horaAcordou && (
                               <div className="flex items-center gap-2 text-sm">
-                                <Sun size={16} className="text-amber-400" />
-                                <span className="text-slate-300">{note.horaAcordou}</span>
+                                <Sun size={16} className="text-warning" />
+                                <span className="text-foreground">{note.horaAcordou}</span>
                               </div>
                             )}
 
                             {/* Hora Dormiu */}
                             {note.horaDormiu && (
                               <div className="flex items-center gap-2 text-sm">
-                                <Moon size={16} className="text-indigo-400" />
-                                <span className="text-slate-300">{note.horaDormiu}</span>
+                                <Moon size={16} className="text-primary" />
+                                <span className="text-foreground">{note.horaDormiu}</span>
                               </div>
                             )}
 
@@ -318,7 +318,7 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
 
                           {/* Detalhes Extras */}
                           {note.detalhesExtras && (
-                            <p className="text-sm text-slate-400 line-clamp-2 mb-2">
+                            <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
                               {note.detalhesExtras}
                             </p>
                           )}
@@ -330,8 +330,8 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
                                 <span
                                   key={index}
                                   className={`inline-block px-2 py-0.5 rounded-full text-xs ${tag === selectedTag
-                                    ? "bg-blue-500 text-white"
-                                    : "bg-blue-600 text-white"
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-primary text-primary-foreground"
                                     }`}
                                 >
                                   {tag}
@@ -342,8 +342,8 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
 
                           {/* Registros Horários */}
                           {note.hourlyNotes.length > 0 && (
-                            <div className="mt-2 pt-2 border-t border-slate-700">
-                              <p className="text-xs text-slate-500">
+                            <div className="mt-2 pt-2 border-t border-border">
+                              <p className="text-xs text-muted-foreground">
                                 {note.hourlyNotes.length}{" "}
                                 {note.hourlyNotes.length === 1 ? "registro horário" : "registros horários"}
                               </p>

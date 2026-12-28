@@ -1,0 +1,68 @@
+import { SignOutButton } from "@/components/layout/SignOutButton";
+import { Page, PageHeader } from "@/components/ui/page";
+import { requireUser } from "@/lib/auth/session";
+import { ownedPatient } from "@/lib/db/scope";
+import { prisma } from "@/lib/prisma";
+import { ChevronRight, Download, FileText, Trash2 } from "lucide-react";
+import Link from "next/link";
+
+const row = "flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted";
+
+export default async function MorePage() {
+  const user = await requireUser();
+  const patients = await prisma.patient.findMany({
+    where: ownedPatient(user.id),
+    orderBy: { createdAt: "desc" },
+    select: { id: true, nome: true },
+  });
+
+  return (
+    <Page>
+      <PageHeader title="Mais" />
+
+      {patients.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">Relatórios (PDF e resumo com IA)</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {patients.map((patient) => (
+              <li key={patient.id}>
+                <Link href={`/patients/${patient.id}`} className={row}>
+                  <FileText aria-hidden className="size-6 text-primary" />
+                  <span className="min-w-0 flex-1 break-words">{patient.nome}</span>
+                  <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold">Seus dados</h2>
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          <li>
+            <Link href="/lixeira" className={row}>
+              <Trash2 aria-hidden className="size-6 text-muted-foreground" />
+              <span className="flex-1">
+                Lixeira
+                <span className="block text-sm text-muted-foreground">Ver e restaurar o que foi excluído</span>
+              </span>
+              <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+            </Link>
+          </li>
+          <li>
+            <a href="/api/export" download className={row}>
+              <Download aria-hidden className="size-6 text-muted-foreground" />
+              <span className="flex-1">
+                Exportar meus dados (JSON)
+                <span className="block text-sm text-muted-foreground">Baixa uma cópia de tudo</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <SignOutButton block />
+    </Page>
+  );
+}

@@ -17,16 +17,10 @@ describe('Logo', () => {
     expect(screen.getByText('Anotações Médicas')).toBeInTheDocument()
   })
 
-  it('should render stethoscope emoji', () => {
-    render(<Logo />)
+  it('should draw a library icon instead of an emoji', () => {
+    const { container } = render(<Logo />)
 
-    expect(screen.getByText('🩺')).toBeInTheDocument()
-  })
-
-  it('should have correct styling classes', () => {
-    render(<Logo />)
-
-    const medNotesText = screen.getByText('Medical Notes')
-    expect(medNotesText).toHaveClass('font-bold', 'text-slate-100')
+    expect(container.querySelector('svg')).toBeInTheDocument()
+    expect(screen.queryByText('🩺')).not.toBeInTheDocument()
   })
 })

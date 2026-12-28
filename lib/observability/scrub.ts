@@ -7,7 +7,7 @@ import { EVENT_NAMES, MEDICATION_FIELDS } from "./events";
 /** Pedaços fixos das rotas do app. Qualquer outro pedaço é um id e vira `:id`. */
 const STATIC_SEGMENTS = new Set([
   "api", "ai", "resumo", "auth", "dashboard", "stats", "dev", "erro-teste", "export", "lixeira",
-  "trash", "login", "register", "forgot-password", "reset-password", "medications", "notes", "hourly", "new", "edit", "patients", "tags",
+  "trash", "login", "mais", "today", "register", "forgot-password", "reset-password", "medications", "notes", "hourly", "new", "edit", "patients", "tags",
 ]);
 
 /** Um endereço vira nome de tela: sem host, sem query, sem hash e sem id. */

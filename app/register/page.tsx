@@ -60,7 +60,7 @@ export default function RegisterPage() {
   return (
     <>
       <Toaster position="top-right" />
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="mb-8 flex justify-center">
@@ -68,8 +68,8 @@ export default function RegisterPage() {
           </div>
 
           {/* Register Card */}
-          <div className="bg-slate-800 rounded-lg shadow-lg p-8">
-            <h1 className="text-2xl font-bold text-slate-100 mb-6 text-center">
+          <div className="bg-card rounded-lg shadow-lg p-8">
+            <h1 className="text-2xl font-bold text-foreground mb-6 text-center">
               Criar Conta
             </h1>
 
@@ -78,7 +78,7 @@ export default function RegisterPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-slate-300 mb-1"
+                  className="block text-sm font-medium text-foreground mb-1"
                 >
                   Email
                 </label>
@@ -88,7 +88,7 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
+                  className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground"
                   placeholder="seu@email.com"
                 />
               </div>
@@ -97,7 +97,7 @@ export default function RegisterPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="block text-sm font-medium text-slate-300 mb-1"
+                  className="block text-sm font-medium text-foreground mb-1"
                 >
                   Senha
                 </label>
@@ -107,7 +107,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
+                  className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground"
                   placeholder="••••••••"
                 />
               </div>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
               <div>
                 <label
                   htmlFor="confirmPassword"
-                  className="block text-sm font-medium text-slate-300 mb-1"
+                  className="block text-sm font-medium text-foreground mb-1"
                 >
                   Confirmar Senha
                 </label>
@@ -126,31 +126,31 @@ export default function RegisterPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-100"
+                  className="w-full px-3 py-2 bg-card border border-input rounded-lg text-foreground"
                   placeholder="••••••••"
                 />
               </div>
 
               {/* Error Message */}
               {error && (
-                <div className="p-3 bg-red-900/50 border border-red-500 rounded-lg">
-                  <p className="text-sm text-red-200">{error}</p>
+                <div className="p-3 bg-destructive-soft border border-destructive rounded-lg">
+                  <p className="text-sm text-destructive">{error}</p>
                 </div>
               )}
 
               {/* Success Message */}
               {success && (
-                <div className="p-4 bg-green-900/50 border border-green-500 rounded-lg">
-                  <p className="text-sm font-medium text-green-200 mb-2">
+                <div className="p-4 bg-success-soft border border-success rounded-lg">
+                  <p className="text-sm font-medium text-success mb-2">
                     Conta criada com sucesso!
                   </p>
-                  <p className="text-xs text-green-300">
+                  <p className="text-xs text-success">
                     Enviamos um email de confirmação para <strong>{email}</strong>
                   </p>
-                  <p className="text-xs text-green-300 mt-2">
+                  <p className="text-xs text-success mt-2">
                     Verifique sua caixa de entrada e clique no link de confirmação para ativar sua conta.
                   </p>
-                  <p className="text-xs text-slate-400 mt-3">
+                  <p className="text-xs text-muted-foreground mt-3">
                     Não recebeu o email? Verifique sua pasta de spam.
                   </p>
                 </div>
@@ -161,7 +161,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed transition-colors font-medium"
+                  className="w-full bg-primary text-primary-foreground py-3 px-4 rounded-lg hover:bg-primary/90 disabled:bg-secondary disabled:cursor-not-allowed transition-colors font-medium"
                 >
                   {loading ? "Criando conta..." : "Criar Conta"}
                 </button>
@@ -171,7 +171,7 @@ export default function RegisterPage() {
               {success && (
                 <Link
                   href="/login"
-                  className="block w-full bg-blue-600 text-white text-center py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                  className="block w-full bg-primary text-primary-foreground text-center py-3 px-4 rounded-lg hover:bg-primary/90 transition-colors font-medium"
                 >
                   Ir para Login
                 </Link>
@@ -181,11 +181,11 @@ export default function RegisterPage() {
             {/* Login Link */}
             {!success && (
               <div className="mt-6 text-center">
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   Já tem uma conta?{" "}
                   <Link
                     href="/login"
-                    className="text-blue-400 hover:text-blue-300 font-medium"
+                    className="text-primary hover:text-primary font-medium"
                   >
                     Entrar
                   </Link>

@@ -419,18 +419,18 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-slate-800 rounded-lg shadow-xl max-w-4xl w-full my-8">
+      <div className="bg-card rounded-lg shadow-xl max-w-4xl w-full my-8">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <div className="flex items-center gap-2">
-            <Sparkles size={24} className="text-purple-400" />
-            <h2 className="text-xl font-bold text-slate-100">Resumo com IA</h2>
+            <Sparkles size={24} className="text-primary" />
+            <h2 className="text-xl font-bold text-foreground">Resumo com IA</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
           >
-            <X size={20} className="text-slate-400" />
+            <X size={20} className="text-muted-foreground" />
           </button>
         </div>
 
@@ -438,21 +438,21 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
         <div className="p-6 space-y-6">
           {/* Paciente Info */}
           <div>
-            <p className="text-sm text-slate-400 mb-1">Paciente</p>
-            <p className="text-lg font-semibold text-slate-100">{patientName}</p>
+            <p className="text-sm text-muted-foreground mb-1">Paciente</p>
+            <p className="text-lg font-semibold text-foreground">{patientName}</p>
           </div>
 
           {/* Date Range */}
           {!resumo && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-300">
+              <div className="flex items-center gap-2 text-foreground">
                 <Calendar size={18} />
                 <span className="font-medium">Período (opcional)</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm text-slate-400 mb-2">
+                  <label className="block text-sm text-muted-foreground mb-2">
                     Data Início
                   </label>
                   <DateField
@@ -461,12 +461,12 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
                     value={startDate}
                     onChange={setStartDate}
                     onInvalidChange={setStartInvalid}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3 py-2 bg-muted border border-input rounded-lg text-foreground "
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm text-slate-400 mb-2">
+                  <label className="block text-sm text-muted-foreground mb-2">
                     Data Fim
                   </label>
                   <DateField
@@ -475,7 +475,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
                     value={endDate}
                     onChange={setEndDate}
                     onInvalidChange={setEndInvalid}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3 py-2 bg-muted border border-input rounded-lg text-foreground "
                   />
                 </div>
               </div>
@@ -489,7 +489,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
                     setEndInvalid(false);
                     setPeriodKey((key) => key + 1);
                   }}
-                  className="text-sm text-purple-400 hover:text-purple-300"
+                  className="text-sm text-primary hover:text-primary"
                 >
                   Limpar período
                 </button>
@@ -500,7 +500,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
           {/* Tags Filter */}
           {!resumo && availableTags.length > 0 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-300">
+              <div className="flex items-center gap-2 text-foreground">
                 <Tag size={18} />
                 <span className="font-medium">Filtrar por Tags (opcional)</span>
               </div>
@@ -511,8 +511,8 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
                     key={tag}
                     onClick={() => handleToggleTag(tag)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${selectedTags.includes(tag)
-                      ? "bg-purple-600 text-white"
-                      : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-foreground hover:bg-accent"
                       }`}
                   >
                     {tag}
@@ -523,7 +523,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
               {selectedTags.length > 0 && (
                 <button
                   onClick={() => setSelectedTags([])}
-                  className="text-sm text-purple-400 hover:text-purple-300"
+                  className="text-sm text-primary hover:text-primary"
                 >
                   Limpar tags ({selectedTags.length})
                 </button>
@@ -533,8 +533,8 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
 
           {/* Info */}
           {!resumo && (
-            <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
-              <p className="text-sm text-slate-400">
+            <div className="bg-muted border border-border rounded-lg p-4">
+              <p className="text-sm text-muted-foreground">
                 {startDate || endDate || selectedTags.length > 0 ? (
                   <>
                     A IA analisará apenas as anotações que correspondem aos filtros selecionados
@@ -555,16 +555,16 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
           {/* Loading State */}
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 space-y-4">
-              <Loader2 size={48} className="text-purple-400 animate-spin" />
-              <p className="text-slate-300">Gerando resumo com IA...</p>
-              <p className="text-sm text-slate-500">Isso pode levar alguns segundos</p>
+              <Loader2 size={48} className="text-primary animate-spin" />
+              <p className="text-foreground">Gerando resumo com IA...</p>
+              <p className="text-sm text-muted-foreground">Isso pode levar alguns segundos</p>
             </div>
           )}
 
           {/* Error State */}
           {error && (
-            <div className="bg-red-900/20 border border-red-500 rounded-lg p-4">
-              <p className="text-red-400">{error}</p>
+            <div className="bg-destructive-soft border border-destructive rounded-lg p-4">
+              <p className="text-destructive">{error}</p>
             </div>
           )}
 
@@ -573,17 +573,17 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
             <div className="space-y-4">
               {/* Toolbar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   Resumo gerado com base em {notesCount} anotaç{notesCount === 1 ? "ão" : "ões"}
                 </p>
                 <div className="flex gap-2">
                   {/* Toggle View/Edit */}
-                  <div className="flex items-center rounded-lg bg-slate-700 p-1">
+                  <div className="flex items-center rounded-lg bg-secondary p-1">
                     <button
                       onClick={() => setIsEditing(false)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${!isEditing
-                        ? "bg-slate-600 text-white"
-                        : "text-slate-300 hover:text-white"
+                        ? "bg-card text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                       <Eye size={16} />
@@ -592,8 +592,8 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
                     <button
                       onClick={() => setIsEditing(true)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${isEditing
-                        ? "bg-slate-600 text-white"
-                        : "text-slate-300 hover:text-white"
+                        ? "bg-card text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                       <Edit2 size={16} />
@@ -603,13 +603,13 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
 
                   <button
                     onClick={handleCopyResumo}
-                    className="px-3 py-1.5 text-sm bg-slate-700 text-slate-200 rounded hover:bg-slate-600 transition-colors"
+                    className="px-3 py-1.5 text-sm bg-secondary text-foreground rounded hover:bg-accent transition-colors"
                   >
                     Copiar
                   </button>
                   <button
                     onClick={handleDownloadPDF}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90 transition-colors"
                   >
                     <Download size={16} />
                     <span className="hidden sm:inline">Baixar</span> PDF
@@ -618,49 +618,49 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
               </div>
 
               {/* Content Area */}
-              <div className="bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
+              <div className="bg-muted border border-border rounded-lg overflow-hidden">
                 {isEditing ? (
                   // Editor Mode
                   <textarea
                     value={resumo}
                     onChange={(e) => setResumo(e.target.value)}
-                    className="w-full h-[500px] p-6 bg-slate-900 text-slate-200 font-mono text-sm resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-inset"
+                    className="w-full h-[500px] p-6 bg-muted text-foreground font-mono text-sm resize-none "
                     placeholder="Edite o markdown aqui..."
                   />
                 ) : (
                   // Preview Mode
                   <div className="p-6 max-h-[500px] overflow-y-auto">
-                    <div className="prose prose-invert prose-purple max-w-none">
+                    <div className="prose max-w-none">
                       <ReactMarkdown
                         remarkPlugins={[remarkGfm]}
                         components={{
                           h1: ({ children }) => (
-                            <h1 className="text-2xl font-bold mt-6 mb-3 text-purple-300 border-b border-purple-800 pb-2">
+                            <h1 className="text-2xl font-bold mt-6 mb-3 text-primary border-b border-primary pb-2">
                               {children}
                             </h1>
                           ),
                           h2: ({ children }) => (
-                            <h2 className="text-xl font-bold mt-5 mb-2 text-purple-400">
+                            <h2 className="text-xl font-bold mt-5 mb-2 text-primary">
                               {children}
                             </h2>
                           ),
                           h3: ({ children }) => (
-                            <h3 className="text-lg font-bold mt-4 mb-2 text-purple-400">
+                            <h3 className="text-lg font-bold mt-4 mb-2 text-primary">
                               {children}
                             </h3>
                           ),
                           h4: ({ children }) => (
-                            <h4 className="text-base font-bold mt-3 mb-1.5 text-purple-400">
+                            <h4 className="text-base font-bold mt-3 mb-1.5 text-primary">
                               {children}
                             </h4>
                           ),
                           p: ({ children }) => (
-                            <p className="text-slate-200 mb-3 leading-relaxed">
+                            <p className="text-foreground mb-3 leading-relaxed">
                               {children}
                             </p>
                           ),
                           strong: ({ children }) => (
-                            <strong className="font-bold text-slate-100">
+                            <strong className="font-bold text-foreground">
                               {children}
                             </strong>
                           ),
@@ -675,47 +675,47 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
                             </ol>
                           ),
                           li: ({ children }) => (
-                            <li className="text-slate-200 pl-1 before:content-['•'] before:mr-2 before:text-purple-400">
+                            <li className="text-foreground pl-1 before:content-['•'] before:mr-2 before:text-primary">
                               {children}
                             </li>
                           ),
                           table: ({ children }) => (
                             <div className="overflow-x-auto mb-4">
-                              <table className="min-w-full border-collapse border border-slate-700">
+                              <table className="min-w-full border-collapse border border-border">
                                 {children}
                               </table>
                             </div>
                           ),
                           thead: ({ children }) => (
-                            <thead className="bg-slate-800">
+                            <thead className="bg-card">
                               {children}
                             </thead>
                           ),
                           th: ({ children }) => (
-                            <th className="border border-slate-700 px-4 py-2 text-left font-bold text-purple-300">
+                            <th className="border border-border px-4 py-2 text-left font-bold text-primary">
                               {children}
                             </th>
                           ),
                           td: ({ children }) => (
-                            <td className="border border-slate-700 px-4 py-2 text-slate-200">
+                            <td className="border border-border px-4 py-2 text-foreground">
                               {children}
                             </td>
                           ),
                           hr: () => (
-                            <hr className="my-6 border-slate-700" />
+                            <hr className="my-6 border-border" />
                           ),
                           blockquote: ({ children }) => (
-                            <blockquote className="border-l-4 border-purple-500 pl-4 py-2 my-4 italic text-slate-300 bg-slate-800/50">
+                            <blockquote className="border-l-4 border-primary pl-4 py-2 my-4 italic text-foreground bg-card">
                               {children}
                             </blockquote>
                           ),
                           code: ({ inline, children }: any) =>
                             inline ? (
-                              <code className="bg-slate-800 text-purple-300 px-1.5 py-0.5 rounded text-sm font-mono">
+                              <code className="bg-card text-primary px-1.5 py-0.5 rounded text-sm font-mono">
                                 {children}
                               </code>
                             ) : (
-                              <code className="block bg-slate-800 text-slate-200 p-4 rounded my-3 text-sm font-mono overflow-x-auto">
+                              <code className="block bg-card text-foreground p-4 rounded my-3 text-sm font-mono overflow-x-auto">
                                 {children}
                               </code>
                             )
@@ -732,19 +732,19 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-700">
+        <div className="flex items-center justify-end gap-3 p-6 border-t border-border">
           {!resumo ? (
             <>
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-slate-300 hover:bg-slate-700 rounded-lg transition-colors"
+                className="px-4 py-2 text-foreground hover:bg-accent rounded-lg transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleGenerateResumo}
                 disabled={loading || startInvalid || endInvalid}
-                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
@@ -762,7 +762,7 @@ export function AISummaryDialog({ patientId, patientName, onClose }: AISummaryDi
           ) : (
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors"
+              className="px-4 py-2 bg-secondary text-foreground rounded-lg hover:bg-accent transition-colors"
             >
               Fechar
             </button>
