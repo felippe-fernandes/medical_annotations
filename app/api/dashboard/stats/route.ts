@@ -20,9 +20,10 @@ export async function GET(request: Request) {
   // O dia de hoje é o de quem está olhando, não o do servidor.
   const today = searchParams.get("today") || new Date().toISOString().slice(0, 10);
   const end = endDateParam || today;
+  // Sem data de início: os últimos 30 dias, contando o último.
   const start =
     startDateParam ||
-    subDays(new Date(`${end}T12:00:00.000Z`), 30).toISOString().slice(0, 10);
+    subDays(new Date(`${end}T12:00:00.000Z`), 29).toISOString().slice(0, 10);
 
   const range = noteDateRange(start, end);
   const todayRange = noteDateRange(today, today);

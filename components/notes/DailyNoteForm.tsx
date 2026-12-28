@@ -667,7 +667,7 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
       </section>
 
       {/* Sempre ao alcance do polegar. */}
-      <div className="sticky bottom-0 -mx-4 space-y-2 border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div data-save-bar className="sticky bottom-0 -mx-4 space-y-2 border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {saveError && (
           <p role="alert" className="rounded-lg border border-destructive bg-destructive-soft p-3 text-destructive">
             {saveError}

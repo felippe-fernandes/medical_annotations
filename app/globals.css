@@ -7,6 +7,30 @@
 /* Atkinson Hyperlegible Next: desenhada para baixa visão, separa 0/O e 1/l/I (importa em dose). */
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
+/* A Atkinson só tem zero cortado, que fazia "500 mg" e "08:00" parecerem riscados. Só o caractere
+   "0" vem destes arquivos, gerados por scripts/make-zero-font.py. */
+@font-face {
+  font-family: "Medical Notes Zero";
+  font-weight: 200 500;
+  font-display: swap;
+  src: url("./fonts/zero-400.woff2") format("woff2");
+  unicode-range: U+0030;
+}
+@font-face {
+  font-family: "Medical Notes Zero";
+  font-weight: 501 650;
+  font-display: swap;
+  src: url("./fonts/zero-600.woff2") format("woff2");
+  unicode-range: U+0030;
+}
+@font-face {
+  font-family: "Medical Notes Zero";
+  font-weight: 651 900;
+  font-display: swap;
+  src: url("./fonts/zero-700.woff2") format("woff2");
+  unicode-range: U+0030;
+}
+
 :root {
   --background: #f4f5f8;
   --foreground: #161c2a;
@@ -56,13 +80,43 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-sans: "Medical Notes Zero", "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 }
 
 @theme {
   /* Nada menor que 14px, mesmo se alguém escrever text-xs. */
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.25rem;
+}
+
+/* Distância dos avisos até o pé da tela, para não cobrirem a ação principal. */
+:root {
+  --toast-bottom: 6.5rem; /* acima da barra de baixo e do botão "Anotar" */
+}
+@media (min-width: 48rem) {
+  :root {
+    --toast-bottom: 1.5rem;
+  }
+}
+body:has([data-save-bar]) {
+  --toast-bottom: 9rem; /* acima de "Salvar", mesmo com os botões em duas linhas */
+}
+body:has([role="dialog"]) {
+  --toast-bottom: 8rem; /* acima dos botões do painel aberto */
+}
+
+/* Avisos com as cores do app: as da biblioteca ficavam abaixo de 4,5:1. Os pares são os de contrast.test.ts. */
+/* "html" na frente: o CSS da biblioteca entra depois do nosso. */
+html [data-sonner-toaster][data-sonner-theme] {
+  --success-bg: var(--success-soft);
+  --success-border: var(--success);
+  --success-text: var(--success);
+  --info-bg: var(--primary-soft);
+  --info-border: var(--primary);
+  --info-text: var(--primary);
+  --error-bg: var(--destructive-soft);
+  --error-border: var(--destructive);
+  --error-text: var(--destructive);
 }
 
 @layer base {

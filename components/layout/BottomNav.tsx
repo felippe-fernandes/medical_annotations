@@ -6,8 +6,8 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/* Cresce com a fonte do sistema até onde cabe em uma linha; em 360px continua com 14px. */
-const LABEL = "text-[length:min(0.875rem,4vw)] leading-tight";
+/* Cresce com a fonte do sistema até onde cabe em uma linha, e nunca fica abaixo de 14px. */
+const LABEL = "text-[length:max(14px,min(0.875rem,4vw))] leading-tight";
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -18,7 +18,7 @@ export function BottomNav() {
         href={href}
         data-tour={href}
         aria-current={isCurrent(pathname, href) ? "page" : undefined}
-        className="flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-primary"
+        className="flex min-h-16 flex-col items-center justify-center gap-1 text-muted-foreground aria-[current=page]:font-bold aria-[current=page]:text-primary"
       >
         <Icon aria-hidden className="size-6" />
         <span className={LABEL}>{short}</span>
@@ -28,7 +28,7 @@ export function BottomNav() {
 
   return (
     <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card md:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-[1fr_1fr_auto_1fr_1fr] items-end">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 items-end">
         {NAV.slice(0, 2).map(item)}
         <li data-tour="anotar" className="-mt-6 flex justify-center pt-6">
           <AnnotateButton className="flex min-h-16 flex-col items-center justify-end gap-1 pb-1 font-bold text-primary disabled:opacity-60">

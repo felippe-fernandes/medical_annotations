@@ -35,7 +35,7 @@ describe('/api/dashboard/stats', () => {
   it('defaults to the last 30 days', async () => {
     await stats('endDate=2026-03-31&today=2026-03-31')
 
-    expect(dataFilters()[0].gte).toEqual(new Date('2026-03-01T00:00:00.000Z'))
+    expect(dataFilters()[0].gte).toEqual(new Date('2026-03-02T00:00:00.000Z'))
   })
 
   it('rejects an invalid date', async () => {
