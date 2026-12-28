@@ -96,7 +96,7 @@ function PatientDay({ patient }: { patient: TodayPatient }) {
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id={`p-${patient.id}`} className="min-w-0 break-words text-xl font-bold">
-            <Link href={`/patients/${patient.id}`} className="underline-offset-4 hover:underline">
+            <Link href={`/patients/${patient.id}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
               {patient.nome}
             </Link>
           </h2>
@@ -194,25 +194,25 @@ function DayState({ note }: { note: DayNote }) {
 /** Sono e humor dos sete últimos dias, em tabela: lê igual com fonte grande. */
 function Week({ patient }: { patient: TodayPatient }) {
   return (
-    <Card className="overflow-x-auto">
+    <Card className="@container overflow-x-auto p-3">
       <table className="w-full text-left tabular-nums">
         <caption className="mb-2 text-left font-bold">Últimos 7 dias</caption>
         <thead className="text-sm text-muted-foreground">
           <tr>
-            <th scope="col" className="py-1 pr-2 font-normal">Dia</th>
-            <th scope="col" className="py-1 pr-2 font-normal">Humor</th>
-            <th scope="col" className="py-1 pr-2 font-normal">Acordou</th>
+            <th scope="col" className="py-1 pr-1.5 font-normal">Dia</th>
+            <th scope="col" className="py-1 pr-1.5 font-normal">Humor</th>
+            <th scope="col" className="py-1 pr-1.5 font-normal">Acordou</th>
             <th scope="col" className="py-1 font-normal">Dormiu</th>
           </tr>
         </thead>
         <tbody>
           {patient.week.map(({ date, note }) => (
             <tr key={date} className="border-t border-border">
-              <th scope="row" className="whitespace-nowrap py-2 pr-2 font-semibold">
+              <th scope="row" className="h-11 whitespace-nowrap pr-1.5 font-semibold">
                 {note ? (
                   <Link
                     href={`/patients/${patient.id}/notes/${note.id}`}
-                    className="text-primary underline underline-offset-4"
+                    className="inline-flex min-h-11 min-w-11 items-center text-primary underline underline-offset-4"
                   >
                     {shortDay(date)}
                   </Link>
@@ -222,10 +222,10 @@ function Week({ patient }: { patient: TodayPatient }) {
               </th>
               {note ? (
                 <>
-                  <td className="py-2 pr-2">
-                    {note.humor ? <HumorFace value={note.humor} className="text-sm" /> : "–"}
+                  <td className="py-2 pr-1.5">
+                    {note.humor ? <HumorFace value={note.humor} className="flex-col items-start gap-0 text-sm @[18rem]:flex-row @[18rem]:items-center @[18rem]:gap-1.5" /> : "–"}
                   </td>
-                  <td className="py-2 pr-2">{note.horaAcordou ?? "–"}</td>
+                  <td className="py-2 pr-1.5">{note.horaAcordou ?? "–"}</td>
                   <td className="py-2">{note.horaDormiu ?? "–"}</td>
                 </>
               ) : (

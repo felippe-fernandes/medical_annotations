@@ -17,6 +17,7 @@ Quem usa: familiar ou cuidador sem formação clínica, quase sempre no celular,
 
 ## Regras
 
+- O uso é cerca de 98% no celular: desenhe e confira a 360px primeiro; o computador vem depois.
 - Cores, raio e fonte vivem só em `app/globals.css`. Os pares de texto e fundo são testados em
   `lib/__tests__/contrast.test.ts` (WCAG AA).
 - Corpo de 16px, texto secundário de 14px no mínimo, alvos de toque de 44px no mínimo.

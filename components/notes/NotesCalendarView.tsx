@@ -53,7 +53,8 @@ export function NotesCalendarView({ patientId, dailyNotes }: { patientId: string
         </Button>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-1">
+      {/* No celular o calendário avança sobre a margem: cada dia precisa de 44px de largura. */}
+      <div className="-mx-3 rounded-xl border border-border bg-card p-0.5 sm:mx-0 sm:p-1">
         <div aria-hidden className="grid grid-cols-7 text-center text-sm font-semibold text-muted-foreground">
           {WEEK_DAYS.map((day) => (
             <span key={day} className="py-1">
@@ -61,7 +62,7 @@ export function NotesCalendarView({ patientId, dailyNotes }: { patientId: string
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-0.5">
+        <div className="grid grid-cols-7 gap-px sm:gap-0.5">
           {days.map((day) => {
             // Dia de outro mês fica em branco: não há o que confundir.
             if (!isSameMonth(day, currentMonth)) return <span key={day.toString()} />;
