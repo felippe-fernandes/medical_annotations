@@ -22,17 +22,22 @@ export function DialogContent({
   children,
   footer,
   className,
+  keepOpen,
 }: {
   title: string;
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** Toque fora não fecha: há algo que se perderia. */
+  keepOpen?: boolean;
 }) {
   return (
     <Primitive.Portal>
       <Primitive.Overlay className={overlayClass} />
-      <Primitive.Content className={cn(sheetClass, className)} {...(description ? {} : { "aria-describedby": undefined })}>
+      <Primitive.Content className={cn(sheetClass, className)} {...(description ? {} : { "aria-describedby": undefined })}
+        onInteractOutside={keepOpen ? (event) => event.preventDefault() : undefined}
+      >
         <header className="flex items-start gap-3 border-b border-border p-4">
           <div className="flex-1 space-y-1">
             <Primitive.Title className="text-xl font-bold">{title}</Primitive.Title>

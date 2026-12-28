@@ -37,7 +37,7 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
 
   await page.getByRole("button", { name: "Exportar PDF" }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Exportar PDF" }).last().click();
+  await page.getByRole("button", { name: "Baixar PDF" }).click();
   await download;
 
   const summary = await page.request.post("/api/ai/resumo", { data: { patientId } });

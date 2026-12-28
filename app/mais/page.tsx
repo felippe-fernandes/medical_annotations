@@ -26,7 +26,7 @@ export default async function MorePage() {
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
             {patients.map((patient) => (
               <li key={patient.id}>
-                <Link href={`/patients/${patient.id}`} className={row}>
+                <Link href={`/patients/${patient.id}#relatorios`} className={row}>
                   <FileText aria-hidden className="size-6 text-primary" />
                   <span className="min-w-0 flex-1 break-words">{patient.nome}</span>
                   <ChevronRight aria-hidden className="size-5 text-muted-foreground" />

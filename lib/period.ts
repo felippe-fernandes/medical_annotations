@@ -1,0 +1,36 @@
+/** Período dos relatórios. Datas sempre em AAAA-MM-DD; "" quer dizer sem limite. */
+export type Preset = "7" | "30" | "consulta" | "tudo" | "datas";
+
+export interface ReportNote {
+  day: string;
+  tags: string[];
+}
+
+export const CONSULT_TAG = "Consulta médica";
+
+/** O dia da última anotação marcada como consulta, sem contar as de depois de hoje. */
+export const lastConsultDay = (notes: ReportNote[], today: string) =>
+  notes
+    .filter((note) => note.day <= today && note.tags.includes(CONSULT_TAG))
+    .map((note) => note.day)
+    .sort()
+    .at(-1) ?? null;
+
+const daysBefore = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T12:00:00.000Z`) - days * 86_400_000).toISOString().slice(0, 10);
+
+export function presetRange(preset: "7" | "30" | "consulta" | "tudo", today: string, consult: string | null) {
+  if (preset === "tudo") return { start: "", end: "" };
+  if (preset === "consulta") return { start: consult ?? "", end: consult ? today : "" };
+  // Sete dias contando hoje.
+  return { start: daysBefore(today, Number(preset) - 1), end: today };
+}
+
+/** As anotações que entram no relatório. */
+export const notesInPeriod = (notes: ReportNote[], range: { start: string; end: string }, tags: string[]) =>
+  notes.filter(
+    (note) =>
+      (!range.start || note.day >= range.start) &&
+      (!range.end || note.day <= range.end) &&
+      (tags.length === 0 || note.tags.some((tag) => tags.includes(tag)))
+  );

@@ -57,41 +57,45 @@ export default async function PatientDetailPage({
         subtitle={<PatientAge birth={patient.dataNascimento?.toISOString().slice(0, 10) ?? null} />}
       />
 
-        {/* Actions Buttons */}
-        <div className="space-y-3">
-          <StartDailyNote
-            patientId={id}
-            notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
-          />
+        <StartDailyNote
+          patientId={id}
+          notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
+        />
 
-          {patient.dailyNotes.length > 0 && (
-            <div className="flex gap-3">
-              <ExportPDFButton
-                patient={{
-                  nome: patient.nome,
-                  dataNascimento: patient.dataNascimento,
-                  dailyNotes: patient.dailyNotes.map((note: any) => ({
-                    id: note.id,
-                    data: note.data,
-                    horaDormiu: note.horaDormiu,
-                    horaAcordou: note.horaAcordou,
-                    humor: note.humor,
-                    detalhesExtras: note.detalhesExtras,
-                    tags: note.tags,
-                    hourlyNotes: note.hourlyNotes.map((hn: any) => ({
-                      hora: hn.hora,
-                      descricao: hn.descricao,
-                    })),
-                  })),
-                }}
-              />
-              <GerarResumoIAButton
-                patientId={id}
-                patientName={patient.nome}
-              />
-            </div>
+        <section id="relatorios" aria-labelledby="titulo-relatorios" className="space-y-2">
+          <h2 id="titulo-relatorios" className="text-lg font-bold">
+            Relatórios para o médico
+          </h2>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
+          <ExportPDFButton
+            patient={{
+              nome: patient.nome,
+              dataNascimento: patient.dataNascimento,
+              dailyNotes: patient.dailyNotes.map((note: any) => ({
+                id: note.id,
+                data: note.data,
+                horaDormiu: note.horaDormiu,
+                horaAcordou: note.horaAcordou,
+                humor: note.humor,
+                detalhesExtras: note.detalhesExtras,
+                tags: note.tags,
+                hourlyNotes: note.hourlyNotes.map((hn: any) => ({
+                  hora: hn.hora,
+                  descricao: hn.descricao,
+                })),
+              })),
+            }}
+          />
+            <GerarResumoIAButton
+              patientId={id}
+              patientName={patient.nome}
+              notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
+            />
+          </div>
+          {patient.dailyNotes.length === 0 && (
+            <p className="text-muted-foreground">Ficam disponíveis depois da primeira anotação.</p>
           )}
-        </div>
+        </section>
 
         {/* Medications */}
         <div>
