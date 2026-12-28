@@ -44,7 +44,7 @@ jobs:
           npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
           SOURCE_DATABASE_URL="$DATABASE_URL" TARGET_DATABASE_URL="$DATABASE_URL" node scripts/db-check.mjs
 
-      # O teste de fumaça faz o build de produção e usa um auth falso.
+      # O teste de fumaça faz o build de produção, com o login de verdade e os serviços externos simulados.
       - run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
         env:
