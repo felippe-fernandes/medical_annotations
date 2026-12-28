@@ -53,3 +53,27 @@ export function adjustToLocalTimezone(date: Date): Date {
   adjusted.setHours(adjusted.getHours() + 3);
   return adjusted;
 }
+
+/**
+ * Filtro de período para as anotações, com os dois dias incluídos. O dia de uma anotação é a
+ * data em UTC (ela é gravada às 12:00 UTC). Devolve null se alguma data for inválida.
+ */
+export function noteDateRange(
+  startDate?: unknown,
+  endDate?: unknown
+): { gte?: Date; lte?: Date } | null {
+  const range: { gte?: Date; lte?: Date } = {};
+  const bounds = [
+    ["gte", startDate, "T00:00:00.000Z"],
+    ["lte", endDate, "T23:59:59.999Z"],
+  ] as const;
+
+  for (const [key, value, time] of bounds) {
+    if (!value) continue;
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = new Date(`${value}${time}`);
+    if (Number.isNaN(date.getTime())) return null;
+    range[key] = date;
+  }
+  return range;
+}

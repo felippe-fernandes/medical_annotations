@@ -1,0 +1,121 @@
+/**
+ * @jest-environment node
+ */
+import { POST } from '../route'
+import { AI_MESSAGES } from '@/lib/ai/errors'
+import { prisma } from '@/lib/prisma'
+import Groq from 'groq-sdk'
+
+const mockCreate = jest.fn()
+
+jest.mock('@/lib/prisma')
+jest.mock('@/lib/observability/server', () => ({ track: jest.fn(), captureError: jest.fn() }))
+jest.mock('groq-sdk', () => {
+  class APIConnectionError extends Error {}
+  const Fake = jest.fn(() => ({ chat: { completions: { create: mockCreate } } }))
+  return { __esModule: true, default: Object.assign(Fake, { APIConnectionError }) }
+})
+
+const patient = {
+  id: 'p1',
+  nome: 'Paciente Sintético',
+  dailyNotes: [
+    {
+      data: new Date('2026-12-20T12:00:00.000Z'),
+      horaDormiu: null,
+      horaAcordou: null,
+      humor: null,
+      tags: ['consulta'],
+      detalhesExtras: 'febre < 38 e pulso > 90',
+      hourlyNotes: [{ hora: '08:00', descricao: 'peso <60kg>' }],
+    },
+  ],
+}
+
+const call = (body: object) =>
+  POST(new Request('http://localhost/api/ai/resumo', { method: 'POST', body: JSON.stringify(body) }))
+
+const answer = (content: string, finish_reason = 'stop') => ({
+  choices: [{ message: { content }, finish_reason }],
+})
+
+describe('/api/ai/resumo', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    process.env.GROQ_API_KEY = 'synthetic-key'
+    ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(patient)
+    mockCreate.mockResolvedValue(answer('## Relatório sintético'))
+  })
+
+  const noteFilter = () =>
+    (prisma.patient.findFirst as jest.Mock).mock.calls[0][0].include.dailyNotes.where
+
+  it('includes both the first and the last day of the period', async () => {
+    await call({ patientId: 'p1', startDate: '2026-12-01', endDate: '2026-12-20' })
+
+    const { gte, lte } = noteFilter().data
+    const lastDayNote = new Date('2026-12-20T12:00:00.000Z')
+    const firstDayNote = new Date('2026-12-01T12:00:00.000Z')
+    expect(firstDayNote >= gte && firstDayNote <= lte).toBe(true)
+    expect(lastDayNote >= gte && lastDayNote <= lte).toBe(true)
+    expect(new Date('2026-12-21T00:00:00.000Z') <= lte).toBe(false)
+  })
+
+  it('applies a period with only one end', async () => {
+    await call({ patientId: 'p1', endDate: '2026-12-20' })
+
+    expect(noteFilter().data.gte).toBeUndefined()
+    expect(noteFilter().data.lte).toEqual(new Date('2026-12-20T23:59:59.999Z'))
+  })
+
+  it('rejects an invalid date without calling the AI', async () => {
+    const response = await call({ patientId: 'p1', startDate: '20/12/2026' })
+
+    expect(response.status).toBe(400)
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('sends the text exactly as written, keeping < and >, to the current model', async () => {
+    const response = await call({ patientId: 'p1' })
+
+    expect(response.status).toBe(200)
+    const request = mockCreate.mock.calls[0][0]
+    expect(request.model).toBe('openai/gpt-oss-120b')
+    expect(request.messages[1].content).toContain('febre < 38 e pulso > 90')
+    expect(request.messages[1].content).toContain('peso <60kg>')
+  })
+
+  it.each([
+    [413, 413, AI_MESSAGES.tooLarge],
+    [429, 429, AI_MESSAGES.rateLimit],
+    [404, 503, AI_MESSAGES.unavailable],
+    [401, 503, AI_MESSAGES.unavailable],
+    [500, 502, AI_MESSAGES.unknown],
+  ])('turns a provider %i into an actionable message', async (upstream, status, message) => {
+    mockCreate.mockRejectedValue(Object.assign(new Error('synthetic'), { status: upstream }))
+
+    const response = await call({ patientId: 'p1' })
+
+    expect(response.status).toBe(status)
+    expect((await response.json()).error).toBe(message)
+  })
+
+  it('reports a timeout', async () => {
+    mockCreate.mockRejectedValue(new (Groq as any).APIConnectionError('timeout'))
+
+    const response = await call({ patientId: 'p1' })
+
+    expect(response.status).toBe(504)
+    expect((await response.json()).error).toBe(AI_MESSAGES.timeout)
+  })
+
+  it('does not hand out a truncated or empty report', async () => {
+    mockCreate.mockResolvedValue(answer('## Relatório pela met', 'length'))
+    const truncated = await call({ patientId: 'p1' })
+    expect((await truncated.json()).resumo).toBeUndefined()
+
+    mockCreate.mockResolvedValue(answer('   '))
+    const empty = await call({ patientId: 'p1' })
+    expect(empty.status).toBe(502)
+  })
+})
