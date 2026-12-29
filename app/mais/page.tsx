@@ -2,7 +2,7 @@ import { SignOutButton } from "@/components/layout/SignOutButton";
 import { ReplayTourButton } from "@/components/tour/ReplayTourButton";
 import { Page, PageHeader } from "@/components/ui/page";
 import { requireUser } from "@/lib/auth/session";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, CircleHelp, Download, FileText, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -12,7 +12,7 @@ const row = "flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted";
 export default async function MorePage() {
   const user = await requireUser();
   const patients = await prisma.patient.findMany({
-    where: ownedPatient(user.id),
+    where: activePatient(user.id, "parente"),
     orderBy: { createdAt: "desc" },
     select: { id: true, nome: true },
   });

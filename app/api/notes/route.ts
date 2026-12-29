@@ -1,5 +1,5 @@
 import { audited } from "@/lib/db/audit";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { parseLocalDate } from "@/lib/dateUtils";
 import { prisma } from "@/lib/prisma";
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     }
 
     const patient = await prisma.patient.findFirst({
-      where: { id: patientId, ...ownedPatient(user.id) }
+      where: { id: patientId, ...activePatient(user.id, "cuidadora") }
     });
 
     if (!patient) {

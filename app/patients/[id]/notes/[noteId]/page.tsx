@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { parseDateToLocal } from "@/lib/dateUtils";
 import { HumorFace } from "@/components/humor/HumorFace";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,7 @@ export default async function NoteDetailPage({
     notFound();
   }
 
-  if (note.patient.userId !== user.id || note.deletedAt || note.patient.deletedAt) {
+  if (!pode(user.id, "parente", note.patient) || note.deletedAt || note.patient.deletedAt) {
     notFound();
   }
 

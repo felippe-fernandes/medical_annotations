@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
     where: { id: patientId },
   });
 
-  if (!patient || patient.userId !== user.id || patient.deletedAt) {
+  if (!patient || !pode(user.id, "parente", patient) || patient.deletedAt) {
     return NextResponse.json({ error: "Paciente não encontrado" }, { status: 404 });
   }
 
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     where: { id: patientId },
   });
 
-  if (!patient || patient.userId !== user.id || patient.deletedAt) {
+  if (!patient || !pode(user.id, "cuidadora", patient) || patient.deletedAt) {
     return NextResponse.json({ error: "Paciente não encontrado" }, { status: 404 });
   }
 

@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
@@ -45,7 +46,7 @@ export default async function PatientDetailPage({
     notFound();
   }
 
-  if (patient.userId !== user.id || patient.deletedAt) {
+  if (!pode(user.id, "parente", patient) || patient.deletedAt) {
     notFound();
   }
 

@@ -1,6 +1,6 @@
 import { AI_MESSAGES, describeAiError } from "@/lib/ai/errors";
 import { noteDateRange } from "@/lib/dateUtils";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const dateFilter = period.gte || period.lte ? { data: period } : {};
 
     const patient = await prisma.patient.findFirst({
-      where: { id: patientId, ...ownedPatient(user.id) },
+      where: { id: patientId, ...activePatient(user.id, "cuidadora") },
       include: {
         dailyNotes: {
           where: { ...dateFilter, deletedAt: null },

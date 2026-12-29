@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { requireUser } from "@/lib/auth/session";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, Pill, Plus, Users } from "lucide-react";
 import Link from "next/link";
@@ -14,7 +14,7 @@ export default async function PatientsPage() {
   const user = await requireUser();
 
   const patients = await prisma.patient.findMany({
-    where: ownedPatient(user.id),
+    where: activePatient(user.id, "parente"),
     orderBy: { createdAt: "desc" },
     select: {
       id: true,

@@ -1,5 +1,5 @@
 import { audited } from "@/lib/db/audit";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -22,7 +22,7 @@ export async function GET(
 
     const { id } = await params;
     const patient = await prisma.patient.findFirst({
-      where: { id, ...ownedPatient(user.id) },
+      where: { id, ...activePatient(user.id, "parente") },
       include: {
         dailyNotes: {
           where: { deletedAt: null },
@@ -69,7 +69,7 @@ export async function PUT(
     const { nome, dataNascimento } = body;
 
     const existingPatient = await prisma.patient.findFirst({
-      where: { id, ...ownedPatient(user.id) }
+      where: { id, ...activePatient(user.id, "admin") }
     });
 
     if (!existingPatient) {
@@ -117,7 +117,7 @@ export async function DELETE(
     const { id } = await params;
 
     const existingPatient = await prisma.patient.findFirst({
-      where: { id, ...ownedPatient(user.id) }
+      where: { id, ...activePatient(user.id, "admin") }
     });
 
     if (!existingPatient) {
