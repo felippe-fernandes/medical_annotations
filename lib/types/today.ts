@@ -9,6 +9,8 @@ export interface DayNote {
 export interface TodayPatient {
   id: string;
   nome: string;
+  /** Parente só vê. */
+  podeAnotar: boolean;
   todayNote: DayNote | null;
   /** Os sete dias que terminam hoje, do mais recente ao mais antigo. */
   week: { date: string; note: DayNote | null }[];

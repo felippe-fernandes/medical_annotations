@@ -9,6 +9,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 
 const DAY = 60 * 60 * 24;
+const shortName = (name: string) => (name ?? "").trim().slice(0, 60);
 
 export const auth = betterAuth({
   appName: "Medical Notes",
@@ -43,6 +44,13 @@ export const auth = betterAuth({
   },
   session: { expiresIn: 30 * DAY, updateAge: DAY },
   databaseHooks: {
+    // O nome aparece para outras pessoas: sem espaços sobrando e com tamanho de nome.
+    user: {
+      create: { before: async (user) => ({ data: { ...user, name: shortName(user.name) } }) },
+      update: {
+        before: async (user) => ({ data: typeof user.name === "string" ? { ...user, name: shortName(user.name) } : user }),
+      },
+    },
     session: {
       create: {
         after: async (session) => {

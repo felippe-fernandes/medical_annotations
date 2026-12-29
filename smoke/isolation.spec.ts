@@ -34,6 +34,10 @@ const ATTACKS: Attack[] = [
   { route: "/api/patients/[id]", method: "get", url: (i) => `/api/patients/${i.patient}`, intruder: 404 },
   { route: "/api/patients/[id]", method: "put", url: (i) => `/api/patients/${i.patient}`, data: () => ({ nome: "trocado" }), intruder: 404 },
   { route: "/api/patients/[id]", method: "delete", url: (i) => `/api/patients/${i.patient}`, intruder: 404 },
+  // Um id de vínculo qualquer basta: a recusa vem antes, por não ser admin do paciente.
+  { route: "/api/patients/[id]/members", method: "post", url: (i) => `/api/patients/${i.patient}/members`, data: () => ({ email: "intruso@exemplo.test", nivel: "admin" }), intruder: 404 },
+  { route: "/api/patients/[id]/members/[memberId]", method: "put", url: (i) => `/api/patients/${i.patient}/members/x`, data: () => ({ nivel: "admin" }), intruder: 404 },
+  { route: "/api/patients/[id]/members/[memberId]", method: "delete", url: (i) => `/api/patients/${i.patient}/members/x`, intruder: 404 },
   { route: "/api/notes", method: "post", url: () => "/api/notes", data: (i) => ({ patientId: i.patient, data: "2026-01-01" }), intruder: 404 },
   { route: "/api/notes/[id]", method: "get", url: (i) => `/api/notes/${i.note}`, intruder: 403 },
   { route: "/api/notes/[id]", method: "put", url: (i) => `/api/notes/${i.note}`, data: () => ({ detalhesExtras: "trocado" }), intruder: 403 },
@@ -111,6 +115,7 @@ test("nenhuma página mostra dado de outro usuário", async ({ browser }) => {
     "/medications",
     "/mais",
     `/patients/${ids.patient}`,
+    `/patients/${ids.patient}/acesso`,
     `/patients/${ids.patient}/notes/new`,
     `/patients/${ids.patient}/notes/${ids.note}`,
     `/patients/${ids.patient}/notes/${ids.note}/edit`,

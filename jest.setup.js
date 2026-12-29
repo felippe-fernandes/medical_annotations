@@ -135,8 +135,8 @@ jest.mock('@/lib/prisma', () => {
     delete: jest.fn(),
   }
   prisma.dailyNoteVersion = { create: jest.fn() }
-  prisma.user = { findUnique: jest.fn() }
-  prisma.patientMember = { updateMany: jest.fn() }
+  prisma.user = { findUnique: jest.fn(), findMany: jest.fn() }
+  prisma.patientMember = { updateMany: jest.fn(), count: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), upsert: jest.fn(), update: jest.fn() }
   prisma.$queryRaw = jest.fn()
   // A transação roda o callback com o mesmo objeto, então os testes veem as chamadas.
   prisma.$transaction = jest.fn((run) => run(prisma))

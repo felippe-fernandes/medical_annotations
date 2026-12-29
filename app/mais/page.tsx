@@ -1,3 +1,4 @@
+import { NameForm } from "@/components/account/NameForm";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { ReplayTourButton } from "@/components/tour/ReplayTourButton";
 import { Page, PageHeader } from "@/components/ui/page";
@@ -79,6 +80,7 @@ export default async function MorePage() {
       <section className="space-y-2">
         <h2 className="text-lg font-bold">Sua conta</h2>
         <p className="break-words text-muted-foreground">{user.email}</p>
+        <NameForm name={user.name} />
         <ReplayTourButton />
         <SignOutButton block />
       </section>

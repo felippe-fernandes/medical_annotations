@@ -1,3 +1,4 @@
+import { authorNames } from "@/lib/db/authors";
 import { comAcesso, pode } from "@/lib/db/scope";
 import { parseDateToLocal } from "@/lib/dateUtils";
 import { HumorFace } from "@/components/humor/HumorFace";
@@ -53,6 +54,10 @@ export default async function NoteDetailPage({
   const stat = "space-y-0.5";
   const label = "flex items-center gap-1.5 text-sm text-muted-foreground [&_svg]:size-4";
   const editHref = `/patients/${id}/notes/${noteId}/edit`;
+  const podeAnotar = pode(user.id, "cuidadora", note.patient);
+  const names = await authorNames(id, [note.createdById, note.updatedById, ...note.hourlyNotes.map((h) => h.createdById)]);
+  const author = note.createdById ? names.get(note.createdById) : undefined;
+  const editor = note.updatedById && note.updatedById !== note.createdById ? names.get(note.updatedById) : undefined;
 
   return (
     <Page>
@@ -62,26 +67,36 @@ export default async function NoteDetailPage({
         subtitle={<span className="block first-letter:uppercase">{format(parseDateToLocal(note.data), "EEEE", { locale: ptBR })}</span>}
       />
 
+      {(author || editor) && (
+        <p className="text-muted-foreground">
+          {[author && `Anotado por ${author}`, editor && `última edição de ${editor}`].filter(Boolean).join(", ")}
+        </p>
+      )}
+
       {isEmpty ? (
         <EmptyState
           icon={Pencil}
           title="Anotação sem informações"
           action={
-            <Button asChild size="lg">
-              <Link href={editHref}>Adicionar informações</Link>
-            </Button>
+            podeAnotar ? (
+              <Button asChild size="lg">
+                <Link href={editHref}>Adicionar informações</Link>
+              </Button>
+            ) : undefined
           }
         >
           O dia {format(parseDateToLocal(note.data), "dd/MM")} está criado, mas nada foi preenchido.
         </EmptyState>
       ) : (
         <>
-          <Button asChild size="lg" block>
-            <Link href={editHref}>
-              <Pencil aria-hidden />
-              Editar anotação
-            </Link>
-          </Button>
+          {podeAnotar && (
+            <Button asChild size="lg" block>
+              <Link href={editHref}>
+                <Pencil aria-hidden />
+                Editar anotação
+              </Link>
+            </Button>
+          )}
 
           <Card>
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-3">
@@ -132,7 +147,12 @@ export default async function NoteDetailPage({
                 {note.hourlyNotes.map((hourlyNote) => (
                   <li key={hourlyNote.id} className="flex gap-3 p-3">
                     <span className="font-bold tabular-nums">{hourlyNote.hora}</span>
-                    <span className="min-w-0 break-words">{hourlyNote.descricao}</span>
+                    <span className="min-w-0 break-words">
+                      {hourlyNote.descricao}
+                      {hourlyNote.createdById && names.get(hourlyNote.createdById) && (
+                        <span className="block text-sm text-muted-foreground">{names.get(hourlyNote.createdById)}</span>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -141,14 +161,16 @@ export default async function NoteDetailPage({
         </>
       )}
 
-      <div className="pt-6">
-        <DeleteButton
-          itemType="note"
-          itemId={noteId}
-          itemName={format(parseDateToLocal(note.data), "dd/MM/yyyy")}
-          redirectTo={`/patients/${id}`}
-        />
-      </div>
+      {pode(user.id, "admin", note.patient) && (
+        <div className="pt-6">
+          <DeleteButton
+            itemType="note"
+            itemId={noteId}
+            itemName={format(parseDateToLocal(note.data), "dd/MM/yyyy")}
+            redirectTo={`/patients/${id}`}
+          />
+        </div>
+      )}
     </Page>
   );
 }
