@@ -63,6 +63,7 @@ export async function POST(
           dailyNoteId: id,
           hora,
           descricao,
+          createdById: user.id,
         },
       })
     );

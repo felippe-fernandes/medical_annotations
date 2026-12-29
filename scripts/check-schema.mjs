@@ -34,6 +34,11 @@ const probes = [
   "SELECT id, password FROM account LIMIT 0",
   "SELECT id FROM verification LIMIT 0",
   "SELECT id FROM rate_limit LIMIT 0",
+  'SELECT "createdById", "updatedById" FROM daily_notes LIMIT 0',
+  'SELECT "createdById" FROM hourly_notes LIMIT 0',
+  'SELECT "changedById" FROM medication_changes LIMIT 0',
+  "SELECT id FROM daily_note_versions LIMIT 0",
+  "SELECT id FROM patient_members LIMIT 0",
 ];
 
 // Paciente cujo dono não existe no Better Auth: o dono não conseguiria vê-lo.
