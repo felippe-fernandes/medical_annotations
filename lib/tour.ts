@@ -15,7 +15,7 @@ export interface TourStep {
 export const PLACES: TourStep[] = [
   { since: 1, target: "anotar", title: "Anotar o dia", text: "Um toque abre a anotação de hoje. Marque sono, humor e o que aconteceu, e salve." },
   { since: 1, target: "/dashboard", title: "Início", text: "Mostra quem ainda falta anotar hoje e como foi a semana." },
-  { since: 1, target: "/patients", title: "Pacientes", text: "A ficha de cada pessoa: anotações, calendário, PDF e resumo para o médico." },
+  { since: 3, target: "/patients", title: "Pacientes", text: "A ficha de cada pessoa. Quando o cuidado é dividido, o card avisa, a ficha mostra o seu nível (Administrador, Anotador ou Leitor) e o que os outros escreveram leva o nome deles." },
   { since: 1, target: "/medications", title: "Remédios", text: "O que está em uso, as doses e o histórico de cada mudança." },
   { since: 2, target: "/mais", title: "Mais", text: "Aqui você escolhe a aparência, clara ou escura. Também ficam a lixeira, a cópia dos dados e a ajuda, onde dá para rever este tour." },
 ];

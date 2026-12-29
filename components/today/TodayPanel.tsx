@@ -1,6 +1,7 @@
 "use client";
 
 import { HumorFace } from "@/components/humor/HumorFace";
+import { SharedBadge } from "@/components/patients/SharedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -112,6 +113,8 @@ function PatientDay({ patient }: { patient: TodayPatient }) {
             </Badge>
           )}
         </div>
+
+        <SharedBadge shared={patient.compartilhado} />
 
         {note && <DayState note={note} />}
 

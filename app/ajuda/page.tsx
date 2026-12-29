@@ -38,9 +38,10 @@ const TOPICS = [
   {
     title: "Dividir o cuidado com outra pessoa",
     steps: [
-      "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é admin.",
-      "Digite o e-mail, escolha “Parente” (só vê), “Cuidadora” (também anota) ou “Admin” (pode tudo) e toque em “Convidar”.",
+      "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é Administrador.",
+      "Digite o e-mail, escolha “Leitor” (só vê), “Anotador” (também anota) ou “Administrador” (pode tudo) e toque em “Convidar”.",
       "A pessoa entra, ou cria a conta, com esse mesmo e-mail e confirma o endereço. Para tirar o acesso, toque em “Remover acesso”.",
+      "Um paciente dividido tem o selo “Compartilhado”. A ficha mostra o seu nível, e o que outra pessoa escreveu leva o nome dela.",
     ],
   },
   {

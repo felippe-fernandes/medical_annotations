@@ -9,7 +9,7 @@ import { parseDateToLocal } from "@/lib/dateUtils";
 import type { DailyNote } from "@/lib/types";
 import { format, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, ChevronDown, ChevronRight, List, Moon, Sun } from "lucide-react";
+import { Calendar, ChevronDown, ChevronRight, List, Moon, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { NotesCalendarView } from "./NotesCalendarView";
@@ -267,6 +267,13 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
                                     {tag}
                                   </Badge>
                                 ))}
+                              </span>
+                            )}
+
+                            {note.autor && (
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <UserRound aria-hidden className="size-4" />
+                                Anotado por {note.autor}
                               </span>
                             )}
 

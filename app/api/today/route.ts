@@ -1,5 +1,5 @@
 import { noteDateRange } from "@/lib/dateUtils";
-import { activePatient, comAcesso, pode } from "@/lib/db/scope";
+import { acompanhantes, activePatient, comAcesso, compartilhamento, pode } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -36,6 +36,7 @@ export async function GET(request: Request) {
         nome: true,
         userId: true,
         ...comAcesso(user.id),
+        _count: { select: { members: acompanhantes } },
         dailyNotes: {
           where: { deletedAt: null, data: week },
           orderBy: { data: "desc" },
@@ -50,11 +51,12 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      patients: patients.map(({ dailyNotes, userId, members, ...patient }) => {
+      patients: patients.map(({ dailyNotes, userId, members, _count, ...patient }) => {
         const byDay = new Map(dailyNotes.map(({ data, ...note }) => [data.toISOString().slice(0, 10), note]));
         return {
           ...patient,
           podeAnotar: pode(user.id, "cuidadora", { userId, members }),
+          compartilhado: compartilhamento(user.id, { userId, _count }),
           todayNote: byDay.get(date) ?? null,
           week: days.map((d) => ({ date: d, note: byDay.get(d) ?? null })),
         };
