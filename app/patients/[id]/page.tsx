@@ -1,4 +1,6 @@
-import { comAcesso, pode } from "@/lib/db/scope";
+import { authorNames, signature } from "@/lib/db/authors";
+import { comAcesso, nivelDe, pode } from "@/lib/db/scope";
+import { AccessNotice } from "@/components/patients/AccessNotice";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
@@ -55,6 +57,7 @@ export default async function PatientDetailPage({
 
   const podeAnotar = pode(user.id, "cuidadora", patient);
   const admin = pode(user.id, "admin", patient);
+  const names = await authorNames(id, patient.dailyNotes.map((note) => note.createdById));
 
   return (
     <Page>
@@ -73,6 +76,8 @@ export default async function PatientDetailPage({
           )
         }
       />
+
+        <AccessNotice nivel={nivelDe(user.id, patient)} />
 
         <StartDailyNote
           patientId={id}
@@ -140,6 +145,7 @@ export default async function PatientDetailPage({
               humor: note.humor,
               detalhesExtras: note.detalhesExtras,
               tags: note.tags,
+              autor: signature(user.id, note.createdById, names),
               hourlyNotes: note.hourlyNotes.map((hn: any) => ({
                 hora: hn.hora,
                 descricao: hn.descricao,

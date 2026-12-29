@@ -1,3 +1,5 @@
+import type { Compartilhamento } from "@/lib/access";
+
 /** Resposta de GET /api/today. */
 export interface DayNote {
   id: string;
@@ -9,8 +11,9 @@ export interface DayNote {
 export interface TodayPatient {
   id: string;
   nome: string;
-  /** Parente só vê. */
+  /** Leitor só vê. */
   podeAnotar: boolean;
+  compartilhado: Compartilhamento;
   todayNote: DayNote | null;
   /** Os sete dias que terminam hoje, do mais recente ao mais antigo. */
   week: { date: string; note: DayNote | null }[];

@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { requireUser } from "@/lib/auth/session";
-import { activePatient, comAcesso, pode } from "@/lib/db/scope";
+import { SharedBadge } from "@/components/patients/SharedBadge";
+import { acompanhantes, activePatient, comAcesso, compartilhamento, pode } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, Pill, Plus, Users } from "lucide-react";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export default async function PatientsPage() {
       dataNascimento: true,
       userId: true,
       ...comAcesso(user.id),
-      _count: { select: { dailyNotes: { where: { deletedAt: null } } } },
+      _count: { select: { dailyNotes: { where: { deletedAt: null } }, members: acompanhantes } },
       // Basta para achar a de hoje, mesmo havendo algumas marcadas para depois.
       dailyNotes: { where: { deletedAt: null }, orderBy: { data: "desc" }, take: 10, select: { id: true, data: true } },
       medications: { where: { deletedAt: null, ativo: true }, orderBy: { createdAt: "asc" }, select: { id: true, nome: true } },
@@ -62,6 +63,7 @@ export default async function PatientsPage() {
                       <span className="block text-muted-foreground">
                         <PatientAge birth={patient.dataNascimento?.toISOString().slice(0, 10) ?? null} />
                       </span>
+                      <SharedBadge shared={compartilhamento(user.id, patient)} />
                     </span>
                     <span className="flex shrink-0 items-center font-semibold text-primary">
                       Abrir

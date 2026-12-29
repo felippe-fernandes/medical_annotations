@@ -25,6 +25,8 @@ export interface DailyNote {
   detalhesExtras: string | null;
   tags: string[];
   hourlyNotes: HourlyNote[];
+  /** Nome de quem escreveu, só quando foi outra pessoa. */
+  autor?: string;
 }
 
 export interface Patient {

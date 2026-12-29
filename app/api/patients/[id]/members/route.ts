@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     if (email === user.email.toLowerCase()) return refuse("Você já tem acesso a este paciente.", 409);
     const creator = await prisma.user.findUnique({ where: { id: patient.userId }, select: { email: true } });
-    if (email === creator?.email.toLowerCase()) return refuse("Essa pessoa criou o paciente e já é admin.", 409);
+    if (email === creator?.email.toLowerCase()) return refuse("Essa pessoa criou o paciente e já é Administrador.", 409);
 
     const key = { patientId_email: { patientId: id, email } };
     const existing = await prisma.patientMember.findUnique({ where: key });

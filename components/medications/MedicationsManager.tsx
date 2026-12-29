@@ -52,7 +52,7 @@ interface MedicationsManagerProps {
   /** Título da seção; na tela de todos os medicamentos é o nome do paciente. */
   title?: string;
   onMedicationAdded?: (medication: Medication) => void;
-  /** Cuidadora e admin mexem; só admin exclui. O servidor confere de novo. */
+  /** Anotador e Administrador mexem; só Administrador exclui. O servidor confere de novo. */
   podeEditar?: boolean;
   podeExcluir?: boolean;
 }

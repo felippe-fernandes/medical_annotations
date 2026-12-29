@@ -1,4 +1,4 @@
-import { authorNames } from "@/lib/db/authors";
+import { authorNames, signature } from "@/lib/db/authors";
 import { comAcesso, pode } from "@/lib/db/scope";
 import { parseDateToLocal } from "@/lib/dateUtils";
 import { HumorFace } from "@/components/humor/HumorFace";
@@ -56,8 +56,11 @@ export default async function NoteDetailPage({
   const editHref = `/patients/${id}/notes/${noteId}/edit`;
   const podeAnotar = pode(user.id, "cuidadora", note.patient);
   const names = await authorNames(id, [note.createdById, note.updatedById, ...note.hourlyNotes.map((h) => h.createdById)]);
-  const author = note.createdById ? names.get(note.createdById) : undefined;
-  const editor = note.updatedById && note.updatedById !== note.createdById ? names.get(note.updatedById) : undefined;
+  const author = signature(user.id, note.createdById, names);
+  const editor = note.updatedById !== note.createdById ? signature(user.id, note.updatedById, names) : undefined;
+  const signed = [author && `Anotado por ${author}`, editor && `${author ? "última" : "Última"} edição de ${editor}`]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <Page>
@@ -67,11 +70,7 @@ export default async function NoteDetailPage({
         subtitle={<span className="block first-letter:uppercase">{format(parseDateToLocal(note.data), "EEEE", { locale: ptBR })}</span>}
       />
 
-      {(author || editor) && (
-        <p className="text-muted-foreground">
-          {[author && `Anotado por ${author}`, editor && `última edição de ${editor}`].filter(Boolean).join(", ")}
-        </p>
-      )}
+      {signed && <p className="text-muted-foreground">{signed}</p>}
 
       {isEmpty ? (
         <EmptyState
@@ -149,8 +148,10 @@ export default async function NoteDetailPage({
                     <span className="font-bold tabular-nums">{hourlyNote.hora}</span>
                     <span className="min-w-0 break-words">
                       {hourlyNote.descricao}
-                      {hourlyNote.createdById && names.get(hourlyNote.createdById) && (
-                        <span className="block text-sm text-muted-foreground">{names.get(hourlyNote.createdById)}</span>
+                      {signature(user.id, hourlyNote.createdById, names) && (
+                        <span className="block text-sm text-muted-foreground">
+                          {signature(user.id, hourlyNote.createdById, names)}
+                        </span>
                       )}
                     </span>
                   </li>
