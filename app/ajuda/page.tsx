@@ -51,8 +51,9 @@ const TOPICS = [
     ],
   },
   {
-    title: "Letra maior e cópia dos dados",
+    title: "Tema escuro, letra maior e cópia dos dados",
     steps: [
+      "Em “Mais”, “Aparência” escolhe entre claro, escuro ou o que o aparelho estiver usando.",
       "O app acompanha o tamanho de letra do celular, e dá para ampliar a tela com dois dedos.",
       "Em “Mais”, “Exportar meus dados” baixa uma cópia de tudo num arquivo.",
     ],

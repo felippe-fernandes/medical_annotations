@@ -53,6 +53,8 @@ const ATTACKS: Attack[] = [
   { route: "/api/today", method: "get", url: () => `/api/today?date=${new Date().toISOString().slice(0, 10)}`, intruder: 200 },
   { route: "/api/tour", method: "get", url: () => "/api/tour", intruder: 200 },
   { route: "/api/tour", method: "post", url: () => "/api/tour", intruder: 200 },
+  // Cada pessoa só muda a própria aparência.
+  { route: "/api/preferences", method: "put", url: () => "/api/preferences", data: () => ({ theme: "dark" }), intruder: 200 },
   { route: "/api/export", method: "get", url: () => "/api/export", intruder: 200 },
   { route: "/api/trash/[entity]/[id]", method: "post", url: (i) => `/api/trash/patients/${i.patient}`, intruder: 404 },
   { route: "/api/trash/[entity]/[id]", method: "delete", url: (i) => `/api/trash/patients/${i.patient}`, data: () => ({ confirmacao: "EXCLUIR" }), intruder: 404 },

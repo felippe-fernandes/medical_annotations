@@ -1,34 +1,47 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Tour, TOUR_EVENT } from '../Tour'
+import { stepsFor, TOUR_VERSION, type TourStep } from '@/lib/tour'
 
 jest.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }))
 
 let posts: number
-const serve = (seen: boolean) => {
+const serve = (version: number) => {
   posts = 0
   global.fetch = jest.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === 'POST') posts += 1
-    return { ok: true, json: async () => ({ seen }) }
+    return { ok: true, json: async () => ({ version }) }
   }) as unknown as typeof fetch
 }
 
-it('abre na primeira vez, anda e guarda ao concluir', async () => {
-  serve(false)
-  render(<Tour />)
+const next = () => userEvent.click(screen.getByRole('button', { name: 'Próximo' }))
 
-  expect(await screen.findByText('Passo 1 de 6')).toBeInTheDocument()
+it('abre na primeira vez, anda e guarda ao concluir', async () => {
+  serve(0)
+  render(<Tour />)
+  const total = stepsFor(false, 0).length
+
+  expect(await screen.findByText(`Passo 1 de ${total}`)).toBeInTheDocument()
   // O número do texto é o mesmo do contador.
-  expect(screen.getByText(/São 6 passos rápidos/)).toBeInTheDocument()
-  for (let i = 0; i < 5; i++) await userEvent.click(screen.getByRole('button', { name: 'Próximo' }))
+  expect(screen.getByText(new RegExp(`São ${total} passos rápidos`))).toBeInTheDocument()
+  for (let i = 1; i < total; i++) await next()
   await userEvent.click(screen.getByRole('button', { name: 'Concluir' }))
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(posts).toBe(1)
 })
 
-it('não abre para quem já viu, mas abre quando a pessoa pede', async () => {
-  serve(true)
+it('quem viu o tour antigo vê só o que entrou depois', async () => {
+  serve(1)
+  render(<Tour />)
+
+  expect(await screen.findByText(`Passo 1 de ${stepsFor(false, 1).length}`)).toBeInTheDocument()
+  expect(screen.queryByText('Boas-vindas')).not.toBeInTheDocument()
+  expect(screen.getByRole('dialog')).toHaveTextContent('aparência')
+})
+
+it('não abre para quem está em dia, mas abre inteiro quando a pessoa pede', async () => {
+  serve(TOUR_VERSION)
   render(<Tour />)
   await waitFor(() => expect(global.fetch).toHaveBeenCalled())
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -36,7 +49,19 @@ it('não abre para quem já viu, mas abre quando a pessoa pede', async () => {
   act(() => {
     window.dispatchEvent(new Event(TOUR_EVENT))
   })
+  expect(screen.getByText(`Passo 1 de ${stepsFor(false, 0).length}`)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Pular o tour' }))
 
   expect(posts).toBe(1)
+})
+
+it('a lista de passos decide o que cada pessoa recebe', () => {
+  const places: TourStep[] = [
+    { since: 1, target: 'anotar', title: 'A', text: '' },
+    { since: 3, target: '/patients', title: 'B', text: '' },
+  ]
+  expect(stepsFor(false, 0, places).map((s) => s.title)).toEqual(['Boas-vindas', 'A', 'B'])
+  expect(stepsFor(false, 1, places).map((s) => s.title)).toEqual(['B'])
+  expect(stepsFor(true, 0, places).map((s) => s.title)).toEqual(['Boas-vindas', 'B'])
+  expect(stepsFor(false, 3, places)).toEqual([])
 })
