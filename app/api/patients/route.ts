@@ -1,5 +1,5 @@
 import { audited } from "@/lib/db/audit";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -18,7 +18,7 @@ export async function GET() {
     }
 
     const patients = await prisma.patient.findMany({
-      where: ownedPatient(user.id),
+      where: activePatient(user.id, "parente"),
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {

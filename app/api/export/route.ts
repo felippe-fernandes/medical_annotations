@@ -1,3 +1,4 @@
+import { anyPatient } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -18,7 +19,7 @@ export async function GET() {
 
     const [patients, auditLog] = await Promise.all([
       prisma.patient.findMany({
-        where: { userId: user.id },
+        where: anyPatient(user.id, "admin"),
         orderBy: { createdAt: "asc" },
         include: {
           dailyNotes: {

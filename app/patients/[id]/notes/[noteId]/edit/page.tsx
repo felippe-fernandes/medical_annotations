@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { DailyNoteForm } from "@/components/notes/DailyNoteForm";
 import { Page, PageHeader } from "@/components/ui/page";
 import { prisma } from "@/lib/prisma";
@@ -32,7 +33,7 @@ export default async function EditNotePage({
     notFound();
   }
 
-  if (note.patient.userId !== user.id || note.deletedAt || note.patient.deletedAt) {
+  if (!pode(user.id, "cuidadora", note.patient) || note.deletedAt || note.patient.deletedAt) {
     notFound();
   }
 

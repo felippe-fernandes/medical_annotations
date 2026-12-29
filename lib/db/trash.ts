@@ -1,5 +1,5 @@
 import { audited, type AuditEntity } from "@/lib/db/audit";
-import { ownedNote, ownedPatient } from "@/lib/db/scope";
+import { activeNote, activePatient, anyPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { format } from "date-fns";
 
@@ -22,10 +22,10 @@ const trashed = { deletedAt: { not: null } };
 
 /** Um item só aparece na lixeira se os pais estiverem ativos; senão volta junto com o pai. */
 const inTrash = {
-  patients: (userId: string) => ({ userId, ...trashed }),
-  notes: (userId: string) => ({ ...trashed, patient: ownedPatient(userId) }),
-  hourly: (userId: string) => ({ ...trashed, dailyNote: ownedNote(userId) }),
-  medications: (userId: string) => ({ ...trashed, patient: ownedPatient(userId) }),
+  patients: (userId: string) => ({ ...anyPatient(userId, "admin"), ...trashed }),
+  notes: (userId: string) => ({ ...trashed, patient: activePatient(userId, "admin") }),
+  hourly: (userId: string) => ({ ...trashed, dailyNote: activeNote(userId, "admin") }),
+  medications: (userId: string) => ({ ...trashed, patient: activePatient(userId, "admin") }),
 };
 
 const entities: Record<TrashKind, AuditEntity> = {

@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -40,7 +41,7 @@ export async function GET(
       );
     }
 
-    if (note.patient.userId !== user.id) {
+    if (!pode(user.id, "parente", note.patient)) {
       return NextResponse.json(
         { error: "Não autorizado" },
         { status: 403 }
@@ -112,7 +113,7 @@ export async function PUT(
       );
     }
 
-    if (existingNote.patient.userId !== user.id) {
+    if (!pode(user.id, "cuidadora", existingNote.patient)) {
       return NextResponse.json(
         { error: "Não autorizado" },
         { status: 403 }
@@ -185,7 +186,7 @@ export async function DELETE(
       );
     }
 
-    if (existingNote.patient.userId !== user.id) {
+    if (!pode(user.id, "admin", existingNote.patient)) {
       return NextResponse.json(
         { error: "Não autorizado" },
         { status: 403 }
