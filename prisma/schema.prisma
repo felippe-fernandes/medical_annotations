@@ -9,34 +9,39 @@ datasource db {
 }
 
 model Patient {
-  id             String       @id @default(cuid())
+  id             String          @id @default(cuid())
   userId         String
   nome           String
   dataNascimento DateTime?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
   deletedAt      DateTime?
   dailyNotes     DailyNote[]
   medications    Medication[]
+  members        PatientMember[]
 
   @@index([userId])
   @@map("patients")
 }
 
 model DailyNote {
-  id             String       @id @default(cuid())
-  data           DateTime     @default(now())
+  id             String             @id @default(cuid())
+  data           DateTime           @default(now())
   horaDormiu     String?
   horaAcordou    String?
   humor          Int?
   detalhesExtras String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
   deletedAt      DateTime?
   patientId      String
-  tags           String[]     @default([])
-  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  tags           String[]           @default([])
+  patient        Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
   hourlyNotes    HourlyNote[]
+  // Sem valor nas anotações de antes desta coluna.
+  createdById    String?
+  updatedById    String?
+  versions       DailyNoteVersion[]
 
   @@index([patientId])
   @@index([data])
@@ -50,6 +55,7 @@ model HourlyNote {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
+  createdById String?
   dailyNoteId String
   dailyNote   DailyNote @relation(fields: [dailyNoteId], references: [id], onDelete: Cascade)
 
@@ -82,6 +88,7 @@ model MedicationChange {
   valorAnterior String?
   valorNovo     String
   motivo        String?
+  changedById   String?
   createdAt     DateTime   @default(now())
   medicationId  String
   medication    Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
@@ -93,6 +100,53 @@ model MedicationChange {
 
 // Quem fez o quê e quando. Nunca guarda conteúdo médico. Sem chave estrangeira de
 // propósito: o registro continua existindo depois da exclusão definitiva.
+/// Como a anotação estava antes de cada edição. Só cresce; some junto na exclusão definitiva.
+model DailyNoteVersion {
+  id             String    @id @default(cuid())
+  dailyNoteId    String
+  data           DateTime
+  horaDormiu     String?
+  horaAcordou    String?
+  humor          Int?
+  detalhesExtras String?
+  tags           String[]  @default([])
+  /// Quem tinha escrito este conteúdo, e quando.
+  authorId       String?
+  writtenAt      DateTime
+  replacedById   String
+  replacedAt     DateTime  @default(now())
+  dailyNote      DailyNote @relation(fields: [dailyNoteId], references: [id], onDelete: Cascade)
+
+  @@index([dailyNoteId, replacedAt])
+  @@map("daily_note_versions")
+}
+
+enum AccessLevel {
+  parente
+  cuidadora
+  admin
+}
+
+/// Quem, além de quem criou o paciente (Patient.userId), tem acesso a ele.
+model PatientMember {
+  id          String      @id @default(cuid())
+  patientId   String
+  /// O convite é pelo e-mail; userId entra quando a pessoa confirma o endereço.
+  email       String
+  userId      String?
+  nivel       AccessLevel
+  invitedById String
+  createdAt   DateTime    @default(now())
+  acceptedAt  DateTime?
+  removedAt   DateTime?
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, email])
+  @@index([userId])
+  @@index([email])
+  @@map("patient_members")
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String

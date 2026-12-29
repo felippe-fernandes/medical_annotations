@@ -24,7 +24,10 @@ export async function GET() {
         include: {
           dailyNotes: {
             orderBy: { data: "asc" },
-            include: { hourlyNotes: { orderBy: { hora: "asc" } } },
+            include: {
+              hourlyNotes: { orderBy: { hora: "asc" } },
+              versions: { orderBy: { replacedAt: "asc" } },
+            },
           },
           medications: {
             orderBy: { createdAt: "asc" },

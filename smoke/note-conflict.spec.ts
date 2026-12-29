@@ -31,4 +31,14 @@ test("quem salva por último precisa ver o que mudou", async ({ page }) => {
   await dialog.getByRole("button", { name: "Salvar a minha por cima" }).click();
   await expect(page).toHaveURL(new RegExp(`/notes/${note}$`));
   expect(await stored()).toBe("escrito nesta tela");
+
+  // O que foi substituído continua guardado, com quem escreveu, e sai na cópia dos dados.
+  const [exported] = (await (await page.request.get("/api/export")).json()).patients;
+  const [{ versions, createdById, updatedById }] = exported.dailyNotes;
+  expect(versions.map((v: { detalhesExtras: string }) => v.detalhesExtras)).toEqual([
+    "primeira versão",
+    "escrito na outra tela",
+  ]);
+  for (const version of versions) expect(version.authorId).toBe(createdById);
+  expect(updatedById).toBe(createdById);
 });

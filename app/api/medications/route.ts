@@ -87,6 +87,7 @@ export async function POST(request: Request) {
             campo: "criacao",
             valorNovo: `${nome} - ${dosagem} - ${frequencia}`,
             motivo: "Medicamento adicionado",
+            changedById: user.id,
           },
         },
       },

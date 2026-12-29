@@ -87,7 +87,7 @@ export async function PUT(
         ...(ativo !== undefined && { ativo }),
         ...(changes.length > 0 && {
           changes: {
-            create: changes,
+            create: changes.map((change) => ({ ...change, changedById: user.id })),
           },
         }),
       },

@@ -1,3 +1,4 @@
+import { updateKeepingVersion } from "@/lib/db/noteHistory";
 import { pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
@@ -151,7 +152,7 @@ export async function PUT(
     try {
       // A versão vai no filtro da própria atualização: não há brecha entre conferir e gravar.
       const note = await audited(user.id, "update", "daily_note", (tx) =>
-        tx.dailyNote.update({ where: { id, ...(versao && { updatedAt: new Date(versao) }) }, data: updateData })
+        updateKeepingVersion(tx, user.id, { id, ...(versao && { updatedAt: new Date(versao) }) }, updateData)
       );
       return NextResponse.json(note);
     } catch (error) {

@@ -83,6 +83,8 @@ export async function POST(request: Request) {
           humor: humor || null,
           detalhesExtras: detalhesExtras || null,
           tags: tags || [],
+          createdById: user.id,
+          updatedById: user.id,
         },
       })
     );
