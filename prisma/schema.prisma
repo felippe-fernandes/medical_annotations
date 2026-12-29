@@ -235,6 +235,18 @@ model RateLimit {
 model TourProgress {
   userId String   @id
   seenAt DateTime @default(now())
+  /// Última versão do tour vista (lib/tour.ts). Quem já existia viu a 1.
+  version Int     @default(1)
 
   @@map("tour_progress")
+}
+
+// Preferências de tela da pessoa. Nada clínico depende desta tabela.
+model UserPreference {
+  userId    String   @id
+  /// system, light ou dark (lib/theme.ts).
+  theme     String   @default("system")
+  updatedAt DateTime @updatedAt
+
+  @@map("user_preferences")
 }
