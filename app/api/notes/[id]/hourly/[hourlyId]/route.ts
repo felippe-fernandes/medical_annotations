@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -27,7 +27,7 @@ export async function DELETE(
       include: {
         dailyNote: {
           include: {
-            patient: true
+            patient: { include: comAcesso(user.id) }
           }
         }
       }

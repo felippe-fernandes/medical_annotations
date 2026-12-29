@@ -28,6 +28,9 @@ async function handle(
     if (result === "not_found") {
       return NextResponse.json({ error: "Item não encontrado na lixeira" }, { status: 404 });
     }
+    if (result === "forbidden") {
+      return NextResponse.json({ error: "Só quem criou o paciente pode excluir de vez" }, { status: 403 });
+    }
     if (result === "conflict") {
       return NextResponse.json(
         { error: "Já existe uma anotação ativa para este dia. Exclua a outra antes de restaurar." },

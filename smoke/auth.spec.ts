@@ -8,6 +8,7 @@ test("cadastro pela tela: só entra depois de confirmar o e-mail", async ({ page
   const email = newEmail("cadastro");
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": ipHeaders()["x-forwarded-for"] });
   await page.goto("/register");
+  await page.getByLabel("Seu nome").fill("Pessoa Sintética");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirmar Senha").fill(PASSWORD);

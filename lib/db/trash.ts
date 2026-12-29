@@ -1,5 +1,5 @@
 import { audited, type AuditEntity } from "@/lib/db/audit";
-import { activeNote, activePatient, anyPatient } from "@/lib/db/scope";
+import { activeNote, activePatient, anyPatient, ehDaPessoa, ownPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { format } from "date-fns";
 
@@ -14,9 +14,11 @@ export interface TrashItem {
   title: string;
   detail: string;
   deletedAt: string;
+  /** Excluir de vez é só de quem criou o paciente. */
+  podeApagar: boolean;
 }
 
-export type TrashResult = "ok" | "not_found" | "conflict";
+export type TrashResult = "ok" | "not_found" | "forbidden" | "conflict";
 
 const trashed = { deletedAt: { not: null } };
 
@@ -45,15 +47,15 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
     }),
     prisma.dailyNote.findMany({
       where: inTrash.notes(userId),
-      include: { patient: { select: { nome: true } }, _count: { select: { hourlyNotes: true } } },
+      include: { patient: { select: { nome: true, userId: true } }, _count: { select: { hourlyNotes: true } } },
     }),
     prisma.hourlyNote.findMany({
       where: inTrash.hourly(userId),
-      include: { dailyNote: { select: { data: true, patient: { select: { nome: true } } } } },
+      include: { dailyNote: { select: { data: true, patient: { select: { nome: true, userId: true } } } } },
     }),
     prisma.medication.findMany({
       where: inTrash.medications(userId),
-      include: { patient: { select: { nome: true } } },
+      include: { patient: { select: { nome: true, userId: true } } },
     }),
   ]);
 
@@ -64,6 +66,7 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
       title: `Paciente: ${p.nome}`,
       detail: `Junto: ${plural(p._count.dailyNotes, "anotação", "anotações")} e ${plural(p._count.medications, "medicamento", "medicamentos")}`,
       deletedAt: p.deletedAt!.toISOString(),
+      podeApagar: ehDaPessoa(userId, p),
     })),
     ...notes.map((n) => ({
       kind: "notes" as const,
@@ -71,6 +74,7 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
       title: `Anotação de ${format(n.data, "dd/MM/yyyy")}`,
       detail: `${n.patient.nome}. Junto: ${plural(n._count.hourlyNotes, "registro por horário", "registros por horário")}`,
       deletedAt: n.deletedAt!.toISOString(),
+      podeApagar: ehDaPessoa(userId, n.patient),
     })),
     ...hourly.map((h) => ({
       kind: "hourly" as const,
@@ -78,6 +82,7 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
       title: `Registro das ${h.hora}`,
       detail: `${h.dailyNote.patient.nome}, anotação de ${format(h.dailyNote.data, "dd/MM/yyyy")}`,
       deletedAt: h.deletedAt!.toISOString(),
+      podeApagar: ehDaPessoa(userId, h.dailyNote.patient),
     })),
     ...medications.map((m) => ({
       kind: "medications" as const,
@@ -85,6 +90,7 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
       title: `Medicamento: ${m.nome}`,
       detail: `${m.patient.nome}. Junto: o histórico de alterações`,
       deletedAt: m.deletedAt!.toISOString(),
+      podeApagar: ehDaPessoa(userId, m.patient),
     })),
   ];
 
@@ -122,6 +128,9 @@ export async function restoreFromTrash(userId: string, kind: TrashKind, id: stri
 /** Exclusão definitiva: só o que já está na lixeira, e o banco apaga os filhos junto. */
 export async function purgeFromTrash(userId: string, kind: TrashKind, id: string): Promise<TrashResult> {
   if (!(await findTrashed(userId, kind, id))) return "not_found";
+  // Ser admin não basta: excluir de vez é só de quem criou o paciente.
+  const own = await prisma.patient.findFirst({ where: { ...ownPatient(userId), ...patientOf(kind, id) }, select: { id: true } });
+  if (!own) return "forbidden";
 
   const where = { id, ...trashed };
   await audited<{ id: string }>(userId, "purge", entities[kind], (tx) => {
@@ -131,6 +140,14 @@ export async function purgeFromTrash(userId: string, kind: TrashKind, id: string
     return tx.medication.delete({ where });
   });
   return "ok";
+}
+
+/** O paciente a que o item pertence. */
+function patientOf(kind: TrashKind, id: string) {
+  if (kind === "patients") return { id };
+  if (kind === "notes") return { dailyNotes: { some: { id } } };
+  if (kind === "hourly") return { dailyNotes: { some: { hourlyNotes: { some: { id } } } } };
+  return { medications: { some: { id } } };
 }
 
 function findTrashed(userId: string, kind: TrashKind, id: string): Promise<{ id: string } | null> {

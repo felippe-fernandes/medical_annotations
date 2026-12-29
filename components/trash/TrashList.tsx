@@ -70,18 +70,20 @@ export function TrashList({ items }: { items: TrashItem[] }) {
               <ArchiveRestore aria-hidden />
               Restaurar
             </Button>
-            <Button
-              variant="destructive-outline"
-              disabled={busy}
-              aria-expanded={purging === item.id}
-              onClick={() => {
-                setPurging(purging === item.id ? null : item.id);
-                setTyped("");
-              }}
-            >
-              <Trash2 aria-hidden />
-              Excluir definitivamente
-            </Button>
+            {item.podeApagar && (
+              <Button
+                variant="destructive-outline"
+                disabled={busy}
+                aria-expanded={purging === item.id}
+                onClick={() => {
+                  setPurging(purging === item.id ? null : item.id);
+                  setTyped("");
+                }}
+              >
+                <Trash2 aria-hidden />
+                Excluir definitivamente
+              </Button>
+            )}
           </div>
 
           {purging === item.id && (

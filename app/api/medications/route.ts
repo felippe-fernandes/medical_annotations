@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
 
   const patient = await prisma.patient.findUnique({
     where: { id: patientId },
+    include: comAcesso(user.id),
   });
 
   if (!patient || !pode(user.id, "parente", patient) || patient.deletedAt) {
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
 
   const patient = await prisma.patient.findUnique({
     where: { id: patientId },
+    include: comAcesso(user.id),
   });
 
   if (!patient || !pode(user.id, "cuidadora", patient) || patient.deletedAt) {

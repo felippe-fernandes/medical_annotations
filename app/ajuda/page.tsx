@@ -36,6 +36,14 @@ const TOPICS = [
     ],
   },
   {
+    title: "Dividir o cuidado com outra pessoa",
+    steps: [
+      "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é admin.",
+      "Digite o e-mail, escolha “Parente” (só vê), “Cuidadora” (também anota) ou “Admin” (pode tudo) e toque em “Convidar”.",
+      "A pessoa entra, ou cria a conta, com esse mesmo e-mail e confirma o endereço. Para tirar o acesso, toque em “Remover acesso”.",
+    ],
+  },
+  {
     title: "Excluí sem querer",
     steps: [
       "Abra “Mais” e depois “Lixeira”, e toque em “Restaurar”.",

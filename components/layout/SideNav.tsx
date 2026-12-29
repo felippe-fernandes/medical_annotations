@@ -9,18 +9,20 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function SideNav() {
+export function SideNav({ viewOnly = false }: { viewOnly?: boolean }) {
   const pathname = usePathname();
 
   return (
     <nav aria-label="Principal" className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col gap-4 overflow-y-auto border-r border-border bg-card p-4 md:flex">
       <Logo />
-      <div data-tour="anotar">
-        <AnnotateButton className={buttonVariants({ size: "lg", block: true })}>
-          <Plus aria-hidden />
-          Anotar
-        </AnnotateButton>
-      </div>
+      {!viewOnly && (
+        <div data-tour="anotar">
+          <AnnotateButton className={buttonVariants({ size: "lg", block: true })}>
+            <Plus aria-hidden />
+            Anotar
+          </AnnotateButton>
+        </div>
+      )}
       <ul className="space-y-1">
         {NAV.map(({ href, label, icon: Icon }) => (
           <li key={href}>

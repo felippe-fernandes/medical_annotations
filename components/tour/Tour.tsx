@@ -15,21 +15,23 @@ const PLACES = [
   { target: "/medications", title: "Remédios", text: "O que está em uso, as doses e o histórico de cada mudança." },
   { target: "/mais", title: "Mais", text: "Lixeira, cópia dos seus dados, ajuda e este tour de novo." },
 ];
-const STEPS = [
-  {
-    target: null,
-    title: "Boas-vindas",
+/** Quem só vê não tem o botão de anotar, então o tour não fala dele. */
+const stepsFor = (viewOnly: boolean) => {
+  const places = viewOnly ? PLACES.filter((place) => place.target !== "anotar") : PLACES;
+  const intro = viewOnly ? "Veja o dia de quem você acompanha" : "Anote o dia de quem você cuida e leve um resumo para o médico";
+  return [
     // A conta sai da lista (mais esta tela), para o texto não desencontrar do "Passo X de Y".
-    text: `Anote o dia de quem você cuida e leve um resumo para o médico. São ${PLACES.length + 1} passos rápidos.`,
-  },
-  ...PLACES,
-];
+    { target: null, title: "Boas-vindas", text: `${intro}. São ${places.length + 1} passos rápidos.` },
+    ...places,
+  ];
+};
 
 /** O mesmo alvo existe na barra do celular e na lateral do computador: vale o que está visível. */
 const visibleTarget = (key: string) =>
   [...document.querySelectorAll<HTMLElement>(`[data-tour="${key}"]`)].find((el) => el.getClientRects().length > 0);
 
-export function Tour() {
+export function Tour({ viewOnly = false }: { viewOnly?: boolean }) {
+  const STEPS = stepsFor(viewOnly);
   const pathname = usePathname();
   const [step, setStep] = useState<number | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -56,7 +58,7 @@ export function Tour() {
   }, []);
 
   useEffect(() => {
-    const key = step === null ? null : STEPS[step].target;
+    const key = step === null ? null : (stepsFor(viewOnly)[step]?.target ?? null);
     const measure = () => {
       const target = key ? visibleTarget(key) : undefined;
       target?.scrollIntoView?.({ block: "nearest" });
@@ -65,12 +67,14 @@ export function Tour() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [step]);
+  }, [step, viewOnly]);
 
   if (step === null) return null;
 
-  const { title, text } = STEPS[step];
-  const last = step === STEPS.length - 1;
+  // A lista pode encurtar no meio do tour, quando chega a resposta de quem só vê.
+  const current = Math.min(step, STEPS.length - 1);
+  const { title, text } = STEPS[current];
+  const last = current === STEPS.length - 1;
   const finish = () => {
     setStep(null);
     // keepalive: a gravação termina mesmo se a pessoa já mudar de tela.
@@ -99,7 +103,7 @@ export function Tour() {
           }}
           className={`fixed inset-x-3 z-50 mx-auto max-h-[60dvh] max-w-md space-y-3 overflow-y-auto rounded-2xl border border-border bg-card p-4 shadow-xl md:left-64 ${onTop ? "top-3" : "bottom-3"}`}
         >
-          <p className="text-sm font-semibold text-muted-foreground">{`Passo ${step + 1} de ${STEPS.length}`}</p>
+          <p className="text-sm font-semibold text-muted-foreground">{`Passo ${current + 1} de ${STEPS.length}`}</p>
           <Dialog.Title className="text-xl font-bold">{title}</Dialog.Title>
           <Dialog.Description className="text-base">{text}</Dialog.Description>
           <div className="flex flex-wrap gap-2">
@@ -107,7 +111,7 @@ export function Tour() {
               Pular o tour
             </Button>
             <div className="ml-auto flex gap-2">
-              {step > 0 && (
+              {current > 0 && (
                 <Button variant="outline" onClick={() => move(-1)}>
                   Anterior
                 </Button>

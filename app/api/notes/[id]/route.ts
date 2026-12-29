@@ -1,5 +1,5 @@
 import { updateKeepingVersion } from "@/lib/db/noteHistory";
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -27,7 +27,7 @@ export async function GET(
     const note = await prisma.dailyNote.findUnique({
       where: { id },
       include: {
-        patient: true,
+        patient: { include: comAcesso(user.id) },
         hourlyNotes: {
           where: { deletedAt: null },
           orderBy: { hora: 'asc' }
@@ -109,7 +109,7 @@ export async function PUT(
 
     const existingNote = await prisma.dailyNote.findUnique({
       where: { id },
-      include: { patient: true }
+      include: { patient: { include: comAcesso(user.id) } }
     });
 
     if (!existingNote) {
@@ -203,7 +203,7 @@ export async function DELETE(
 
     const existingNote = await prisma.dailyNote.findUnique({
       where: { id },
-      include: { patient: true }
+      include: { patient: { include: comAcesso(user.id) } }
     });
 
     if (!existingNote) {

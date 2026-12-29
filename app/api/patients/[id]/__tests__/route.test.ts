@@ -1,5 +1,6 @@
 import { GET, PUT, DELETE } from '../route'
 import { prisma } from '@/lib/prisma'
+import { activePatient } from '@/lib/db/scope'
 import { getUser } from '@/lib/auth/session'
 
 jest.mock('@/lib/prisma')
@@ -47,11 +48,7 @@ describe('/api/patients/[id]', () => {
       expect(response.status).toBe(200)
       expect(data).toEqual(mockPatient)
       expect(prisma.patient.findFirst).toHaveBeenCalledWith({
-        where: {
-          id: patientId,
-          userId: mockUser.id,
-          deletedAt: null,
-        },
+        where: { id: patientId, ...activePatient(mockUser.id, 'parente') },
         include: {
           dailyNotes: {
             where: { deletedAt: null },

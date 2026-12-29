@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
@@ -10,7 +10,9 @@ import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
 import { Page, PageHeader } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
-import { Calendar } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar, Users } from "lucide-react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 export default async function PatientDetailPage({
@@ -29,6 +31,7 @@ export default async function PatientDetailPage({
   const patient = await prisma.patient.findUnique({
     where: { id },
     include: {
+      ...comAcesso(user.id),
       dailyNotes: {
         where: { deletedAt: null },
         orderBy: { data: 'desc' },
@@ -50,16 +53,30 @@ export default async function PatientDetailPage({
     notFound();
   }
 
+  const podeAnotar = pode(user.id, "cuidadora", patient);
+  const admin = pode(user.id, "admin", patient);
+
   return (
     <Page>
       <PageHeader
         back={{ href: "/patients", label: "Pacientes" }}
         title={patient.nome}
         subtitle={<PatientAge birth={patient.dataNascimento?.toISOString().slice(0, 10) ?? null} />}
+        actions={
+          admin && (
+            <Button asChild variant="outline">
+              <Link href={`/patients/${id}/acesso`}>
+                <Users aria-hidden />
+                Quem tem acesso
+              </Link>
+            </Button>
+          )
+        }
       />
 
         <StartDailyNote
           patientId={id}
+          podeAnotar={podeAnotar}
           notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
         />
 
@@ -87,11 +104,13 @@ export default async function PatientDetailPage({
               })),
             }}
           />
-            <GerarResumoIAButton
-              patientId={id}
-              patientName={patient.nome}
-              notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
-            />
+            {podeAnotar && (
+              <GerarResumoIAButton
+                patientId={id}
+                patientName={patient.nome}
+                notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
+              />
+            )}
           </div>
           {patient.dailyNotes.length === 0 && (
             <p className="text-muted-foreground">Ficam disponíveis depois da primeira anotação.</p>
@@ -100,13 +119,15 @@ export default async function PatientDetailPage({
 
         {/* Medications */}
         <div>
-          <MedicationsManager patientId={id} />
+          <MedicationsManager patientId={id} podeEditar={podeAnotar} podeExcluir={admin} />
         </div>
 
         {/* Daily Notes */}
         {patient.dailyNotes.length === 0 ? (
           <EmptyState icon={Calendar} title="Nenhuma anotação ainda">
-            Toque em “Anotar hoje” para registrar o primeiro dia.
+            {podeAnotar
+              ? "Toque em “Anotar hoje” para registrar o primeiro dia."
+              : "Os dias aparecem aqui quando alguém anotar."}
           </EmptyState>
         ) : (
           <NotesFilterView
@@ -127,13 +148,15 @@ export default async function PatientDetailPage({
           />
         )}
 
-      <section aria-labelledby="perigo" className="mt-10 space-y-3 rounded-xl border border-destructive p-4">
-        <h2 id="perigo" className="text-lg font-bold text-destructive">
-          Zona de perigo
-        </h2>
-        <p>Excluir manda o paciente, as anotações e os medicamentos para a lixeira. Dá para restaurar depois.</p>
-        <DeleteButton itemType="patient" itemId={patient.id} itemName={patient.nome} redirectTo="/patients" />
-      </section>
+      {admin && (
+        <section aria-labelledby="perigo" className="mt-10 space-y-3 rounded-xl border border-destructive p-4">
+          <h2 id="perigo" className="text-lg font-bold text-destructive">
+            Zona de perigo
+          </h2>
+          <p>Excluir manda o paciente, as anotações e os medicamentos para a lixeira. Dá para restaurar depois.</p>
+          <DeleteButton itemType="patient" itemId={patient.id} itemName={patient.nome} redirectTo="/patients" />
+        </section>
+      )}
     </Page>
   );
 }

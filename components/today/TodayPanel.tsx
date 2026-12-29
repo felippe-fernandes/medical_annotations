@@ -115,7 +115,13 @@ function PatientDay({ patient }: { patient: TodayPatient }) {
 
         {note && <DayState note={note} />}
 
-        {note ? (
+        {!patient.podeAnotar ? (
+          note && (
+            <Button asChild variant="outline" size="lg" block>
+              <Link href={`/patients/${patient.id}/notes/${note.id}`}>Ver anotação de hoje</Link>
+            </Button>
+          )
+        ) : note ? (
           <Button asChild variant="outline" size="lg" block>
             <Link href={`/patients/${patient.id}/notes/${note.id}/edit`}>
               <Pencil aria-hidden />
@@ -139,9 +145,11 @@ function PatientDay({ patient }: { patient: TodayPatient }) {
           {patient.medications.length === 0 ? (
             <p className="text-muted-foreground">
               Nenhum cadastrado.{" "}
-              <Link href="/medications" className="font-semibold text-primary underline underline-offset-4">
-                Adicionar
-              </Link>
+              {patient.podeAnotar && (
+                <Link href="/medications" className="font-semibold text-primary underline underline-offset-4">
+                  Adicionar
+                </Link>
+              )}
             </p>
           ) : (
             <ul className="space-y-1">

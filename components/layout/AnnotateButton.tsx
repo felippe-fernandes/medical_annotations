@@ -35,8 +35,11 @@ export function AnnotateButton({ className, children }: { className?: string; ch
       const response = await fetchWithAuth(`/api/today?date=${formatLocalDate(new Date())}`);
       if (response.status === 401) return;
       if (!response.ok) throw new Error();
-      const { patients } = (await response.json()) as { patients: TodayPatient[] };
-      if (patients.length === 0) {
+      const all = ((await response.json()) as { patients: TodayPatient[] }).patients;
+      const patients = all.filter((patient) => patient.podeAnotar !== false);
+      if (all.length > 0 && patients.length === 0) {
+        toast.info("Você pode ver, mas quem anota é outra pessoa.");
+      } else if (patients.length === 0) {
         toast.info("Cadastre o paciente antes de anotar.");
         router.push("/patients/new");
       } else if (patients.length === 1) {
