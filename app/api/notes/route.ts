@@ -1,13 +1,15 @@
+import { audited } from "@/lib/db/audit";
+import { ownedPatient } from "@/lib/db/scope";
+import { captureError, track } from "@/lib/observability/server";
 import { parseLocalDate } from "@/lib/dateUtils";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // POST - Create new note
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(
@@ -37,7 +39,7 @@ export async function POST(request: Request) {
     }
 
     const patient = await prisma.patient.findFirst({
-      where: { id: patientId, userId: user.id }
+      where: { id: patientId, ...ownedPatient(user.id) }
     });
 
     if (!patient) {
@@ -56,6 +58,7 @@ export async function POST(request: Request) {
     const existingNote = await prisma.dailyNote.findFirst({
       where: {
         patientId,
+        deletedAt: null,
         data: {
           gte: startOfDay,
           lte: endOfDay,
@@ -70,21 +73,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const note = await prisma.dailyNote.create({
-      data: {
-        patientId,
-        data: noteDate,
-        horaDormiu: horaDormiu || null,
-        horaAcordou: horaAcordou || null,
-        humor: humor || null,
-        detalhesExtras: detalhesExtras || null,
-        tags: tags || [],
-      },
-    });
+    const note = await audited(user.id, "create", "daily_note", (tx) =>
+      tx.dailyNote.create({
+        data: {
+          patientId,
+          data: noteDate,
+          horaDormiu: horaDormiu || null,
+          horaAcordou: horaAcordou || null,
+          humor: humor || null,
+          detalhesExtras: detalhesExtras || null,
+          tags: tags || [],
+        },
+      })
+    );
 
+    track(user.id, "nota_diaria_criada");
     return NextResponse.json(note, { status: 201 });
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/notes");
     return NextResponse.json(
       { error: "Erro ao criar anotação" },
       { status: 500 }

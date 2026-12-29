@@ -10,23 +10,17 @@ describe('Logo', () => {
     expect(link).toHaveAttribute('href', '/dashboard')
   })
 
-  it('should render Med Notes text', () => {
+  it('should render Medical Notes text', () => {
     render(<Logo />)
 
-    expect(screen.getByText('Med Notes')).toBeInTheDocument()
+    expect(screen.getByText('Medical Notes')).toBeInTheDocument()
     expect(screen.getByText('Anotações Médicas')).toBeInTheDocument()
   })
 
-  it('should render stethoscope emoji', () => {
-    render(<Logo />)
+  it('should draw a library icon instead of an emoji', () => {
+    const { container } = render(<Logo />)
 
-    expect(screen.getByText('🩺')).toBeInTheDocument()
-  })
-
-  it('should have correct styling classes', () => {
-    render(<Logo />)
-
-    const medNotesText = screen.getByText('Med Notes')
-    expect(medNotesText).toHaveClass('font-bold', 'text-slate-100')
+    expect(container.querySelector('svg')).toBeInTheDocument()
+    expect(screen.queryByText('🩺')).not.toBeInTheDocument()
   })
 })

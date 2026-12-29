@@ -1,9 +1,8 @@
 import { GET, PUT, DELETE } from '../route'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { getUser } from '@/lib/auth/session'
 
 jest.mock('@/lib/prisma')
-jest.mock('@/lib/supabase/server')
 
 describe('/api/patients/[id]', () => {
   const mockUser = { id: 'user-123', email: 'test@example.com' }
@@ -15,11 +14,7 @@ describe('/api/patients/[id]', () => {
 
   describe('GET', () => {
     it('should return 401 if user is not authenticated', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(null)
 
       const request = new Request(`http://localhost:3000/api/patients/${patientId}`)
       const response = await GET(request, { params: Promise.resolve({ id: patientId }) })
@@ -41,11 +36,7 @@ describe('/api/patients/[id]', () => {
         dailyNotes: [],
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(mockPatient)
 
@@ -59,9 +50,11 @@ describe('/api/patients/[id]', () => {
         where: {
           id: patientId,
           userId: mockUser.id,
+          deletedAt: null,
         },
         include: {
           dailyNotes: {
+            where: { deletedAt: null },
             orderBy: { data: 'desc' },
             take: 10,
           },
@@ -70,11 +63,7 @@ describe('/api/patients/[id]', () => {
     })
 
     it('should return 404 if patient not found', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(null)
 
@@ -89,11 +78,7 @@ describe('/api/patients/[id]', () => {
 
   describe('PUT', () => {
     it('should return 401 if user is not authenticated', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(null)
 
       const request = new Request(`http://localhost:3000/api/patients/${patientId}`, {
         method: 'PUT',
@@ -108,11 +93,7 @@ describe('/api/patients/[id]', () => {
     })
 
     it('should return 404 if patient does not belong to user', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(null)
 
@@ -144,11 +125,7 @@ describe('/api/patients/[id]', () => {
         nome: 'João Silva Atualizado',
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(existingPatient)
       ;(prisma.patient.update as jest.Mock).mockResolvedValue(updatedPatient)
@@ -171,11 +148,7 @@ describe('/api/patients/[id]', () => {
 
   describe('DELETE', () => {
     it('should return 401 if user is not authenticated', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(null)
 
       const request = new Request(`http://localhost:3000/api/patients/${patientId}`, {
         method: 'DELETE',
@@ -189,11 +162,7 @@ describe('/api/patients/[id]', () => {
     })
 
     it('should return 404 if patient does not belong to user', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(null)
 
@@ -208,7 +177,7 @@ describe('/api/patients/[id]', () => {
       expect(data.error).toBe('Paciente não encontrado')
     })
 
-    it('should delete patient successfully', async () => {
+    it('should move patient to the trash and audit it', async () => {
       const now = new Date().toISOString()
       const existingPatient = {
         id: patientId,
@@ -219,14 +188,10 @@ describe('/api/patients/[id]', () => {
         updatedAt: now,
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(existingPatient)
-      ;(prisma.patient.delete as jest.Mock).mockResolvedValue(existingPatient)
+      ;(prisma.patient.update as jest.Mock).mockResolvedValue(existingPatient)
 
       const request = new Request(`http://localhost:3000/api/patients/${patientId}`, {
         method: 'DELETE',
@@ -237,8 +202,13 @@ describe('/api/patients/[id]', () => {
 
       expect(response.status).toBe(200)
       expect(data.success).toBe(true)
-      expect(prisma.patient.delete).toHaveBeenCalledWith({
+      expect(prisma.patient.delete).not.toHaveBeenCalled()
+      expect(prisma.patient.update).toHaveBeenCalledWith({
         where: { id: patientId },
+        data: { deletedAt: expect.any(Date) },
+      })
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: { userId: mockUser.id, action: 'delete', entity: 'patient', entityId: patientId },
       })
     })
   })

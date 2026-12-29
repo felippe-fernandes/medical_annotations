@@ -1,9 +1,8 @@
 import { POST } from '../route'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { getUser } from '@/lib/auth/session'
 
 jest.mock('@/lib/prisma')
-jest.mock('@/lib/supabase/server')
 
 describe('/api/notes', () => {
   const mockUser = { id: 'user-123', email: 'test@example.com' }
@@ -15,11 +14,7 @@ describe('/api/notes', () => {
 
   describe('POST', () => {
     it('should return 401 if user is not authenticated', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(null)
 
       const request = new Request('http://localhost:3000/api/notes', {
         method: 'POST',
@@ -37,11 +32,7 @@ describe('/api/notes', () => {
     })
 
     it('should return 400 if patientId or data is missing', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       const request = new Request('http://localhost:3000/api/notes', {
         method: 'POST',
@@ -56,11 +47,7 @@ describe('/api/notes', () => {
     })
 
     it('should return 404 if patient does not belong to user', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(null)
 
@@ -92,11 +79,7 @@ describe('/api/notes', () => {
         data: '2024-01-01T00:00:00.000Z',
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(mockPatient)
       ;(prisma.dailyNote.findFirst as jest.Mock).mockResolvedValue(existingNote)
@@ -134,11 +117,7 @@ describe('/api/notes', () => {
         tags: [],
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(mockPatient)
       ;(prisma.dailyNote.findFirst as jest.Mock).mockResolvedValue(null)
@@ -179,11 +158,7 @@ describe('/api/notes', () => {
         tags: ['Ansiedade', 'Estresse'],
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(mockPatient)
       ;(prisma.dailyNote.findFirst as jest.Mock).mockResolvedValue(null)
@@ -212,11 +187,7 @@ describe('/api/notes', () => {
     })
 
     it('should return 400 if tag exceeds 30 characters', async () => {
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       const request = new Request('http://localhost:3000/api/notes', {
         method: 'POST',
@@ -252,11 +223,7 @@ describe('/api/notes', () => {
         tags: [],
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(mockPatient)
       ;(prisma.dailyNote.findFirst as jest.Mock).mockResolvedValue(null)
@@ -286,11 +253,7 @@ describe('/api/notes', () => {
         nome: 'João Silva',
       }
 
-      ;(createClient as jest.Mock).mockResolvedValue({
-        auth: {
-          getUser: jest.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
-        },
-      })
+      ;(getUser as jest.Mock).mockResolvedValue(mockUser)
 
       ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(mockPatient)
       ;(prisma.dailyNote.findFirst as jest.Mock).mockResolvedValue(null)

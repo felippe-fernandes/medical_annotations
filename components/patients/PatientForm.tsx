@@ -1,8 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/DateTimeFields";
+import { Field, Input, inputClass } from "@/components/ui/field";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
@@ -28,6 +32,7 @@ export function PatientForm({ initialData }: PatientFormProps) {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<PatientFormData>({
     resolver: zodResolver(patientSchema),
@@ -60,11 +65,11 @@ export function PatientForm({ initialData }: PatientFormProps) {
       if (!response.ok) throw new Error("Erro ao salvar paciente");
 
       const result = await response.json();
+      toast.success(initialData ? "Paciente atualizado." : "Paciente cadastrado.");
       router.push(`/patients/${result.id}`);
       router.refresh();
-    } catch (error) {
-      console.error(error);
-      alert("Erro ao salvar paciente");
+    } catch {
+      toast.error("Não foi possível salvar. Confira a internet e tente de novo; o que você digitou continua aqui.");
     } finally {
       setIsLoading(false);
     }
@@ -72,52 +77,27 @@ export function PatientForm({ initialData }: PatientFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* Nome */}
-      <div>
-        <label htmlFor="nome" className="block text-sm font-medium text-slate-300 mb-1">
-          Nome *
-        </label>
-        <input
-          {...register("nome")}
-          type="text"
-          id="nome"
-          className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Nome do paciente"
-        />
-        {errors.nome && (
-          <p className="mt-1 text-sm text-red-400">{errors.nome.message}</p>
-        )}
-      </div>
+      <Field label="Nome" htmlFor="nome" error={errors.nome?.message}>
+        <Input {...register("nome")} id="nome" autoComplete="off" placeholder="Nome de quem você cuida" />
+      </Field>
 
-      {/* Data de Nascimento */}
-      <div>
-        <label htmlFor="dataNascimento" className="block text-sm font-medium text-slate-300 mb-1">
-          Data de Nascimento
-        </label>
-        <input
-          {...register("dataNascimento")}
-          type="date"
-          id="dataNascimento"
-          className="w-full px-3 py-2 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+      <Field label="Data de nascimento (opcional)" htmlFor="dataNascimento" hint="Dia, mês e ano.">
+        <Controller
+          control={control}
+          name="dataNascimento"
+          render={({ field }) => (
+            <DateField id="dataNascimento" value={field.value ?? ""} onChange={field.onChange} className={inputClass} />
+          )}
         />
-      </div>
+      </Field>
 
-      {/* Botões */}
-      <div className="flex gap-3 pt-4">
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-        >
-          {isLoading ? "Salvando..." : initialData ? "Atualizar" : "Criar"}
-        </button>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-900 transition-colors"
-        >
+      <div className="space-y-2 pt-2">
+        <Button type="submit" size="lg" block disabled={isLoading}>
+          {isLoading ? "Salvando..." : initialData ? "Atualizar" : "Cadastrar paciente"}
+        </Button>
+        <Button variant="outline" block onClick={() => router.back()}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   );

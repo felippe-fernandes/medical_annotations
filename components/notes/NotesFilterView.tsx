@@ -1,10 +1,15 @@
 "use client";
 
+import { HumorFace } from "@/components/humor/HumorFace";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Chips } from "@/components/ui/chips";
+import { Field, Input, inputClass } from "@/components/ui/field";
 import { parseDateToLocal } from "@/lib/dateUtils";
 import type { DailyNote } from "@/lib/types";
 import { format, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar, ChevronDown, ChevronRight, List, Moon, Search, Sun, Tag, X } from "lucide-react";
+import { Calendar, ChevronDown, ChevronRight, List, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { NotesCalendarView } from "./NotesCalendarView";
@@ -14,15 +19,16 @@ interface NotesFilterViewProps {
   dailyNotes: DailyNote[];
 }
 
-const humorEmojis = ["😢", "😟", "😐", "🙂", "😄"];
-
 export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps) {
   const today = startOfDay(new Date());
   const currentMonthKey = format(today, "yyyy-MM");
 
   const [searchText, setSearchText] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
-  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set([currentMonthKey]));
+  // O mês corrente e o da anotação mais recente, para a lista não abrir toda fechada.
+  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(
+    () => new Set([currentMonthKey, ...dailyNotes.slice(0, 1).map((note) => format(parseDateToLocal(note.data), "yyyy-MM"))])
+  );
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
 
   // Extrair todas as tags únicas
@@ -115,250 +121,172 @@ export function NotesFilterView({ patientId, dailyNotes }: NotesFilterViewProps)
   const hasActiveFilters = searchText || selectedTag;
 
   return (
-    <div className="space-y-4">
-      {/* Barra de visualização */}
-      <div className="flex items-center justify-between bg-slate-800 rounded-lg shadow px-4 py-3">
-        <h3 className="text-sm font-medium text-slate-300">Visualização</h3>
-        <div className="flex items-center rounded-lg bg-slate-700 p-1">
-          <button
-            onClick={() => setViewMode("list")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${viewMode === "list"
-                ? "bg-slate-800 text-slate-100"
-                : "text-slate-400 hover:text-slate-100"
-              }`}
-          >
-            <List size={16} />
-            <span className="hidden sm:inline">Lista</span>
-          </button>
-          <button
-            onClick={() => setViewMode("calendar")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${viewMode === "calendar"
-                ? "bg-slate-800 text-slate-100"
-                : "text-slate-400 hover:text-slate-100"
-              }`}
-          >
-            <Calendar size={16} />
-            <span className="hidden sm:inline">Calendário</span>
-          </button>
-        </div>
-      </div>
+    <section aria-labelledby="anotacoes" className="space-y-3">
+      <h2 id="anotacoes" className="text-lg font-bold">
+        Anotações
+      </h2>
+      <Chips
+        label="Visualização"
+        value={viewMode}
+        onChange={(value) => value && setViewMode(value as "list" | "calendar")}
+        options={[
+          { value: "list", label: <><List aria-hidden className="size-5" />Lista</> },
+          { value: "calendar", label: <><Calendar aria-hidden className="size-5" />Calendário</> },
+        ]}
+      />
 
-      {/* Filtros - apenas para listagem */}
-      {viewMode === "list" && (
-        <div className="bg-slate-800 rounded-lg shadow p-4 space-y-3">
-          {/* Busca de texto */}
-          <div className="relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Buscar em anotações..."
-              className="w-full pl-10 pr-10 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            {searchText && (
-              <button
-                onClick={() => setSearchText("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
-              >
-                <X size={18} />
-              </button>
+      {viewMode === "calendar" ? (
+        <NotesCalendarView patientId={patientId} dailyNotes={dailyNotes} />
+      ) : (
+        <>
+          <div className="space-y-3">
+            <Field label="Buscar" htmlFor="busca">
+              <Input
+                id="busca"
+                type="search"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Buscar em anotações..."
+              />
+            </Field>
+            {allTags.length > 0 && (
+              <Field label="Marcação" htmlFor="marcacao">
+                <select id="marcacao" value={selectedTag} onChange={(e) => setSelectedTag(e.target.value)} className={inputClass}>
+                  <option value="">Todas</option>
+                  {allTags.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p role="status" className="text-muted-foreground">
+                {filteredNotes.length} {filteredNotes.length === 1 ? "anotação encontrada" : "anotações encontradas"}
+              </p>
+              {hasActiveFilters && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearchText("");
+                    setSelectedTag("");
+                  }}
+                >
+                  Limpar filtros
+                </Button>
+              )}
+            </div>
           </div>
 
-          {/* Filtro de tag */}
-          {allTags.length > 0 && (
-            <div className="relative">
-              <Tag size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <select
-                value={selectedTag}
-                onChange={(e) => setSelectedTag(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Todas as tags</option>
-                {allTags.map((tag) => (
-                  <option key={tag} value={tag}>
-                    {tag}
-                  </option>
-                ))}
-              </select>
+          {notesByMonth.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" size="sm" className="flex-1" onClick={expandAll}>
+                Abrir todos os meses
+              </Button>
+              <Button variant="ghost" size="sm" className="flex-1" onClick={collapseAll}>
+                Fechar todos
+              </Button>
             </div>
           )}
 
-          {/* Botão para limpar filtros */}
-          {hasActiveFilters && (
-            <button
-              onClick={() => {
-                setSearchText("");
-                setSelectedTag("");
-              }}
-              className="w-full py-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              Limpar filtros
-            </button>
+          {filteredNotes.length === 0 && (
+            <p className="rounded-xl border border-dashed border-border p-6 text-center">
+              Nenhuma anotação com esse filtro. Tente outra palavra ou toque em “Limpar filtros”.
+            </p>
           )}
 
-          {/* Contador de resultados */}
-          <div className="text-sm text-slate-400 text-center">
-            {filteredNotes.length} {filteredNotes.length === 1 ? "anotação encontrada" : "anotações encontradas"}
-          </div>
-        </div>
-      )}
-
-      {/* Visualização de calendário */}
-      {viewMode === "calendar" && (
-        <NotesCalendarView patientId={patientId} dailyNotes={dailyNotes} />
-      )}
-
-      {/* Controles de expansão - apenas para listagem */}
-      {viewMode === "list" && notesByMonth.length > 1 && (
-        <div className="flex gap-2">
-          <button
-            onClick={expandAll}
-            className="flex-1 py-2 text-sm text-slate-400 hover:text-slate-300 bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors"
-          >
-            Expandir todos
-          </button>
-          <button
-            onClick={collapseAll}
-            className="flex-1 py-2 text-sm text-slate-400 hover:text-slate-300 bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors"
-          >
-            Recolher todos
-          </button>
-        </div>
-      )}
-
-      {/* Lista de anotações agrupadas por mês - apenas para listagem */}
-      {viewMode === "list" && filteredNotes.length === 0 ? (
-        <div className="bg-slate-800 rounded-lg shadow p-8 text-center">
-          <p className="text-slate-500 mb-2">
-            {hasActiveFilters ? "Nenhuma anotação encontrada" : "Nenhuma anotação ainda"}
-          </p>
-          {hasActiveFilters && (
-            <p className="text-slate-400 text-sm">Tente ajustar os filtros</p>
-          )}
-        </div>
-      ) : viewMode === "list" ? (
-        <div className="space-y-3">
           {notesByMonth.map(({ monthKey, monthLabel, notes }) => {
             const isExpanded = expandedMonths.has(monthKey);
+            const Chevron = isExpanded ? ChevronDown : ChevronRight;
 
             return (
-              <div key={monthKey} className="bg-slate-800 rounded-lg shadow overflow-hidden">
-                {/* Cabeçalho do mês */}
-                <button
-                  onClick={() => toggleMonth(monthKey)}
-                  className="w-full flex items-center justify-between p-4 hover:bg-slate-700 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    {isExpanded ? (
-                      <ChevronDown size={20} className="text-slate-400" />
-                    ) : (
-                      <ChevronRight size={20} className="text-slate-400" />
-                    )}
-                    <h3 className="text-lg font-semibold text-slate-100 capitalize">
-                      {monthLabel}
-                    </h3>
-                  </div>
-                  <span className="text-sm text-slate-400">
-                    {notes.length} {notes.length === 1 ? "anotação" : "anotações"}
-                  </span>
-                </button>
+              <div key={monthKey} className="overflow-hidden rounded-xl border border-border bg-card">
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => toggleMonth(monthKey)}
+                    className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 p-3 text-left hover:bg-muted"
+                  >
+                    <span className="flex items-center gap-2 text-lg font-bold">
+                      <Chevron aria-hidden className="size-5 text-muted-foreground" />
+                      <span className="first-letter:uppercase">{monthLabel}</span>
+                    </span>
+                    <span className="text-muted-foreground">
+                      {notes.length} {notes.length === 1 ? "anotação" : "anotações"}
+                    </span>
+                  </button>
+                </h3>
 
-                {/* Anotações do mês */}
                 {isExpanded && (
-                  <div className="border-t border-slate-700">
+                  <ul className="divide-y divide-border border-t border-border">
                     {notes.map((note) => {
                       const noteDate = parseDateToLocal(note.data);
-                      const noteDateStartOfDay = startOfDay(noteDate);
-                      const isToday = noteDateStartOfDay.getTime() === today.getTime();
+                      const isToday = startOfDay(noteDate).getTime() === today.getTime();
 
                       return (
-                        <Link
-                          key={note.id}
-                          href={`/patients/${patientId}/notes/${note.id}`}
-                          className={`block p-4 hover:bg-slate-700 transition-colors border-l-4 ${isToday ? "border-blue-500 bg-slate-750" : "border-transparent"
-                            }`}
-                        >
-                          {/* Data */}
-                          <div className="flex items-center justify-between mb-3">
-                            <p className="font-semibold text-slate-100">
-                              {format(noteDate, "dd 'de' MMMM", { locale: ptBR })}
-                            </p>
-                            <p className="text-sm text-slate-500">
-                              {format(noteDate, "EEEE", { locale: ptBR })}
-                            </p>
-                          </div>
-
-                          {/* Info Grid */}
-                          <div className="grid grid-cols-3 gap-3 mb-3">
-                            {/* Hora Acordou */}
-                            {note.horaAcordou && (
-                              <div className="flex items-center gap-2 text-sm">
-                                <Sun size={16} className="text-amber-400" />
-                                <span className="text-slate-300">{note.horaAcordou}</span>
-                              </div>
-                            )}
-
-                            {/* Hora Dormiu */}
-                            {note.horaDormiu && (
-                              <div className="flex items-center gap-2 text-sm">
-                                <Moon size={16} className="text-indigo-400" />
-                                <span className="text-slate-300">{note.horaDormiu}</span>
-                              </div>
-                            )}
-
-                            {/* Humor */}
-                            {note.humor && (
-                              <div className="flex items-center gap-2 text-sm">
-                                <span className="text-xl">{humorEmojis[note.humor - 1]}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Detalhes Extras */}
-                          {note.detalhesExtras && (
-                            <p className="text-sm text-slate-400 line-clamp-2 mb-2">
-                              {note.detalhesExtras}
-                            </p>
-                          )}
-
-                          {/* Tags */}
-                          {note.tags && note.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mb-2">
-                              {note.tags.map((tag, index) => (
-                                <span
-                                  key={index}
-                                  className={`inline-block px-2 py-0.5 rounded-full text-xs ${tag === selectedTag
-                                    ? "bg-blue-500 text-white"
-                                    : "bg-blue-600 text-white"
-                                    }`}
-                                >
-                                  {tag}
+                        <li key={note.id}>
+                          <Link href={`/patients/${patientId}/notes/${note.id}`} className="block space-y-2 p-3 hover:bg-muted">
+                            <span className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-bold">
+                                {format(noteDate, "d 'de' MMMM", { locale: ptBR })}
+                                <span className="font-normal text-muted-foreground">
+                                  {" "}
+                                  · {format(noteDate, "EEEE", { locale: ptBR })}
                                 </span>
-                              ))}
-                            </div>
-                          )}
+                              </span>
+                              {isToday && <Badge tone="primary">Hoje</Badge>}
+                            </span>
 
-                          {/* Registros Horários */}
-                          {note.hourlyNotes.length > 0 && (
-                            <div className="mt-2 pt-2 border-t border-slate-700">
-                              <p className="text-xs text-slate-500">
+                            <span className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+                              <HumorFace value={note.humor} />
+                              {note.horaAcordou && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Sun aria-hidden className="size-4 text-muted-foreground" />
+                                  Acordou {note.horaAcordou}
+                                </span>
+                              )}
+                              {note.horaDormiu && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Moon aria-hidden className="size-4 text-muted-foreground" />
+                                  Dormiu {note.horaDormiu}
+                                </span>
+                              )}
+                            </span>
+
+                            {note.detalhesExtras && (
+                              <span className="line-clamp-2 block break-words text-muted-foreground">{note.detalhesExtras}</span>
+                            )}
+
+                            {note.tags.length > 0 && (
+                              <span className="flex flex-wrap gap-1.5">
+                                {note.tags.map((tag) => (
+                                  <Badge key={tag} tone={tag === selectedTag ? "primary" : "neutral"}>
+                                    {tag}
+                                  </Badge>
+                                ))}
+                              </span>
+                            )}
+
+                            {note.hourlyNotes.length > 0 && (
+                              <span className="block text-sm text-muted-foreground">
                                 {note.hourlyNotes.length}{" "}
                                 {note.hourlyNotes.length === 1 ? "registro horário" : "registros horários"}
-                              </p>
-                            </div>
-                          )}
-                        </Link>
+                              </span>
+                            )}
+                          </Link>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 )}
               </div>
             );
           })}
-        </div>
-      ) : null}
-    </div>
+        </>
+      )}
+    </section>
   );
 }

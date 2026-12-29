@@ -1,3 +1,5 @@
+import { authClient } from "@/lib/auth/client";
+
 /**
  * Wrapper para fetch que trata erros 401 automaticamente
  * e redireciona para a tela de login após fazer logout
@@ -11,7 +13,7 @@ export async function fetchWithAuth(
   // Se retornar 401, fazer logout e redirecionar
   if (response.status === 401) {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await authClient.signOut();
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
     } finally {
@@ -29,7 +31,7 @@ export async function fetchWithAuth(
 export function useUnauthorizedHandler() {
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await authClient.signOut();
     } catch (error) {
       console.error("Erro ao fazer logout:", error);
     } finally {
@@ -38,12 +40,12 @@ export function useUnauthorizedHandler() {
   };
 
   const UnauthorizedScreen = () => (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-slate-800 rounded-lg shadow-xl max-w-md w-full p-6 text-center">
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="bg-card rounded-lg shadow-xl max-w-md w-full p-6 text-center">
         <div className="mb-4">
-          <div className="mx-auto w-16 h-16 bg-red-900/20 rounded-full flex items-center justify-center mb-4">
+          <div className="mx-auto w-16 h-16 bg-destructive-soft rounded-full flex items-center justify-center mb-4">
             <svg
-              className="w-8 h-8 text-red-400"
+              className="w-8 h-8 text-destructive"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -56,16 +58,16 @@ export function useUnauthorizedHandler() {
               />
             </svg>
           </div>
-          <h2 className="text-xl font-bold text-slate-100 mb-2">
+          <h2 className="text-xl font-bold text-foreground mb-2">
             Sessão Expirada
           </h2>
-          <p className="text-slate-400 mb-6">
+          <p className="text-muted-foreground mb-6">
             Sua sessão expirou ou você não está autenticado. Por favor, faça login novamente.
           </p>
         </div>
         <button
           onClick={handleLogout}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
         >
           Voltar ao Login
         </button>

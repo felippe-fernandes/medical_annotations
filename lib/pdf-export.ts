@@ -36,7 +36,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   doc.setFontSize(28);
   doc.setTextColor(255, 255, 255);
-  doc.text("Med Notes", margin, yPosition + 10);
+  doc.text("Medical Notes", margin, yPosition + 10);
 
   doc.setFontSize(10);
   doc.setTextColor(219, 234, 254);
@@ -86,7 +86,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   if (patient.dataNascimento) {
     yPosition += 7;
-    const birthDate = format(new Date(patient.dataNascimento), "dd/MM/yyyy");
+    const birthDate = format(parseDateToLocal(patient.dataNascimento), "dd/MM/yyyy");
     doc.text(`Data de Nascimento: ${birthDate}`, margin + 5, yPosition);
   }
 

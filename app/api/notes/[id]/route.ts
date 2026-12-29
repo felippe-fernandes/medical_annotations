@@ -1,5 +1,7 @@
+import { audited } from "@/lib/db/audit";
+import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { parseLocalDate } from "@/lib/dateUtils";
 import { validateHumor, validateTags } from "@/lib/utils/security";
 import { NextResponse } from "next/server";
@@ -10,8 +12,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(
@@ -26,6 +27,7 @@ export async function GET(
       include: {
         patient: true,
         hourlyNotes: {
+          where: { deletedAt: null },
           orderBy: { hora: 'asc' }
         },
       },
@@ -45,9 +47,16 @@ export async function GET(
       );
     }
 
+    if (note.deletedAt || note.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Anotação não encontrada" },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json(note);
   } catch (error) {
-    console.error("[API] Erro ao buscar anotação:", error instanceof Error ? error.message : "Erro desconhecido");
+    await captureError(error, "/api/notes/[id]");
     return NextResponse.json(
       { error: "Erro ao buscar anotação" },
       { status: 500 }
@@ -61,8 +70,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(
@@ -111,6 +119,13 @@ export async function PUT(
       );
     }
 
+    if (existingNote.deletedAt || existingNote.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Anotação não encontrada" },
+        { status: 404 }
+      );
+    }
+
     // A data só é regravada quando o dia muda, para que editar o resto da
     // anotação não altere o valor guardado.
     const day = data ? String(data).slice(0, 10) : undefined;
@@ -127,14 +142,13 @@ export async function PUT(
       tags,
     };
 
-    const note = await prisma.dailyNote.update({
-      where: { id },
-      data: updateData,
-    });
+    const note = await audited(user.id, "update", "daily_note", (tx) =>
+      tx.dailyNote.update({ where: { id }, data: updateData })
+    );
 
     return NextResponse.json(note);
   } catch (error) {
-    console.error("[API] Erro ao atualizar anotação:", error instanceof Error ? error.message : "Erro desconhecido");
+    await captureError(error, "/api/notes/[id]");
     return NextResponse.json(
       { error: "Erro ao atualizar anotação" },
       { status: 500 }
@@ -148,8 +162,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(
@@ -179,13 +192,20 @@ export async function DELETE(
       );
     }
 
-    await prisma.dailyNote.delete({
-      where: { id },
-    });
+    if (existingNote.deletedAt || existingNote.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Anotação não encontrada" },
+        { status: 404 }
+      );
+    }
+
+    await audited(user.id, "delete", "daily_note", (tx) =>
+      tx.dailyNote.update({ where: { id }, data: { deletedAt: new Date() } })
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("[API] Erro ao deletar anotação:", error instanceof Error ? error.message : "Erro desconhecido");
+    await captureError(error, "/api/notes/[id]");
     return NextResponse.json(
       { error: "Erro ao deletar anotação" },
       { status: 500 }

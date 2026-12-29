@@ -1,5 +1,7 @@
+import { audited } from "@/lib/db/audit";
+import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // PUT - Update medication (logs changes)
@@ -7,10 +9,7 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
@@ -25,7 +24,7 @@ export async function PUT(
     include: { patient: true },
   });
 
-  if (!existingMed || existingMed.patient.userId !== user.id) {
+  if (!existingMed || existingMed.patient.userId !== user.id || existingMed.deletedAt || existingMed.patient.deletedAt) {
     return NextResponse.json({ error: "Medicamento não encontrado" }, { status: 404 });
   }
 
@@ -76,27 +75,33 @@ export async function PUT(
     });
   }
 
-  const medication = await prisma.medication.update({
-    where: { id },
-    data: {
-      ...(nome && { nome }),
-      ...(dosagem && { dosagem }),
-      ...(frequencia && { frequencia }),
-      ...(observacoes !== undefined && { observacoes }),
-      ...(ativo !== undefined && { ativo }),
-      ...(changes.length > 0 && {
-        changes: {
-          create: changes,
-        },
-      }),
-    },
-    include: {
-      changes: {
-        orderBy: { createdAt: "desc" },
-        take: 10,
+  const medication = await audited(user.id, "update", "medication", (tx) =>
+    tx.medication.update({
+      where: { id },
+      data: {
+        ...(nome && { nome }),
+        ...(dosagem && { dosagem }),
+        ...(frequencia && { frequencia }),
+        ...(observacoes !== undefined && { observacoes }),
+        ...(ativo !== undefined && { ativo }),
+        ...(changes.length > 0 && {
+          changes: {
+            create: changes,
+          },
+        }),
       },
-    },
-  });
+      include: {
+        changes: {
+          orderBy: { createdAt: "desc" },
+          take: 10,
+        },
+      },
+    })
+  );
+
+  for (const change of changes) {
+    track(user.id, "medicamento_alterado", { campo: change.campo });
+  }
 
   return NextResponse.json(medication);
 }
@@ -106,10 +111,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
@@ -122,13 +124,14 @@ export async function DELETE(
     include: { patient: true },
   });
 
-  if (!existingMed || existingMed.patient.userId !== user.id) {
+  if (!existingMed || existingMed.patient.userId !== user.id || existingMed.deletedAt || existingMed.patient.deletedAt) {
     return NextResponse.json({ error: "Medicamento não encontrado" }, { status: 404 });
   }
 
-  await prisma.medication.delete({
-    where: { id },
-  });
+  // Só marca como excluído: o histórico de alterações continua junto.
+  await audited(user.id, "delete", "medication", (tx) =>
+    tx.medication.update({ where: { id }, data: { deletedAt: new Date() } })
+  );
 
   return NextResponse.json({ success: true });
 }

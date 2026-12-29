@@ -11,14 +11,22 @@ permissions:
 
 jobs:
   checagens:
-    runs-on: ubuntu-latest
+    # Fixo: o Playwright deste projeto não instala navegador no ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Postgres descartável do próprio job. Nenhum secret.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # Valores falsos de propósito: CI nunca recebe credencial de banco nem de auth.
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
-      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-key
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
+      DIRECT_URL: postgresql://postgres:ci@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -29,4 +37,15 @@ jobs:
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm test -- --coverage
-      - run: npm run build
+
+      - name: Migrations em banco vazio, iguais ao schema
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+          SOURCE_DATABASE_URL="$DATABASE_URL" TARGET_DATABASE_URL="$DATABASE_URL" node scripts/db-check.mjs
+
+      # O teste de fumaça faz o build de produção, com o login de verdade e os serviços externos simulados.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:smoke
+        env:
+          SMOKE_DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres

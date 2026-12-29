@@ -15,6 +15,7 @@ model Patient {
   dataNascimento DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
   dailyNotes     DailyNote[]
   medications    Medication[]
 
@@ -31,6 +32,7 @@ model DailyNote {
   detalhesExtras String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
   patientId      String
   tags           String[]     @default([])
   patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
@@ -47,6 +49,7 @@ model HourlyNote {
   descricao   String
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
   dailyNoteId String
   dailyNote   DailyNote @relation(fields: [dailyNoteId], references: [id], onDelete: Cascade)
 
@@ -55,16 +58,17 @@ model HourlyNote {
 }
 
 model Medication {
-  id          String              @id @default(cuid())
+  id          String             @id @default(cuid())
   nome        String
   dosagem     String
   frequencia  String
   observacoes String?
-  ativo       Boolean             @default(true)
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  ativo       Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  deletedAt   DateTime?
   patientId   String
-  patient     Patient             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient     Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
   changes     MedicationChange[]
 
   @@index([patientId])
@@ -73,16 +77,110 @@ model Medication {
 }
 
 model MedicationChange {
-  id           String     @id @default(cuid())
-  campo        String     // nome, dosagem, frequencia, observacoes, ativo
+  id            String     @id @default(cuid())
+  campo         String // nome, dosagem, frequencia, observacoes, ativo
   valorAnterior String?
-  valorNovo    String
-  motivo       String?
-  createdAt    DateTime   @default(now())
-  medicationId String
-  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  valorNovo     String
+  motivo        String?
+  createdAt     DateTime   @default(now())
+  medicationId  String
+  medication    Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
 
   @@index([medicationId])
   @@index([createdAt])
   @@map("medication_changes")
+}
+
+// Quem fez o quê e quando. Nunca guarda conteúdo médico. Sem chave estrangeira de
+// propósito: o registro continua existindo depois da exclusão definitiva.
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String // create, update, delete, restore, purge, export
+  entity    String // patient, daily_note, hourly_note, medication, account
+  entityId  String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("audit_logs")
+}
+
+// Better Auth. User.id é o mesmo id que o Supabase Auth usava, e é ele que aparece em
+// Patient.userId e AuditLog.userId.
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+// Quem já viu o tour do app. Isolado de propósito: nada clínico depende desta tabela.
+model TourProgress {
+  userId String   @id
+  seenAt DateTime @default(now())
+
+  @@map("tour_progress")
 }

@@ -1,90 +1,96 @@
-import { Logo } from "@/components/layout/Logo";
+import { StartDailyNote } from "@/components/notes/StartDailyNote";
+import { LastNote, PatientAge } from "@/components/patients/PatientMeta";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Page, PageHeader } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
+import { requireUser } from "@/lib/auth/session";
+import { ownedPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
-import { Plus } from "lucide-react";
+import { ChevronRight, Pill, Plus, Users } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 export default async function PatientsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login");
-  }
+  const user = await requireUser();
 
   const patients = await prisma.patient.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      _count: {
-        select: { dailyNotes: true }
-      }
-    }
+    where: ownedPatient(user.id),
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      nome: true,
+      dataNascimento: true,
+      _count: { select: { dailyNotes: { where: { deletedAt: null } } } },
+      // Basta para achar a de hoje, mesmo havendo algumas marcadas para depois.
+      dailyNotes: { where: { deletedAt: null }, orderBy: { data: "desc" }, take: 10, select: { id: true, data: true } },
+      medications: { where: { deletedAt: null, ativo: true }, orderBy: { createdAt: "asc" }, select: { id: true, nome: true } },
+    },
   });
 
+  const add = (
+    <Button asChild variant="outline">
+      <Link href="/patients/new">
+        <Plus aria-hidden />
+        Novo paciente
+      </Link>
+    </Button>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-900">
-      <div className="max-w-2xl mx-auto p-4">
-        {/* Header with Logo */}
-        <div className="mb-6">
-          <Logo />
-        </div>
+    <Page>
+      <PageHeader title="Pacientes" actions={patients.length > 0 ? add : undefined} />
 
-        {/* Action Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-slate-100">Pacientes</h1>
-          <Link
-            href="/patients/new"
-            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            <Plus size={20} />
-            <span>Novo</span>
-          </Link>
-        </div>
+      {patients.length === 0 ? (
+        <EmptyState icon={Users} title="Nenhum paciente ainda" action={add}>
+          Cadastre quem você cuida para começar a anotar.
+        </EmptyState>
+      ) : (
+        <ul className="space-y-4">
+          {patients.map((patient) => {
+            const notes = patient.dailyNotes.map((n) => ({ id: n.id, day: n.data.toISOString().slice(0, 10) }));
+            const count = patient._count.dailyNotes;
+            const meds = patient.medications;
 
-        {/* Patients List */}
-        {patients.length === 0 ? (
-          <div className="bg-slate-800 rounded-lg shadow p-8 text-center">
-            <p className="text-slate-500 mb-4">Nenhum paciente cadastrado ainda</p>
-            <Link
-              href="/patients/new"
-              className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300"
-            >
-              <Plus size={20} />
-              <span>Adicionar primeiro paciente</span>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {patients.map((patient: any) => (
-              <Link
-                key={patient.id}
-                href={`/patients/${patient.id}`}
-                className="block bg-slate-800 rounded-lg shadow p-4 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold text-slate-100">{patient.nome}</h3>
-                    {patient.dataNascimento && (
-                      <p className="text-sm text-slate-500">
-                        {new Date(patient.dataNascimento).toLocaleDateString('pt-BR')}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-slate-400">
-                      {patient._count.dailyNotes} {patient._count.dailyNotes === 1 ? 'anotação' : 'anotações'}
+            return (
+              <li key={patient.id}>
+                <Card className="space-y-3">
+                  <Link href={`/patients/${patient.id}`} className="flex min-h-11 items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="block break-words text-xl font-bold">{patient.nome}</span>
+                      <span className="block text-muted-foreground">
+                        <PatientAge birth={patient.dataNascimento?.toISOString().slice(0, 10) ?? null} />
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center font-semibold text-primary">
+                      Abrir
+                      <ChevronRight aria-hidden className="size-5" />
+                    </span>
+                  </Link>
+
+                  <div className="space-y-1">
+                    <p className="font-semibold">
+                      <LastNote days={notes.map((n) => n.day)} />
+                    </p>
+                    <p className="text-muted-foreground">
+                      {count} {count === 1 ? "anotação" : "anotações"} no total
+                    </p>
+                    <p className="flex gap-2">
+                      <Pill aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 break-words">
+                        {meds.length === 0
+                          ? "Nenhum medicamento em uso"
+                          : `${meds.length} em uso: ${meds.map((m) => m.nome).join(", ")}`}
+                      </span>
                     </p>
                   </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+
+                  <StartDailyNote patientId={patient.id} notes={notes} />
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Page>
   );
 }

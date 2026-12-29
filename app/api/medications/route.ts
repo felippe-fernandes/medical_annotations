@@ -1,13 +1,12 @@
+import { audited } from "@/lib/db/audit";
+import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // GET - List all medications for a patient
 export async function GET(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
@@ -27,12 +26,12 @@ export async function GET(request: Request) {
     where: { id: patientId },
   });
 
-  if (!patient || patient.userId !== user.id) {
+  if (!patient || patient.userId !== user.id || patient.deletedAt) {
     return NextResponse.json({ error: "Paciente não encontrado" }, { status: 404 });
   }
 
   const medications = await prisma.medication.findMany({
-    where: { patientId },
+    where: { patientId, deletedAt: null },
     include: {
       changes: {
         orderBy: { createdAt: "desc" },
@@ -50,10 +49,7 @@ export async function GET(request: Request) {
 
 // POST - Create new medication
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
@@ -73,29 +69,32 @@ export async function POST(request: Request) {
     where: { id: patientId },
   });
 
-  if (!patient || patient.userId !== user.id) {
+  if (!patient || patient.userId !== user.id || patient.deletedAt) {
     return NextResponse.json({ error: "Paciente não encontrado" }, { status: 404 });
   }
 
-  const medication = await prisma.medication.create({
-    data: {
-      patientId,
-      nome,
-      dosagem,
-      frequencia,
-      observacoes,
-      changes: {
-        create: {
-          campo: "criacao",
-          valorNovo: `${nome} - ${dosagem} - ${frequencia}`,
-          motivo: "Medicamento adicionado",
+  const medication = await audited(user.id, "create", "medication", (tx) =>
+    tx.medication.create({
+      data: {
+        patientId,
+        nome,
+        dosagem,
+        frequencia,
+        observacoes,
+        changes: {
+          create: {
+            campo: "criacao",
+            valorNovo: `${nome} - ${dosagem} - ${frequencia}`,
+            motivo: "Medicamento adicionado",
+          },
         },
       },
-    },
-    include: {
-      changes: true,
-    },
-  });
+      include: {
+        changes: true,
+      },
+    })
+  );
 
+  track(user.id, "medicamento_criado");
   return NextResponse.json(medication, { status: 201 });
 }

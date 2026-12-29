@@ -92,7 +92,7 @@ test.describe('Authentication Flow', () => {
 
     // Verificar que o logo está presente
     await expect(page.getByText(/🩺/)).toBeVisible();
-    await expect(page.getByText(/med notes/i)).toBeVisible();
+    await expect(page.getByText(/medical notes/i)).toBeVisible();
   });
 
   test('should have dark theme on auth pages', async ({ page }) => {

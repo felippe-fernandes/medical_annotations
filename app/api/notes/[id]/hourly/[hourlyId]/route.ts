@@ -1,5 +1,7 @@
+import { audited } from "@/lib/db/audit";
+import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/auth/session";
 import { NextResponse } from "next/server";
 
 // DELETE - Delete hourly note
@@ -8,8 +10,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; hourlyId: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json(
@@ -45,13 +46,20 @@ export async function DELETE(
       );
     }
 
-    await prisma.hourlyNote.delete({
-      where: { id: hourlyId },
-    });
+    if (hourlyNote.deletedAt || hourlyNote.dailyNote.deletedAt || hourlyNote.dailyNote.patient.deletedAt) {
+      return NextResponse.json(
+        { error: "Registro horário não encontrado" },
+        { status: 404 }
+      );
+    }
+
+    await audited(user.id, "delete", "hourly_note", (tx) =>
+      tx.hourlyNote.update({ where: { id: hourlyId }, data: { deletedAt: new Date() } })
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(error);
+    await captureError(error, "/api/notes/[id]/hourly/[hourlyId]");
     return NextResponse.json(
       { error: "Erro ao deletar registro horário" },
       { status: 500 }

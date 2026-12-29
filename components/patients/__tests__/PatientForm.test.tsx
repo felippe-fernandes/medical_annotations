@@ -28,15 +28,15 @@ describe('PatientForm', () => {
     it('should render form with empty fields', () => {
       render(<PatientForm />)
 
-      expect(screen.getByLabelText(/nome \*/i)).toHaveValue('')
+      expect(screen.getByLabelText('Nome')).toHaveValue('')
       expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue('')
-      expect(screen.getByRole('button', { name: /criar/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /cadastrar/i })).toBeInTheDocument()
     })
 
     it('should show error when submitting without name', async () => {
       render(<PatientForm />)
 
-      const submitButton = screen.getByRole('button', { name: /criar/i })
+      const submitButton = screen.getByRole('button', { name: /cadastrar/i })
       fireEvent.click(submitButton)
 
       await waitFor(() => {
@@ -58,13 +58,13 @@ describe('PatientForm', () => {
 
       render(<PatientForm />)
 
-      const nameInput = screen.getByLabelText(/nome \*/i)
+      const nameInput = screen.getByLabelText('Nome')
       const dateInput = screen.getByLabelText(/data de nascimento/i)
 
       await userEvent.type(nameInput, 'João Silva')
-      await userEvent.type(dateInput, '1990-01-01')
+      await userEvent.type(dateInput, '01011990')
 
-      const submitButton = screen.getByRole('button', { name: /criar/i })
+      const submitButton = screen.getByRole('button', { name: /cadastrar/i })
       fireEvent.click(submitButton)
 
       await waitFor(() => {
@@ -94,10 +94,10 @@ describe('PatientForm', () => {
 
       render(<PatientForm />)
 
-      const nameInput = screen.getByLabelText(/nome \*/i)
+      const nameInput = screen.getByLabelText('Nome')
       await userEvent.type(nameInput, 'João Silva')
 
-      const submitButton = screen.getByRole('button', { name: /criar/i })
+      const submitButton = screen.getByRole('button', { name: /cadastrar/i })
       fireEvent.click(submitButton)
 
       await waitFor(() => {
@@ -123,8 +123,8 @@ describe('PatientForm', () => {
     it('should render form with initial data', () => {
       render(<PatientForm initialData={initialData} />)
 
-      expect(screen.getByLabelText(/nome \*/i)).toHaveValue('João Silva')
-      expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue('1990-01-01')
+      expect(screen.getByLabelText('Nome')).toHaveValue('João Silva')
+      expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue('01/01/1990')
       expect(screen.getByRole('button', { name: /atualizar/i })).toBeInTheDocument()
     })
 
@@ -141,7 +141,7 @@ describe('PatientForm', () => {
 
       render(<PatientForm initialData={initialData} />)
 
-      const nameInput = screen.getByLabelText(/nome \*/i)
+      const nameInput = screen.getByLabelText('Nome')
       await userEvent.clear(nameInput)
       await userEvent.type(nameInput, 'João Silva Atualizado')
 
@@ -171,10 +171,10 @@ describe('PatientForm', () => {
 
       render(<PatientForm />)
 
-      const nameInput = screen.getByLabelText(/nome \*/i)
+      const nameInput = screen.getByLabelText('Nome')
       await userEvent.type(nameInput, 'João Silva')
 
-      const submitButton = screen.getByRole('button', { name: /criar/i })
+      const submitButton = screen.getByRole('button', { name: /cadastrar/i })
       fireEvent.click(submitButton)
 
       await waitFor(() => {
@@ -188,7 +188,7 @@ describe('PatientForm', () => {
     it('should show error for empty name', async () => {
       render(<PatientForm />)
 
-      const submitButton = screen.getByRole('button', { name: /criar/i })
+      const submitButton = screen.getByRole('button', { name: /cadastrar/i })
       fireEvent.click(submitButton)
 
       await waitFor(() => {

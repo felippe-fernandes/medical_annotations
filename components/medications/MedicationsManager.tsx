@@ -1,8 +1,18 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Field, Input, Textarea } from "@/components/ui/field";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/states";
+import { authClient } from "@/lib/auth/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Edit2, History, Pill, Plus, Trash2, X } from "lucide-react";
+import { format } from "date-fns";
+import { History, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 interface Medication {
   id: string;
@@ -24,16 +34,33 @@ interface MedicationChange {
   createdAt: string;
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  nome: "Nome",
+  dosagem: "Dosagem",
+  frequencia: "Frequência",
+  observacoes: "Observações",
+  ativo: "Situação",
+};
+
+const written = (campo: string, value: string | null) => {
+  if (campo === "ativo") return value === "true" ? "ativo" : "desativado";
+  return value || "sem texto";
+};
+
 interface MedicationsManagerProps {
   patientId: string;
+  /** Título da seção; na tela de todos os medicamentos é o nome do paciente. */
+  title?: string;
   onMedicationAdded?: (medication: Medication) => void;
 }
 
-export function MedicationsManager({ patientId, onMedicationAdded }: MedicationsManagerProps) {
+export function MedicationsManager({ patientId, title = "Medicamentos", onMedicationAdded }: MedicationsManagerProps) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Medication | null>(null);
+  const [formError, setFormError] = useState<string>();
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -50,7 +77,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } catch (error) {
           console.error("Erro ao fazer logout:", error);
         } finally {
@@ -77,7 +104,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } finally {
           window.location.href = "/login";
         }
@@ -90,12 +117,10 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
     onSuccess: (newMed) => {
       queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
       if (onMedicationAdded) onMedicationAdded(newMed);
+      toast.success("Medicamento salvo.");
       resetForm();
     },
-    onError: (error) => {
-      console.error("Erro ao criar medicamento:", error);
-      alert("Erro ao salvar medicamento");
-    },
+    onError: () => setFormError("Não foi possível salvar. Confira a internet e tente de novo."),
   });
 
   const updateMutation = useMutation({
@@ -108,7 +133,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } finally {
           window.location.href = "/login";
         }
@@ -120,11 +145,14 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
-      resetForm();
+      toast.success("Medicamento atualizado.");
+      // Desativar um não pode apagar o que está sendo digitado para outro.
+      if (showForm) resetForm();
     },
-    onError: (error) => {
-      console.error("Erro ao atualizar medicamento:", error);
-      alert("Erro ao atualizar medicamento");
+    onError: () => {
+      // Com o formulário aberto o aviso fica nele; fora dele (desativar), num toast.
+      if (showForm) setFormError("Não foi possível salvar. Confira a internet e tente de novo.");
+      else toast.error("Não foi possível alterar. Confira a internet e tente de novo.");
     },
   });
 
@@ -134,7 +162,7 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
 
       if (response.status === 401) {
         try {
-          await fetch("/api/auth/logout", { method: "POST" });
+          await authClient.signOut();
         } finally {
           window.location.href = "/login";
         }
@@ -146,15 +174,15 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      toast.success("Medicamento movido para a lixeira.");
+      setToDelete(null);
     },
-    onError: (error) => {
-      console.error("Erro ao deletar medicamento:", error);
-      alert("Erro ao deletar medicamento");
-    },
+    onError: () => toast.error("Não foi possível excluir. Confira a internet e tente de novo."),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(undefined);
 
     if (editingId) {
       updateMutation.mutate({ id: editingId, data: formData });
@@ -189,9 +217,10 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
     });
   };
 
-  const handleDelete = (id: string) => {
-    if (!confirm("Deseja realmente deletar este medicamento?")) return;
-    deleteMutation.mutate(id);
+  // Fechar a janela sem querer não apaga o que foi digitado para um medicamento novo.
+  const openNew = () => {
+    if (editingId) resetForm();
+    setShowForm(true);
   };
 
   const resetForm = () => {
@@ -204,212 +233,143 @@ export function MedicationsManager({ patientId, onMedicationAdded }: Medications
     });
     setEditingId(null);
     setShowForm(false);
+    setFormError(undefined);
   };
 
   const activeMedications = medications.filter(m => m.ativo);
   const inactiveMedications = medications.filter(m => !m.ativo);
 
-  if (isLoading) {
-    return (
-      <div className="bg-slate-800 rounded-lg p-6">
-        <div className="flex items-center gap-3">
-          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-400"></div>
-          <p className="text-slate-400">Carregando medicamentos...</p>
-        </div>
-      </div>
-    );
-  }
+  const saving = createMutation.isPending || updateMutation.isPending;
 
-  if (error) {
-    return (
-      <div className="bg-slate-800 rounded-lg shadow-lg">
-        <div className="p-6 border-b border-slate-700">
-          <div className="flex items-center gap-2">
-            <Pill size={24} className="text-green-400" />
-            <h2 className="text-xl font-bold text-slate-100">Medicamentos</h2>
-          </div>
-        </div>
-        <div className="p-6">
-          <div className="bg-red-900/20 border border-red-500 rounded-lg p-4">
-            <p className="text-red-400 mb-3">
-              {error instanceof Error ? error.message : "Erro ao carregar medicamentos"}
-            </p>
-            <button
-              onClick={() => refetch()}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
-            >
-              Tentar Novamente
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const card = (med: Medication) => (
+    <MedicationCard
+      key={med.id}
+      medication={med}
+      onEdit={handleEdit}
+      onToggleActive={handleToggleActive}
+      onDelete={setToDelete}
+      showHistory={showHistory}
+      setShowHistory={setShowHistory}
+    />
+  );
 
   return (
-    <div className="bg-slate-800 rounded-lg shadow-lg">
-      <div className="p-6 border-b border-slate-700">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Pill size={24} className="text-green-400" />
-            <h2 className="text-xl font-bold text-slate-100">Medicamentos</h2>
-          </div>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-          >
-            {showForm ? <X size={18} /> : <Plus size={18} />}
-            {showForm ? "Cancelar" : "Adicionar"}
-          </button>
-        </div>
+    <section aria-label={title} className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">{title}</h2>
+        <Button variant="outline" onClick={openNew}>
+          <Plus aria-hidden />
+          Adicionar medicamento
+        </Button>
       </div>
 
-      {/* Formulário */}
-      {showForm && (
-        <form onSubmit={handleSubmit} className="p-6 border-b border-slate-700 bg-slate-900">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Nome do Medicamento *
-              </label>
-              <input
-                type="text"
+      {isLoading ? (
+        <ListSkeleton rows={2} label="Carregando medicamentos" />
+      ) : error ? (
+        <ErrorState title="Não deu para carregar os medicamentos" onRetry={() => refetch()}>
+          Confira a internet e toque em “Tentar de novo”.
+        </ErrorState>
+      ) : medications.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-input p-5 text-center text-muted-foreground">
+          Nenhum medicamento cadastrado. Toque em “Adicionar medicamento”.
+        </p>
+      ) : (
+        <>
+          {activeMedications.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="font-semibold">Em uso ({activeMedications.length})</h3>
+              <ul className="space-y-3">{activeMedications.map(card)}</ul>
+            </div>
+          )}
+          {inactiveMedications.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="font-semibold text-muted-foreground">Desativados ({inactiveMedications.length})</h3>
+              <ul className="space-y-3">{inactiveMedications.map(card)}</ul>
+            </div>
+          )}
+        </>
+      )}
+
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent title={editingId ? "Editar medicamento" : "Novo medicamento"}>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Field label="Nome do medicamento" htmlFor="med-nome">
+              <Input
+                id="med-nome"
                 required
                 value={formData.nome}
                 onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
                 placeholder="Ex: Paracetamol"
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Dosagem *
-              </label>
-              <input
-                type="text"
+            </Field>
+            <Field label="Dosagem" htmlFor="med-dosagem">
+              <Input
+                id="med-dosagem"
                 required
                 value={formData.dosagem}
                 onChange={(e) => setFormData({ ...formData, dosagem: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
                 placeholder="Ex: 500mg"
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Frequência *
-              </label>
-              <input
-                type="text"
+            </Field>
+            <Field label="Frequência" htmlFor="med-frequencia">
+              <Input
+                id="med-frequencia"
                 required
                 value={formData.frequencia}
                 onChange={(e) => setFormData({ ...formData, frequencia: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
                 placeholder="Ex: 8 em 8 horas"
               />
-            </div>
-
+            </Field>
             {editingId && (
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Motivo da Alteração
-                </label>
-                <input
-                  type="text"
+              <Field label="Motivo da alteração (opcional)" htmlFor="med-motivo">
+                <Input
+                  id="med-motivo"
                   value={formData.motivo}
                   onChange={(e) => setFormData({ ...formData, motivo: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
                   placeholder="Ex: Ajuste de dosagem"
                 />
-              </div>
+              </Field>
             )}
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                Observações
-              </label>
-              <textarea
+            <Field label="Observações (opcional)" htmlFor="med-observacoes">
+              <Textarea
+                id="med-observacoes"
                 value={formData.observacoes}
                 onChange={(e) => setFormData({ ...formData, observacoes: e.target.value })}
                 rows={2}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-green-500"
                 placeholder="Observações adicionais..."
               />
+            </Field>
+
+            {formError && (
+              <p role="alert" className="font-semibold text-destructive">
+                {formError}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <Button type="submit" size="lg" block disabled={saving}>
+                {saving ? "Salvando..." : editingId ? "Salvar alterações" : "Salvar medicamento"}
+              </Button>
+              <Button variant="outline" block onClick={resetForm}>
+                Cancelar
+              </Button>
             </div>
-          </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-          <div className="flex gap-3 mt-4">
-            <button
-              type="submit"
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-            >
-              {editingId ? "Atualizar" : "Adicionar"}
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-colors"
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Lista de Medicamentos Ativos */}
-      <div className="p-6">
-        {activeMedications.length === 0 && inactiveMedications.length === 0 ? (
-          <p className="text-slate-400 text-center py-8">
-            Nenhum medicamento cadastrado
-          </p>
-        ) : (
-          <>
-            {activeMedications.length > 0 && (
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold text-slate-100 mb-3">
-                  Ativos ({activeMedications.length})
-                </h3>
-                <div className="space-y-3">
-                  {activeMedications.map((med) => (
-                    <MedicationCard
-                      key={med.id}
-                      medication={med}
-                      onEdit={handleEdit}
-                      onToggleActive={handleToggleActive}
-                      onDelete={handleDelete}
-                      showHistory={showHistory}
-                      setShowHistory={setShowHistory}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {inactiveMedications.length > 0 && (
-              <div>
-                <h3 className="text-lg font-semibold text-slate-100 mb-3">
-                  Inativos ({inactiveMedications.length})
-                </h3>
-                <div className="space-y-3">
-                  {inactiveMedications.map((med) => (
-                    <MedicationCard
-                      key={med.id}
-                      medication={med}
-                      onEdit={handleEdit}
-                      onToggleActive={handleToggleActive}
-                      onDelete={handleDelete}
-                      showHistory={showHistory}
-                      setShowHistory={setShowHistory}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+      <ConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(open) => !open && setToDelete(null)}
+        title={`Excluir ${toDelete?.nome}?`}
+        confirmLabel={deleteMutation.isPending ? "Excluindo..." : "Sim, excluir"}
+        onConfirm={() => deleteMutation.mutate(toDelete!.id)}
+        busy={deleteMutation.isPending}
+      >
+        Vai para a lixeira, com o histórico, e pode ser restaurado. Se a pessoa só parou de tomar, prefira
+        “Desativar”.
+      </ConfirmDialog>
+    </section>
   );
 }
 
@@ -417,7 +377,7 @@ interface MedicationCardProps {
   medication: Medication;
   onEdit: (med: Medication) => void;
   onToggleActive: (med: Medication) => void;
-  onDelete: (id: string) => void;
+  onDelete: (med: Medication) => void;
   showHistory: string | null;
   setShowHistory: (id: string | null) => void;
 }
@@ -430,112 +390,73 @@ function MedicationCard({
   showHistory,
   setShowHistory,
 }: MedicationCardProps) {
-  return (
-    <div
-      className={`p-4 rounded-lg border ${medication.ativo
-          ? "bg-slate-900 border-green-700"
-          : "bg-slate-900/50 border-slate-700 opacity-60"
-        }`}
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <h4 className="text-lg font-semibold text-slate-100">
-              {medication.nome}
-            </h4>
-            {medication.ativo ? (
-              <span className="px-2 py-0.5 text-xs bg-green-900/30 text-green-400 rounded-full border border-green-700">
-                Ativo
-              </span>
-            ) : (
-              <span className="px-2 py-0.5 text-xs bg-slate-700 text-slate-400 rounded-full">
-                Inativo
-              </span>
-            )}
-          </div>
-          <div className="space-y-1 text-sm">
-            <p className="text-slate-300">
-              <span className="font-medium">Dosagem:</span> {medication.dosagem}
-            </p>
-            <p className="text-slate-300">
-              <span className="font-medium">Frequência:</span> {medication.frequencia}
-            </p>
-            {medication.observacoes && (
-              <p className="text-slate-400 text-xs mt-2">
-                {medication.observacoes}
-              </p>
-            )}
-          </div>
-        </div>
+  const open = showHistory === medication.id;
+  // O servidor grava "observações: vazio para vazio" ao desativar; isso não é mudança.
+  const changes = (medication.changes ?? []).filter((change) => (change.valorAnterior || "") !== change.valorNovo);
+  const Toggle = medication.ativo ? Pause : Play;
 
-        <div className="flex items-center gap-2">
-          {medication.changes && medication.changes.length > 0 && (
-            <button
-              onClick={() =>
-                setShowHistory(showHistory === medication.id ? null : medication.id)
-              }
-              className="p-2 text-blue-400 hover:bg-slate-800 rounded transition-colors"
-              title="Ver histórico"
-            >
-              <History size={18} />
-            </button>
-          )}
-          <button
-            onClick={() => onEdit(medication)}
-            className="p-2 text-slate-400 hover:text-blue-400 hover:bg-slate-800 rounded transition-colors"
-            title="Editar"
-          >
-            <Edit2 size={18} />
-          </button>
-          <button
-            onClick={() => onToggleActive(medication)}
-            className={`p-2 rounded transition-colors ${medication.ativo
-                ? "text-slate-400 hover:text-orange-400 hover:bg-slate-800"
-                : "text-slate-400 hover:text-green-400 hover:bg-slate-800"
-              }`}
-            title={medication.ativo ? "Desativar" : "Reativar"}
-          >
-            {medication.ativo ? <X size={18} /> : <Check size={18} />}
-          </button>
-          <button
-            onClick={() => onDelete(medication.id)}
-            className="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded transition-colors"
-            title="Deletar"
-          >
-            <Trash2 size={18} />
-          </button>
+  return (
+    <li
+      className={`space-y-3 rounded-xl border bg-card p-4 ${medication.ativo ? "border-border" : "border-dashed border-input"}`}
+    >
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="min-w-0 break-words text-lg font-bold">{medication.nome}</h4>
+          {medication.ativo ? <Badge tone="success">Ativo</Badge> : <Badge>Desativado</Badge>}
         </div>
+        <p className="break-words">
+          <strong>{medication.dosagem}</strong> · {medication.frequencia}
+        </p>
+        {medication.observacoes && <p className="break-words text-muted-foreground">{medication.observacoes}</p>}
       </div>
 
-      {/* Histórico de Mudanças */}
-      {showHistory === medication.id && medication.changes && (
-        <div className="mt-4 pt-4 border-t border-slate-700">
-          <h5 className="text-sm font-semibold text-slate-300 mb-2">
-            Histórico de Alterações
-          </h5>
-          <div className="space-y-2">
-            {medication.changes.map((change) => (
-              <div key={change.id} className="text-xs bg-slate-800 p-2 rounded">
-                <p className="text-slate-300">
-                  <span className="font-medium capitalize">{change.campo}:</span>{" "}
-                  {change.valorAnterior && (
-                    <span className="text-slate-500 line-through">
-                      {change.valorAnterior}
-                    </span>
-                  )}{" "}
-                  <span className="text-green-400">{change.valorNovo}</span>
-                </p>
-                {change.motivo && (
-                  <p className="text-slate-500 italic mt-1">{change.motivo}</p>
-                )}
-                <p className="text-slate-600 mt-1">
-                  {new Date(change.createdAt).toLocaleString("pt-BR")}
-                </p>
-              </div>
-            ))}
-          </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+        <Button variant="outline" size="sm" onClick={() => onEdit(medication)}>
+          <Pencil aria-hidden />
+          Editar
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setShowHistory(open ? null : medication.id)}
+        >
+          <History aria-hidden />
+          Histórico
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => onToggleActive(medication)}>
+          <Toggle aria-hidden />
+          {medication.ativo ? "Desativar" : "Reativar"}
+        </Button>
+        <Button variant="destructive-outline" size="sm" onClick={() => onDelete(medication)}>
+          <Trash2 aria-hidden />
+          Excluir
+        </Button>
+      </div>
+
+      {open && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <h5 className="font-semibold">Histórico de alterações</h5>
+          {changes.length === 0 ? (
+            <p className="text-muted-foreground">Sem alterações ainda.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {changes.map((change) => (
+                <li key={change.id} className="space-y-0.5 py-2">
+                  <p className="break-words">
+                    <strong>{FIELD_LABELS[change.campo] ?? change.campo}:</strong> de{" "}
+                    {written(change.campo, change.valorAnterior)} para {written(change.campo, change.valorNovo)}
+                  </p>
+                  {change.motivo && <p className="text-muted-foreground">Motivo: {change.motivo}</p>}
+                  <p className="text-sm text-muted-foreground">
+                    {format(new Date(change.createdAt), "dd/MM/yyyy 'às' HH:mm")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
-    </div>
+    </li>
   );
 }

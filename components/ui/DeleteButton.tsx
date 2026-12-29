@@ -1,8 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 interface DeleteButtonProps {
   itemType: "patient" | "note";
@@ -13,43 +16,45 @@ interface DeleteButtonProps {
 
 export function DeleteButton({ itemType, itemId, itemName, redirectTo }: DeleteButtonProps) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const isPatient = itemType === "patient";
 
   const handleDelete = async () => {
-    const confirmMessage =
-      itemType === "patient"
-        ? `Tem certeza que deseja excluir o paciente "${itemName}"? Todas as anotações também serão excluídas.`
-        : `Tem certeza que deseja excluir esta anotação?`;
-
-    if (!confirm(confirmMessage)) return;
-
     setIsDeleting(true);
     try {
-      const url = itemType === "patient" ? `/api/patients/${itemId}` : `/api/notes/${itemId}`;
+      const url = isPatient ? `/api/patients/${itemId}` : `/api/notes/${itemId}`;
+      const response = await fetch(url, { method: "DELETE" });
+      if (!response.ok) throw new Error();
 
-      const response = await fetch(url, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) throw new Error("Erro ao deletar");
-
+      toast.success(isPatient ? "Paciente movido para a lixeira." : "Anotação movida para a lixeira.");
       router.push(redirectTo);
       router.refresh();
-    } catch (error) {
-      console.error(error);
-      alert("Erro ao deletar");
+    } catch {
+      toast.error("Não foi possível excluir. Confira a internet e tente de novo.");
+      setOpen(false);
       setIsDeleting(false);
     }
   };
 
   return (
-    <button
-      onClick={handleDelete}
-      disabled={isDeleting}
-      className="p-2 text-red-400 hover:bg-red-950 rounded-lg transition-colors disabled:opacity-50"
-      title={`Excluir ${itemType === "patient" ? "paciente" : "anotação"}`}
-    >
-      <Trash2 size={20} />
-    </button>
+    <>
+      <Button variant="destructive-outline" disabled={isDeleting} onClick={() => setOpen(true)}>
+        <Trash2 aria-hidden />
+        {isPatient ? "Excluir paciente" : "Excluir anotação"}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={isPatient ? `Excluir o paciente ${itemName}?` : "Excluir esta anotação?"}
+        confirmLabel={isDeleting ? "Excluindo..." : "Sim, excluir"}
+        onConfirm={handleDelete}
+        busy={isDeleting}
+      >
+        {isPatient
+          ? `${itemName} vai para a lixeira, com as anotações e os medicamentos. Dá para restaurar depois.`
+          : `A anotação de ${itemName} vai para a lixeira. Dá para restaurar depois.`}
+      </ConfirmDialog>
+    </>
   );
 }
