@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { DailyNoteForm } from "@/components/notes/DailyNoteForm";
 import { Page, PageHeader } from "@/components/ui/page";
 import { prisma } from "@/lib/prisma";
@@ -21,7 +21,7 @@ export default async function EditNotePage({
   const note = await prisma.dailyNote.findUnique({
     where: { id: noteId },
     include: {
-      patient: true,
+      patient: { include: comAcesso(user.id) },
       hourlyNotes: {
         where: { deletedAt: null },
         orderBy: { hora: 'asc' },

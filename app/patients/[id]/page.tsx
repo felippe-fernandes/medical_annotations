@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
@@ -29,6 +29,7 @@ export default async function PatientDetailPage({
   const patient = await prisma.patient.findUnique({
     where: { id },
     include: {
+      ...comAcesso(user.id),
       dailyNotes: {
         where: { deletedAt: null },
         orderBy: { data: 'desc' },

@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +22,7 @@ export async function PUT(
 
   const existingMed = await prisma.medication.findUnique({
     where: { id },
-    include: { patient: true },
+    include: { patient: { include: comAcesso(user.id) } },
   });
 
   if (!existingMed || !pode(user.id, "cuidadora", existingMed.patient) || existingMed.deletedAt || existingMed.patient.deletedAt) {
@@ -122,7 +122,7 @@ export async function DELETE(
 
   const existingMed = await prisma.medication.findUnique({
     where: { id },
-    include: { patient: true },
+    include: { patient: { include: comAcesso(user.id) } },
   });
 
   if (!existingMed || !pode(user.id, "admin", existingMed.patient) || existingMed.deletedAt || existingMed.patient.deletedAt) {

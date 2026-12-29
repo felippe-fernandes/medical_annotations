@@ -4,6 +4,7 @@
 import { GET } from '../route'
 import { getUser } from '@/lib/auth/session'
 import { prisma } from '@/lib/prisma'
+import { activePatient } from '@/lib/db/scope'
 
 jest.mock('@/lib/prisma')
 jest.mock('@/lib/auth/session', () => ({ getUser: jest.fn() }))
@@ -55,7 +56,7 @@ describe('/api/today', () => {
     await get('date=2026-03-10')
 
     const [{ where, select }] = (prisma.patient.findMany as jest.Mock).mock.calls[0]
-    expect(where).toMatchObject({ userId: 'u1', deletedAt: null })
+    expect(where).toEqual(activePatient('u1', 'parente'))
     expect(select.dailyNotes.where).toEqual({
       deletedAt: null,
       data: { gte: new Date('2026-03-04T00:00:00.000Z'), lte: new Date('2026-03-10T23:59:59.999Z') },

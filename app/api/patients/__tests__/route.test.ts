@@ -1,5 +1,6 @@
 import { GET, POST } from '../route'
 import { prisma } from '@/lib/prisma'
+import { activePatient } from '@/lib/db/scope'
 import { getUser } from '@/lib/auth/session'
 
 jest.mock('@/lib/prisma')
@@ -46,7 +47,7 @@ describe('/api/patients', () => {
       expect(response.status).toBe(200)
       expect(data).toEqual(mockPatients)
       expect(prisma.patient.findMany).toHaveBeenCalledWith({
-        where: { userId: mockUser.id, deletedAt: null },
+        where: activePatient(mockUser.id, 'parente'),
         orderBy: { createdAt: 'desc' },
         include: {
           _count: {

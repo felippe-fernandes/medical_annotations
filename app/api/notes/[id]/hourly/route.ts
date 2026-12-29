@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -33,7 +33,7 @@ export async function POST(
 
     const dailyNote = await prisma.dailyNote.findUnique({
       where: { id },
-      include: { patient: true }
+      include: { patient: { include: comAcesso(user.id) } }
     });
 
     if (!dailyNote) {

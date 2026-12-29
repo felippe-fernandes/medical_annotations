@@ -1,5 +1,5 @@
 import { audited, type AuditEntity } from "@/lib/db/audit";
-import { activeNote, activePatient, anyPatient } from "@/lib/db/scope";
+import { activeNote, activePatient, anyPatient, ownPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { format } from "date-fns";
 
@@ -16,7 +16,7 @@ export interface TrashItem {
   deletedAt: string;
 }
 
-export type TrashResult = "ok" | "not_found" | "conflict";
+export type TrashResult = "ok" | "not_found" | "forbidden" | "conflict";
 
 const trashed = { deletedAt: { not: null } };
 
@@ -122,6 +122,9 @@ export async function restoreFromTrash(userId: string, kind: TrashKind, id: stri
 /** Exclusão definitiva: só o que já está na lixeira, e o banco apaga os filhos junto. */
 export async function purgeFromTrash(userId: string, kind: TrashKind, id: string): Promise<TrashResult> {
   if (!(await findTrashed(userId, kind, id))) return "not_found";
+  // Ser admin não basta: excluir de vez é só de quem criou o paciente.
+  const own = await prisma.patient.findFirst({ where: { ...ownPatient(userId), ...patientOf(kind, id) }, select: { id: true } });
+  if (!own) return "forbidden";
 
   const where = { id, ...trashed };
   await audited<{ id: string }>(userId, "purge", entities[kind], (tx) => {
@@ -131,6 +134,14 @@ export async function purgeFromTrash(userId: string, kind: TrashKind, id: string
     return tx.medication.delete({ where });
   });
   return "ok";
+}
+
+/** O paciente a que o item pertence. */
+function patientOf(kind: TrashKind, id: string) {
+  if (kind === "patients") return { id };
+  if (kind === "notes") return { dailyNotes: { some: { id } } };
+  if (kind === "hourly") return { dailyNotes: { some: { hourlyNotes: { some: { id } } } } };
+  return { medications: { some: { id } } };
 }
 
 function findTrashed(userId: string, kind: TrashKind, id: string): Promise<{ id: string } | null> {

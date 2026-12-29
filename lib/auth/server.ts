@@ -1,6 +1,8 @@
 import { sendEmail } from "@/lib/auth/email";
 import { hashPassword, verifyAnyPassword } from "@/lib/auth/password";
 import { authUrls } from "@/lib/auth/url";
+import { linkInvites } from "@/lib/db/invites";
+import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -40,6 +42,16 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: 30 * DAY, updateAge: DAY },
+  databaseHooks: {
+    session: {
+      create: {
+        after: async (session) => {
+          // Se falhar, a pessoa entra mesmo assim e o próximo login tenta de novo.
+          await linkInvites(session.userId).catch((error) => captureError(error, "auth:vincular-convite"));
+        },
+      },
+    },
+  },
   // No banco, porque em serverless a memória não é compartilhada entre instâncias.
   rateLimit: {
     enabled: true,
