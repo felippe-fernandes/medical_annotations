@@ -19,6 +19,7 @@ interface Ids {
   note: string;
   hourly: string;
   medication: string;
+  appointment: string;
   /** Dois remédios que quem criou já pôs na lixeira: um para restaurar, um para apagar de vez. */
   restorable: string;
   purgeable: string;
@@ -47,6 +48,9 @@ const STEPS: Step[] = [
   { name: "tirar registro por horário", min: "cuidadora", send: (r, i) => r.delete(`/api/notes/${i.note}/hourly/${i.hourly}`), denied: 403 },
   { name: "criar remédio", min: "cuidadora", send: (r, i) => r.post("/api/medications", { data: { patientId: i.patient, nome: "outro", dosagem: "1mg", frequencia: "1x" } }), denied: 404 },
   { name: "editar remédio", min: "cuidadora", send: (r, i) => r.put(`/api/medications/${i.medication}`, { data: { dosagem: "20mg" } }), denied: 404 },
+  { name: "marcar consulta", min: "cuidadora", send: (r, i) => r.post("/api/appointments", { data: { patientId: i.patient, date: day(-5), time: "09:00" } }), denied: 404 },
+  { name: "editar consulta", min: "cuidadora", send: (r, i) => r.put(`/api/appointments/${i.appointment}`, { data: { date: day(-6), time: "09:30" } }), denied: 404 },
+  { name: "cancelar consulta", min: "cuidadora", send: (r, i) => r.put(`/api/appointments/${i.appointment}`, { data: { status: "cancelada" } }), denied: 404 },
   { name: "resumo com IA", min: "cuidadora", send: (r, i) => r.post("/api/ai/resumo", { data: { patientId: i.patient } }), denied: 404 },
   { name: "editar paciente", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}`, { data: { nome: i.name } }), denied: 404 },
   { name: "convidar", min: "admin", send: (r, i) => r.post(`/api/patients/${i.patient}/members`, { data: { email: newEmail("convidada"), nivel: "parente" } }), denied: 404 },
@@ -79,7 +83,8 @@ async function seed(owner: Page, role: Role): Promise<Ids> {
   const restorable = await med("lixo-restauravel");
   const purgeable = await med("lixo-descartavel");
   for (const id of [restorable, purgeable]) expect((await api.delete(`/api/medications/${id}`)).ok()).toBe(true);
-  return { patient, name, note, hourly, medication, restorable, purgeable, member: "" };
+  const appointment = await created(await api.post("/api/appointments", { data: { patientId: patient, date: day(-3), time: "10:00" } }));
+  return { patient, name, note, hourly, medication, appointment, restorable, purgeable, member: "" };
 }
 
 test("cada nível faz o que pode e nada além, e quem foi removida não vê nada", async ({ browser }) => {

@@ -99,6 +99,21 @@ export async function POST(request: Request) {
       }))
     }));
 
+    // Só o que ajuda o médico e foi digitado: sem profissional nem local.
+    const appointments = await prisma.appointment.findMany({
+      // As datas já passaram por noteDateRange: ou estão vazias ou são AAAA-MM-DD.
+      where: {
+        patientId: patient.id,
+        status: "realizada",
+        date: { ...(startDate && { gte: startDate }), ...(endDate && { lte: endDate }) },
+      },
+      orderBy: [{ date: "asc" }, { time: "asc" }],
+      select: { date: true, specialty: true, notes: true },
+    });
+    const appointmentsBlock = appointments.length
+      ? `\n\nCONSULTAS REALIZADAS NO PERÍODO (liste-as em "Saúde/Consultas" na data de cada uma; não acrescente nada que não esteja aqui):\n${JSON.stringify(appointments)}`
+      : "";
+
     const groq = new Groq({
       apiKey: process.env.GROQ_API_KEY,
       timeout: 50_000,
@@ -159,7 +174,7 @@ INSTRUÇÕES CRÍTICAS:
 - NÃO faça diagnóstico, interpretação clínica nem recomendação de conduta
 
 ANOTAÇÕES DO PACIENTE:
-${JSON.stringify(notesData)}
+${JSON.stringify(notesData)}${appointmentsBlock}
 
 Gere o relatório completo seguindo o formato acima, sendo fiel às informações registradas.`;
 

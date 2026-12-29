@@ -44,6 +44,7 @@ describe('/api/ai/resumo', () => {
     jest.clearAllMocks()
     process.env.GROQ_API_KEY = 'synthetic-key'
     ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(patient)
+    ;(prisma.appointment.findMany as jest.Mock).mockResolvedValue([])
     mockCreate.mockResolvedValue(answer('## Relatório sintético'))
   })
 
@@ -117,5 +118,23 @@ describe('/api/ai/resumo', () => {
     mockCreate.mockResolvedValue(answer('   '))
     const empty = await call({ patientId: 'p1' })
     expect(empty.status).toBe(502)
+  })
+
+  it('sends the consultations held in the period, without professional or place', async () => {
+    ;(prisma.appointment.findMany as jest.Mock).mockResolvedValue([{ date: '2026-12-18', specialty: 'Neurologia', notes: 'retorno' }])
+
+    await call({ patientId: 'p1', startDate: '2026-12-01', endDate: '2026-12-31' })
+
+    expect((prisma.appointment.findMany as jest.Mock).mock.calls[0][0]).toMatchObject({
+      where: { patientId: 'p1', status: 'realizada', date: { gte: '2026-12-01', lte: '2026-12-31' } },
+      select: { date: true, specialty: true, notes: true },
+    })
+    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('CONSULTAS REALIZADAS NO PERÍODO')
+  })
+
+  it('says nothing about consultations when there is none', async () => {
+    await call({ patientId: 'p1' })
+
+    expect(mockCreate.mock.calls[0][0].messages[1].content).not.toContain('CONSULTAS REALIZADAS')
   })
 })

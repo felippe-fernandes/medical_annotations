@@ -8,11 +8,13 @@ export interface ReportNote {
 
 export const CONSULT_TAG = "Consulta médica";
 
-/** O dia da última anotação marcada como consulta, sem contar as de depois de hoje. */
-export const lastConsultDay = (notes: ReportNote[], today: string) =>
-  notes
-    .filter((note) => note.day <= today && note.tags.includes(CONSULT_TAG))
-    .map((note) => note.day)
+/**
+ * O dia da última consulta: anotação marcada como consulta ou consulta realizada na agenda,
+ * sem contar o que é depois de hoje.
+ */
+export const lastConsultDay = (notes: ReportNote[], today: string, consultDays: string[] = []) =>
+  [...notes.filter((note) => note.tags.includes(CONSULT_TAG)).map((note) => note.day), ...consultDays]
+    .filter((day) => day <= today)
     .sort()
     .at(-1) ?? null;
 

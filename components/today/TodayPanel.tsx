@@ -8,10 +8,11 @@ import { Card } from "@/components/ui/card";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { formatLocalDate } from "@/lib/dateUtils";
-import { longDay, shortDay } from "@/lib/friendlyDate";
+import { appointmentDay, longDay, shortDay } from "@/lib/friendlyDate";
+import { appointmentTitle } from "@/lib/appointments";
 import type { DayNote, TodayPatient } from "@/lib/types/today";
 import { fetchWithAuth } from "@/lib/utils/api";
-import { Check, Clock, Moon, Pencil, Pill, Plus, Sun, Users } from "lucide-react";
+import { CalendarClock, Check, Clock, Moon, Pencil, Pill, Plus, Sun, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -80,7 +81,7 @@ export function TodayPanel() {
           )}
           {/* Quem falta anotar vem primeiro. */}
           {[...pending, ...patients.filter((p) => p.todayNote)].map((patient) => (
-            <PatientDay key={patient.id} patient={patient} />
+            <PatientDay key={patient.id} patient={patient} today={today} />
           ))}
         </>
       )}
@@ -88,7 +89,7 @@ export function TodayPanel() {
   );
 }
 
-function PatientDay({ patient }: { patient: TodayPatient }) {
+function PatientDay({ patient, today }: { patient: TodayPatient; today: string | null }) {
   const note = patient.todayNote;
   const hasWeek = patient.week.some((day) => day.note);
 
@@ -115,6 +116,21 @@ function PatientDay({ patient }: { patient: TodayPatient }) {
         </div>
 
         <SharedBadge shared={patient.compartilhado} />
+
+        {patient.nextAppointment && today && (
+          <Link
+            href={`/patients/${patient.id}#consultas`}
+            className="flex min-h-11 gap-3 rounded-lg border border-primary bg-primary-soft p-3"
+          >
+            <CalendarClock aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">
+              <strong>
+                Consulta {appointmentDay(patient.nextAppointment.date, today)} às {patient.nextAppointment.time}
+              </strong>
+              <span className="block">{appointmentTitle(patient.nextAppointment)}</span>
+            </span>
+          </Link>
+        )}
 
         {note && <DayState note={note} />}
 

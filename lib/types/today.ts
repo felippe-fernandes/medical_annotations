@@ -15,6 +15,8 @@ export interface TodayPatient {
   podeAnotar: boolean;
   compartilhado: Compartilhamento;
   todayNote: DayNote | null;
+  /** A consulta marcada mais perto, de hoje em diante. */
+  nextAppointment: { date: string; time: string; specialty: string | null; professional: string | null } | null;
   /** Os sete dias que terminam hoje, do mais recente ao mais antigo. */
   week: { date: string; note: DayNote | null }[];
   medications: { id: string; nome: string; dosagem: string; frequencia: string }[];

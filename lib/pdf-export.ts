@@ -1,4 +1,5 @@
-import { parseDateToLocal } from "@/lib/dateUtils";
+import { appointmentTitle } from "@/lib/appointments";
+import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import type { DailyNote, PatientData } from "@/lib/types";
 import { sanitizeFileName } from "@/lib/utils/security";
 import { endOfDay, format, startOfDay } from "date-fns";
@@ -111,7 +112,54 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   yPosition += cardHeight - (patient.dataNascimento ? 23 : 16);
 
+  // Só o que foi digitado: as realizadas no período e a próxima marcada.
+  const today = formatLocalDate(new Date());
+  const inPeriod = (day: string) =>
+    !(options.startDate && options.endDate) ||
+    (day >= formatLocalDate(options.startDate) && day <= formatLocalDate(options.endDate));
+  const byWhen = [...(patient.appointments ?? [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  const held = byWhen.filter((a) => a.status === "realizada" && inPeriod(a.date));
+  const next = byWhen.find((a) => a.status === "agendada" && a.date >= today);
+
+  if (held.length > 0 || next) {
+    const write = (text: string, indent: number, bold = false) => {
+      doc.setFont("helvetica", bold ? "bold" : "normal");
+      (doc.splitTextToSize(text, contentWidth - indent) as string[]).forEach((line) => {
+        if (yPosition > 270) {
+          doc.addPage();
+          yPosition = 20;
+        }
+        doc.text(line, margin + indent, yPosition);
+        yPosition += 5;
+      });
+      doc.setFont("helvetica", "normal");
+    };
+    const appointment = (a: (typeof byWhen)[number]) => {
+      write(`${a.date.split("-").reverse().join("/")} às ${a.time}: ${appointmentTitle(a)}`, 0, true);
+      if (a.place) write(`Local: ${a.place}`, 4);
+      if (a.notes) write(a.notes, 4);
+      yPosition += 3;
+    };
+
+    yPosition += 12;
+    doc.setFontSize(16);
+    doc.setTextColor(30, 58, 138);
+    doc.text("Consultas", margin, yPosition);
+    yPosition += 8;
+    doc.setFontSize(10);
+    doc.setTextColor(51, 65, 85);
+    held.forEach(appointment);
+    if (next) {
+      write("Próxima consulta marcada:", 0);
+      appointment(next);
+    }
+  }
+
   yPosition += 12;
+  if (yPosition > 250) {
+    doc.addPage();
+    yPosition = 20;
+  }
   doc.setFontSize(16);
   doc.setTextColor(30, 58, 138);
   doc.text("Histórico de Anotações", margin, yPosition);
