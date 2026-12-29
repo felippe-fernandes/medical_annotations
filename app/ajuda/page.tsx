@@ -28,6 +28,14 @@ const TOPICS = [
     ],
   },
   {
+    title: "Consultas",
+    steps: [
+      "Abra a pessoa em “Pacientes” e toque em “Marcar consulta”. Só a data e a hora são obrigatórias.",
+      "A próxima aparece no Início e na ficha. No dia, toque em “Marcar como realizada”.",
+      "Consulta não se apaga: “Cancelar consulta” guarda em “Anteriores e canceladas”, e o “Histórico” mostra cada mudança.",
+    ],
+  },
+  {
     title: "Levar para o médico (PDF e resumo com IA)",
     steps: [
       "Abra a pessoa em “Pacientes” e procure “Relatórios para o médico”.",

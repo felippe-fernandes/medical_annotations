@@ -37,7 +37,7 @@ it('quem viu o tour antigo vê só o que entrou depois', async () => {
 
   expect(await screen.findByText(`Passo 1 de ${stepsFor(false, 1).length}`)).toBeInTheDocument()
   expect(screen.queryByText('Boas-vindas')).not.toBeInTheDocument()
-  expect(screen.getByRole('dialog')).toHaveTextContent('Administrador, Anotador ou Leitor')
+  expect(screen.getByRole('dialog')).toHaveTextContent(stepsFor(false, 1)[0].text)
 })
 
 it('não abre para quem está em dia, mas abre inteiro quando a pessoa pede', async () => {

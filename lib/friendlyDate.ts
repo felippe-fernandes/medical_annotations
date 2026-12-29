@@ -28,3 +28,14 @@ export function ageOn(birth: string, today: string): number | null {
   const age = today.slice(5) < birth.slice(5) ? years - 1 : years;
   return age >= 0 ? age : null;
 }
+
+/** "hoje", "amanhã" ou "quinta-feira, 2 de janeiro" (com o ano só quando não é o atual). */
+export function appointmentDay(day: string, today: string): string {
+  const date = parseLocalDate(day);
+  const reference = parseLocalDate(today);
+  const distance = differenceInCalendarDays(date, reference);
+  if (distance === 0) return "hoje";
+  if (distance === 1) return "amanhã";
+  const year = date.getFullYear() === reference.getFullYear() ? "" : " 'de' yyyy";
+  return format(date, `EEEE, d 'de' MMMM${year}`, { locale: ptBR });
+}

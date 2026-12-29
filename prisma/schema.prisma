@@ -19,6 +19,7 @@ model Patient {
   dailyNotes     DailyNote[]
   medications    Medication[]
   members        PatientMember[]
+  appointments   Appointment[]
 
   @@index([userId])
   @@map("patients")
@@ -249,4 +250,50 @@ model UserPreference {
   updatedAt DateTime @updatedAt
 
   @@map("user_preferences")
+}
+
+/// Consulta. Data e hora ficam como foram digitadas, no relógio do lugar: sem fuso para deslocar.
+/// Não há exclusão: consulta que não vai acontecer é cancelada.
+model Appointment {
+  id           String             @id @default(cuid())
+  patientId    String
+  /// AAAA-MM-DD.
+  date         String
+  /// HH:MM.
+  time         String
+  professional String?
+  specialty    String?
+  place        String?
+  notes        String?
+  /// agendada, realizada ou cancelada (lib/appointments.ts).
+  status       String             @default("agendada")
+  createdById  String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  events       AppointmentEvent[]
+
+  @@index([patientId, date])
+  @@map("appointments")
+}
+
+/// Como a consulta estava antes de cada mudança. Só cresce.
+model AppointmentEvent {
+  id            String      @id @default(cuid())
+  appointmentId String
+  /// editada, realizada, cancelada ou reaberta.
+  action        String
+  date          String
+  time          String
+  professional  String?
+  specialty     String?
+  place         String?
+  notes         String?
+  status        String
+  authorId      String
+  createdAt     DateTime    @default(now())
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId, createdAt])
+  @@map("appointment_events")
 }

@@ -5,8 +5,8 @@ import type { Nivel } from "@/lib/db/scope";
  * Os valores do banco são os antigos; só o nome mostrado mudou.
  */
 export const NIVEIS_NA_TELA: { value: Nivel; label: string; explica: string }[] = [
-  { value: "parente", label: "Leitor", explica: "Só vê as anotações e os remédios, e gera PDF." },
-  { value: "cuidadora", label: "Anotador", explica: "Também anota, edita, cuida dos remédios e pede o resumo com IA." },
+  { value: "parente", label: "Leitor", explica: "Só vê as anotações, as consultas e os remédios, e gera PDF." },
+  { value: "cuidadora", label: "Anotador", explica: "Também anota, edita, cuida dos remédios e das consultas e pede o resumo com IA." },
   { value: "admin", label: "Administrador", explica: "Também exclui, usa a lixeira, edita o paciente e convida pessoas." },
 ];
 

@@ -29,6 +29,10 @@ export async function GET() {
               versions: { orderBy: { replacedAt: "asc" } },
             },
           },
+          appointments: {
+            orderBy: [{ date: "asc" }, { time: "asc" }],
+            include: { events: { orderBy: { createdAt: "asc" } } },
+          },
           medications: {
             orderBy: { createdAt: "asc" },
             include: { changes: { orderBy: { createdAt: "asc" } } },

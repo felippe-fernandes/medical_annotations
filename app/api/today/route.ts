@@ -42,6 +42,12 @@ export async function GET(request: Request) {
           orderBy: { data: "desc" },
           select: { id: true, data: true, humor: true, horaAcordou: true, horaDormiu: true },
         },
+        appointments: {
+          where: { status: "agendada", date: { gte: date } },
+          orderBy: [{ date: "asc" }, { time: "asc" }],
+          take: 1,
+          select: { date: true, time: true, specialty: true, professional: true },
+        },
         medications: {
           where: { deletedAt: null, ativo: true },
           orderBy: { createdAt: "asc" },
@@ -51,13 +57,14 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({
-      patients: patients.map(({ dailyNotes, userId, members, _count, ...patient }) => {
+      patients: patients.map(({ dailyNotes, appointments, userId, members, _count, ...patient }) => {
         const byDay = new Map(dailyNotes.map(({ data, ...note }) => [data.toISOString().slice(0, 10), note]));
         return {
           ...patient,
           podeAnotar: pode(user.id, "cuidadora", { userId, members }),
           compartilhado: compartilhamento(user.id, { userId, _count }),
           todayNote: byDay.get(date) ?? null,
+          nextAppointment: appointments[0] ?? null,
           week: days.map((d) => ({ date: d, note: byDay.get(d) ?? null })),
         };
       }),

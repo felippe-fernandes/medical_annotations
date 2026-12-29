@@ -10,7 +10,7 @@ import { useState } from "react";
 const day = (value: string) => value.split("-").reverse().join("/");
 
 /** Período e marcações dos relatórios: os mesmos no PDF e no resumo com IA. */
-export function useReportFilters(notes: ReportNote[]) {
+export function useReportFilters(notes: ReportNote[], consultDays: string[] = []) {
   const today = useToday() ?? "";
   const [preset, setPreset] = useState<Preset>("tudo");
   const [start, setStart] = useState("");
@@ -19,7 +19,7 @@ export function useReportFilters(notes: ReportNote[]) {
   const [endInvalid, setEndInvalid] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
 
-  const consult = lastConsultDay(notes, today);
+  const consult = lastConsultDay(notes, today, consultDays);
   const custom = preset === "datas";
   const range = custom ? { start, end } : presetRange(preset, today, consult);
   const availableTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
@@ -53,7 +53,7 @@ export function useReportFilters(notes: ReportNote[]) {
         />
         {!consult && (
           <p className="text-sm text-muted-foreground">
-            Para usar “desde a última consulta”, marque “Consulta médica” no dia da consulta.
+            Para usar “desde a última consulta”, marque uma consulta como realizada ou o dia como “Consulta médica”.
           </p>
         )}
         {custom && (

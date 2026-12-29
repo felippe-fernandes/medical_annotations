@@ -6,7 +6,12 @@ import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { AISummaryDialog } from "./AiSummaryDialog";
 
-export function GerarResumoIAButton(props: { patientId: string; patientName: string; notes: ReportNote[] }) {
+export function GerarResumoIAButton(props: {
+  patientId: string;
+  patientName: string;
+  notes: ReportNote[];
+  consultDays?: string[];
+}) {
   const [open, setOpen] = useState(false);
 
   return (

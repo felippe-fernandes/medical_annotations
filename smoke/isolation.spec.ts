@@ -13,6 +13,7 @@ interface Ids {
   note: string;
   hourly: string;
   medication: string;
+  appointment: string;
 }
 
 interface Attack {
@@ -53,6 +54,8 @@ const ATTACKS: Attack[] = [
   { route: "/api/today", method: "get", url: () => `/api/today?date=${new Date().toISOString().slice(0, 10)}`, intruder: 200 },
   { route: "/api/tour", method: "get", url: () => "/api/tour", intruder: 200 },
   { route: "/api/tour", method: "post", url: () => "/api/tour", intruder: 200 },
+  { route: "/api/appointments", method: "post", url: () => "/api/appointments", data: (i) => ({ patientId: i.patient, date: "2027-01-10", time: "10:00" }), intruder: 404 },
+  { route: "/api/appointments/[id]", method: "put", url: (i) => `/api/appointments/${i.appointment}`, data: () => ({ status: "cancelada" }), intruder: 404 },
   // Cada pessoa só muda a própria aparência.
   { route: "/api/preferences", method: "put", url: () => "/api/preferences", data: () => ({ theme: "dark" }), intruder: 200 },
   { route: "/api/export", method: "get", url: () => "/api/export", intruder: 200 },
@@ -76,7 +79,11 @@ async function seedOwner(owner: Page): Promise<Ids> {
   await createMedication(owner, patient, `${SECRET}remedio`);
   const noteData = await (await owner.request.get(`/api/notes/${note}`)).json();
   const medications = await (await owner.request.get(`/api/medications?patientId=${patient}`)).json();
-  return { patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id };
+  const appointment = await owner.request.post("/api/appointments", {
+    data: { patientId: patient, date: "2027-01-10", time: "10:00", specialty: `${SECRET}consulta` },
+  });
+  expect(appointment.status()).toBe(201);
+  return { patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
 }
 
 /** Os dados do dono como estão no banco, sem a auditoria (que cresce a cada exportação). */
