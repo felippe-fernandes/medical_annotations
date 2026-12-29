@@ -55,6 +55,7 @@ export default async function EditNotePage({
           detalhesExtras: note.detalhesExtras,
           tags: note.tags,
           hourlyNotes: note.hourlyNotes,
+          updatedAt: note.updatedAt,
         }}
       />
     </Page>

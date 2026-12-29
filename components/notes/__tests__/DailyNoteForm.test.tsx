@@ -277,15 +277,88 @@ describe('rascunho neste aparelho', () => {
     expect(stored()).toEqual([])
   })
 
-  it('não passa por cima de uma anotação que mudou no servidor', () => {
-    const view = reopen({ initialData: note })
+  const opened = { ...note, updatedAt: '2026-03-10T15:00:00.000Z' }
+  const changed = { ...note, detalhesExtras: 'escrito por outra pessoa', updatedAt: '2026-03-10T16:00:00.000Z' }
+  /** A rota recusa a versão antiga e aceita a atual, como a de verdade. */
+  const server = () =>
+    mockFetch((call) =>
+      call.body.versao === changed.updatedAt ? reply(200, { ...changed, ...call.body }) : reply(409, { atual: changed })
+    )
+
+  it('avisa quando a anotação mudou, sem perder o que foi digitado', async () => {
+    server()
+    render(<DailyNoteForm patientId="p1" initialData={opened} />)
+    fireEvent.change(details(), { target: { value: 'meu texto' } })
+    submit()
+
+    expect(await screen.findByRole('dialog', { name: 'Esta anotação mudou' })).toHaveTextContent('escrito por outra pessoa')
+    expect(details().value).toBe('meu texto')
+    expect(calls[0].body.versao).toBe(opened.updatedAt)
+    expect(mockRouter.push).not.toHaveBeenCalled()
+  })
+
+  it('grava por cima só quando a pessoa escolhe', async () => {
+    server()
+    render(<DailyNoteForm patientId="p1" initialData={opened} />)
+    fireEvent.change(details(), { target: { value: 'meu texto' } })
+    submit()
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar a minha por cima' }))
+
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalled())
+    expect(calls[1].body).toMatchObject({ versao: changed.updatedAt, detalhesExtras: 'meu texto' })
+  })
+
+  it('não avisa quando salvaram sem mudar nada', async () => {
+    const untouched = { ...note, updatedAt: '2026-03-10T16:00:00.000Z' }
+    mockFetch((call) =>
+      call.body.versao === untouched.updatedAt ? reply(200, { ...untouched, ...call.body }) : reply(409, { atual: untouched })
+    )
+    render(<DailyNoteForm patientId="p1" initialData={opened} />)
+    fireEvent.change(details(), { target: { value: 'meu texto' } })
+    submit()
+
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('pode ficar com a que está salva', async () => {
+    server()
+    render(<DailyNoteForm patientId="p1" initialData={opened} />)
+    fireEvent.change(details(), { target: { value: 'meu texto' } })
+    submit()
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar a que está salva' }))
+
+    await waitFor(() => expect(details().value).toBe('escrito por outra pessoa'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(calls).toHaveLength(1)
+    expect(stored()).toEqual([])
+  })
+
+  it('recupera o rascunho de uma anotação que mudou e compara antes de gravar', async () => {
+    const view = reopen({ initialData: opened })
     fireEvent.change(details(), { target: { value: 'edição que ficou no aparelho' } })
     view.unmount()
+    server()
 
-    reopen({ initialData: { ...note, detalhesExtras: 'alterado em outro aparelho' } })
+    // Reabrir duas vezes: o aviso não pode sumir entre uma e outra.
+    render(<DailyNoteForm patientId="p1" initialData={changed} />).unmount()
+    render(<DailyNoteForm patientId="p1" initialData={changed} />)
 
-    expect(details().value).toBe('alterado em outro aparelho')
-    expect(screen.queryByText('Recuperamos o que você não tinha salvo.')).not.toBeInTheDocument()
+    expect(details().value).toBe('edição que ficou no aparelho')
+    expect(screen.getByText(/A anotação mudou depois disso/)).toBeInTheDocument()
+    submit()
+    expect(await screen.findByRole('dialog', { name: 'Esta anotação mudou' })).toHaveTextContent('escrito por outra pessoa')
+  })
+
+  it('não volta campos antigos quando o rascunho era só um registro por horário', () => {
+    const view = reopen({ initialData: opened })
+    addHourly('ficou no aparelho')
+    view.unmount()
+
+    reopen({ initialData: changed })
+
+    expect(details().value).toBe('escrito por outra pessoa')
+    expect(screen.getByText('ficou no aparelho')).toBeInTheDocument()
   })
 
   it('não envia se há um registro digitado e não adicionado', async () => {

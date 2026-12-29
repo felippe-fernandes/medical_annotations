@@ -2,6 +2,8 @@
  * Rascunho da anotação, guardado só neste aparelho, para nada se perder ao fechar a tela.
  * Tem conteúdo médico: sai ao salvar, ao descartar, ao tocar em "Sair" e depois de 7 dias.
  */
+import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
+
 const PREFIX = "medical-notes:rascunho:";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -18,6 +20,8 @@ export interface NoteDraft {
   savedAt: number;
   /** Como a anotação estava no servidor quando a edição começou. `null` em anotação nova. */
   base: string | null;
+  /** `updatedAt` da anotação que está em `base`, para o servidor notar se ela mudou. */
+  versao?: string;
   fields: NoteFields;
   /** Registros por horário que ainda não foram salvos. */
   hourly: { hora: string; descricao: string }[];
@@ -25,6 +29,23 @@ export interface NoteDraft {
   hora: string;
   descricao: string;
 }
+
+/** A anotação como veio do servidor, no formato dos campos da tela. */
+export const noteFields = (note?: {
+  data?: Date | string;
+  horaAcordou?: string | null;
+  horaDormiu?: string | null;
+  humor?: number | null;
+  detalhesExtras?: string | null;
+  tags?: string[];
+}): NoteFields => ({
+  data: formatLocalDate(note?.data ? parseDateToLocal(note.data) : new Date()),
+  horaDormiu: note?.horaDormiu || "",
+  horaAcordou: note?.horaAcordou || "",
+  humor: note?.humor?.toString() || "",
+  detalhesExtras: note?.detalhesExtras || "",
+  tags: note?.tags || [],
+});
 
 export const fingerprint = (f: NoteFields) =>
   JSON.stringify([f.data, f.horaAcordou, f.horaDormiu, f.humor, f.detalhesExtras, f.tags]);
