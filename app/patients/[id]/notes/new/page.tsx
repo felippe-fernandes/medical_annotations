@@ -1,6 +1,6 @@
 import { DailyNoteForm } from "@/components/notes/DailyNoteForm";
 import { Page, PageHeader } from "@/components/ui/page";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
 import { notFound, redirect } from "next/navigation";
@@ -19,7 +19,7 @@ export default async function NewNotePage({
   }
 
   const patient = await prisma.patient.findFirst({
-    where: { id, ...ownedPatient(user.id) },
+    where: { id, ...activePatient(user.id, "cuidadora") },
     include: { dailyNotes: { where: { deletedAt: null }, select: { id: true, data: true } } },
   });
 

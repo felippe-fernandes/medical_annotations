@@ -1,5 +1,5 @@
 import { noteDateRange } from "@/lib/dateUtils";
-import { ownedHourlyNote, ownedNote, ownedPatient } from "@/lib/db/scope";
+import { activeHourlyNote, activeNote, activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
 import { startOfDay, subDays } from "date-fns";
@@ -33,20 +33,20 @@ export async function GET(request: Request) {
   const { gte: startDate, lte: endDate } = range;
 
   const totalPatients = await prisma.patient.count({
-    where: ownedPatient(user.id),
+    where: activePatient(user.id, "parente"),
   });
 
   const totalNotes = await prisma.dailyNote.count({
-    where: ownedNote(user.id),
+    where: activeNote(user.id, "parente"),
   });
 
   const totalHourlyNotes = await prisma.hourlyNote.count({
-    where: ownedHourlyNote(user.id),
+    where: activeHourlyNote(user.id, "parente"),
   });
 
   const filteredNotes = await prisma.dailyNote.count({
     where: {
-      ...ownedNote(user.id),
+      ...activeNote(user.id, "parente"),
       data: {
         gte: startDate,
         lte: endDate,
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 
   const todayNotes = await prisma.dailyNote.count({
     where: {
-      ...ownedNote(user.id),
+      ...activeNote(user.id, "parente"),
       data: todayRange,
     },
   });
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
   const sevenDaysAgo = startOfDay(subDays(new Date(), 7));
   const recentNotes = await prisma.dailyNote.count({
     where: {
-      ...ownedNote(user.id),
+      ...activeNote(user.id, "parente"),
       createdAt: {
         gte: sevenDaysAgo,
       },
@@ -73,7 +73,7 @@ export async function GET(request: Request) {
 
   const notesWithHumor = await prisma.dailyNote.findMany({
     where: {
-      ...ownedNote(user.id),
+      ...activeNote(user.id, "parente"),
       data: {
         gte: startDate,
         lte: endDate,
@@ -97,7 +97,7 @@ export async function GET(request: Request) {
 
   const latestNotes = await prisma.dailyNote.findMany({
     where: {
-      ...ownedNote(user.id),
+      ...activeNote(user.id, "parente"),
       data: {
         gte: startDate,
         lte: endDate,
@@ -115,12 +115,12 @@ export async function GET(request: Request) {
   // O orderBy por contagem do Prisma não filtra excluídos, então a ordem é calculada aqui.
   const [patientsInRange, notesPerPatient] = await Promise.all([
     prisma.patient.findMany({
-      where: { ...ownedPatient(user.id), dailyNotes: { some: inRange } },
+      where: { ...activePatient(user.id, "parente"), dailyNotes: { some: inRange } },
       include: { _count: { select: { dailyNotes: { where: inRange } } } },
     }),
     prisma.dailyNote.groupBy({
       by: ["patientId"],
-      where: ownedNote(user.id),
+      where: activeNote(user.id, "parente"),
       _count: { _all: true },
     }),
   ]);

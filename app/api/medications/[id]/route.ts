@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -24,7 +25,7 @@ export async function PUT(
     include: { patient: true },
   });
 
-  if (!existingMed || existingMed.patient.userId !== user.id || existingMed.deletedAt || existingMed.patient.deletedAt) {
+  if (!existingMed || !pode(user.id, "cuidadora", existingMed.patient) || existingMed.deletedAt || existingMed.patient.deletedAt) {
     return NextResponse.json({ error: "Medicamento não encontrado" }, { status: 404 });
   }
 
@@ -86,7 +87,7 @@ export async function PUT(
         ...(ativo !== undefined && { ativo }),
         ...(changes.length > 0 && {
           changes: {
-            create: changes,
+            create: changes.map((change) => ({ ...change, changedById: user.id })),
           },
         }),
       },
@@ -124,7 +125,7 @@ export async function DELETE(
     include: { patient: true },
   });
 
-  if (!existingMed || existingMed.patient.userId !== user.id || existingMed.deletedAt || existingMed.patient.deletedAt) {
+  if (!existingMed || !pode(user.id, "admin", existingMed.patient) || existingMed.deletedAt || existingMed.patient.deletedAt) {
     return NextResponse.json({ error: "Medicamento não encontrado" }, { status: 404 });
   }
 

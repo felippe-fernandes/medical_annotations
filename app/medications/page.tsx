@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Page, PageHeader } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { requireUser } from "@/lib/auth/session";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { Pill } from "lucide-react";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import Link from "next/link";
 export default async function MedicationsPage() {
   const user = await requireUser();
   const patients = await prisma.patient.findMany({
-    where: ownedPatient(user.id),
+    where: activePatient(user.id, "parente"),
     orderBy: { createdAt: "desc" },
     select: { id: true, nome: true },
   });

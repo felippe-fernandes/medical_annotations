@@ -1,5 +1,5 @@
 import { noteDateRange } from "@/lib/dateUtils";
-import { ownedPatient } from "@/lib/db/scope";
+import { activePatient } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     const week = noteDateRange(days[6], date)!;
 
     const patients = await prisma.patient.findMany({
-      where: ownedPatient(user.id),
+      where: activePatient(user.id, "parente"),
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

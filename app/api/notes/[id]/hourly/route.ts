@@ -1,3 +1,4 @@
+import { pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
 import { captureError, track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -42,7 +43,7 @@ export async function POST(
       );
     }
 
-    if (dailyNote.patient.userId !== user.id) {
+    if (!pode(user.id, "cuidadora", dailyNote.patient)) {
       return NextResponse.json(
         { error: "Não autorizado" },
         { status: 403 }
@@ -62,6 +63,7 @@ export async function POST(
           dailyNoteId: id,
           hora,
           descricao,
+          createdById: user.id,
         },
       })
     );
