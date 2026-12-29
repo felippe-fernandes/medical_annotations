@@ -82,7 +82,12 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
-    const { data, horaDormiu, horaAcordou, humor, detalhesExtras, tags } = body;
+    const { data, horaDormiu, horaAcordou, humor, detalhesExtras, tags, versao } = body;
+
+    // `versao` é o updatedAt que a tela abriu. Telas antigas não mandam e gravam como antes.
+    if (versao !== undefined && Number.isNaN(Date.parse(versao))) {
+      return NextResponse.json({ error: "Versão inválida" }, { status: 400 });
+    }
 
     if (tags && Array.isArray(tags)) {
       const validation = validateTags(tags);
@@ -143,11 +148,32 @@ export async function PUT(
       tags,
     };
 
-    const note = await audited(user.id, "update", "daily_note", (tx) =>
-      tx.dailyNote.update({ where: { id }, data: updateData })
-    );
+    try {
+      // A versão vai no filtro da própria atualização: não há brecha entre conferir e gravar.
+      const note = await audited(user.id, "update", "daily_note", (tx) =>
+        tx.dailyNote.update({ where: { id, ...(versao && { updatedAt: new Date(versao) }) }, data: updateData })
+      );
+      return NextResponse.json(note);
+    } catch (error) {
+      if (!versao || (error as { code?: string }).code !== "P2025") throw error;
+    }
 
-    return NextResponse.json(note);
+    const atual = await prisma.dailyNote.findUnique({ where: { id } });
+    if (!atual || atual.deletedAt) {
+      return NextResponse.json({ error: "Anotação não encontrada" }, { status: 404 });
+    }
+
+    // Repetir uma gravação que já entrou (a resposta se perdeu no caminho) não é conflito.
+    const same =
+      (!day || day === atual.data.toISOString().slice(0, 10)) &&
+      (horaDormiu || null) === (atual.horaDormiu || null) &&
+      (horaAcordou || null) === (atual.horaAcordou || null) &&
+      (humor || null) === (atual.humor || null) &&
+      (detalhesExtras || null) === (atual.detalhesExtras || null) &&
+      JSON.stringify(tags ?? []) === JSON.stringify(atual.tags);
+    if (same) return NextResponse.json(atual);
+
+    return NextResponse.json({ error: "A anotação mudou depois que você abriu.", atual }, { status: 409 });
   } catch (error) {
     await captureError(error, "/api/notes/[id]");
     return NextResponse.json(

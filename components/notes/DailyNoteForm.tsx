@@ -1,5 +1,6 @@
 "use client";
 
+import { NoteConflictDialog } from "@/components/notes/NoteConflictDialog";
 import { TimeStepper } from "@/components/notes/TimeStepper";
 import { Button } from "@/components/ui/button";
 import { chipClass } from "@/components/ui/chips";
@@ -7,9 +8,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateField, TimeField } from "@/components/ui/DateTimeFields";
 import { Field, Input, inputClass, Label, Textarea } from "@/components/ui/field";
 import { authClient } from "@/lib/auth/client";
-import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
+import { formatLocalDate } from "@/lib/dateUtils";
 import { HUMORES } from "@/lib/humor";
-import { draftKey, fingerprint, readDraft, removeDraft, writeDraft, type NoteFields } from "@/lib/noteDraft";
+import { draftKey, fingerprint, noteFields, readDraft, removeDraft, writeDraft, type NoteFields } from "@/lib/noteDraft";
 import { cn } from "@/lib/utils/cn";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Clock, Moon, Pill, Plus, Sun, Trash2 } from "lucide-react";
@@ -61,6 +62,7 @@ interface DailyNoteFormProps {
     detalhesExtras: string | null;
     tags: string[];
     hourlyNotes?: HourlyNote[];
+    updatedAt?: Date | string;
   };
 }
 
@@ -78,16 +80,7 @@ const getCurrentBrazilTime = () => {
 export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNoteFormProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [initial, setInitial] = useState<NoteFields>(() => ({
-    data: initialData?.data
-      ? formatLocalDate(parseDateToLocal(initialData.data))
-      : formatLocalDate(new Date()),
-    horaDormiu: initialData?.horaDormiu || "",
-    horaAcordou: initialData?.horaAcordou || "",
-    humor: initialData?.humor?.toString() || "",
-    detalhesExtras: initialData?.detalhesExtras || "",
-    tags: initialData?.tags || [],
-  }));
+  const [initial, setInitial] = useState<NoteFields>(() => noteFields(initialData));
   const [selectedTags, setSelectedTags] = useState<string[]>(initial.tags);
   const [newTagName, setNewTagName] = useState("");
   const [tagError, setTagError] = useState<string>();
@@ -105,6 +98,12 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
   // tentativa atualize a mesma em vez de criar outra.
   const [savedNoteId, setSavedNoteId] = useState(initialData?.id);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // A versão que a tela abriu. O servidor recusa gravar se a anotação já for outra.
+  const loadedVersion = initialData?.updatedAt ? new Date(initialData.updatedAt).toISOString() : undefined;
+  const [version, setVersion] = useState(loadedVersion);
+  // Rascunho escrito sobre uma versão que não é mais a do servidor.
+  const [staleBase, setStaleBase] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<{ version: string; fields: NoteFields } | null>(null);
 
   const {
     register,
@@ -136,7 +135,14 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
   const unsavedHourly = hourlyNotes.filter((note) => !note.id).map(({ hora, descricao }) => ({ hora, descricao }));
   const dirty = fingerprint(fields) !== base || unsavedHourly.length > 0 || newHourlyDesc.trim() !== "";
   const draft = dirty
-    ? { base: savedNoteId ? base : null, fields, hourly: unsavedHourly, hora: newHourlyHora, descricao: newHourlyDesc }
+    ? {
+        base: savedNoteId ? (staleBase ?? base) : null,
+        versao: version,
+        fields,
+        hourly: unsavedHourly,
+        hora: newHourlyHora,
+        descricao: newHourlyDesc,
+      }
     : null;
   const draftText = JSON.stringify(draft);
 
@@ -159,15 +165,21 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
 
     const found = readDraft(draftKey(patientId, initialData?.id));
     if (found) {
-      // Se a anotação mudou no servidor depois do rascunho, o rascunho não passa por cima.
+      // Só volta aos campos o que a pessoa de fato mudou. Se a anotação mudou no servidor
+      // nesse meio tempo, a versão antiga vai junto e o servidor pede a comparação ao salvar.
       const sameNote = !initialData || found.base === fingerprint(start);
-      if (sameNote) applyFields(found.fields);
+      const edited = sameNote || found.base !== fingerprint(found.fields);
+      if (edited) applyFields(found.fields);
+      if (edited && !sameNote) {
+        setStaleBase(found.base);
+        setVersion(found.versao ?? new Date(0).toISOString());
+      }
       setHourlyNotes([...(initialData?.hourlyNotes || []), ...found.hourly]);
       if (found.descricao) {
         setNewHourlyHora(found.hora);
         setNewHourlyDesc(found.descricao);
       }
-      setRecovered(sameNote || found.hourly.length > 0 || found.descricao !== "");
+      setRecovered(edited || found.hourly.length > 0 || found.descricao !== "");
     }
     setDraftReady(true);
     // Só na abertura da tela.
@@ -188,7 +200,20 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
     applyFields(initial);
     setHourlyNotes(initialData?.hourlyNotes || []);
     setNewHourlyDesc("");
+    setStaleBase(null);
+    setVersion(loadedVersion);
     setRecovered(false);
+  };
+
+  const keepSaved = () => {
+    const { fields: saved, version: savedVersion } = conflict!;
+    applyFields(saved);
+    setInitial(saved);
+    setBase(fingerprint(saved));
+    setVersion(savedVersion);
+    setStaleBase(null);
+    setRecovered(false);
+    setConflict(null);
   };
 
   const cancel = () => (dirty ? setConfirmDiscard(true) : router.back());
@@ -319,7 +344,7 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
     }
   };
 
-  const onSubmit = async (data: DailyNoteFormData) => {
+  const onSubmit = async (data: DailyNoteFormData, expected: string | undefined) => {
     // O que está digitado e não foi adicionado se perderia calado.
     if (newHourlyDesc.trim()) {
       setHourlyError("Você escreveu um registro e não adicionou. Toque em “Adicionar Registro” ou apague o texto.");
@@ -327,6 +352,7 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
     }
     setIsLoading(true);
     setSaveError(null);
+    setConflict(null);
     const pendingHourlyNotes = hourlyNotes.filter((note) => !note.id);
     const sessionExpired =
       "Sua sessão expirou. Sem fechar esta tela, faça login em outra aba e tente de novo.";
@@ -347,6 +373,7 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
           humor: data.humor ? parseInt(data.humor) : null,
           detalhesExtras: data.detalhesExtras || null,
           tags: selectedTags,
+          versao: savedNoteId ? expected : undefined,
         }),
       });
 
@@ -368,6 +395,15 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
         return;
       }
 
+      if (response.status === 409) {
+        const { atual } = await response.json();
+        const saved = noteFields(atual);
+        // Salvaram sem mudar nada: não há o que comparar, grava por cima da versão nova.
+        if (fingerprint(saved) === (staleBase ?? base)) return await onSubmit(data, atual.updatedAt);
+        setConflict({ version: atual.updatedAt, fields: saved });
+        return;
+      }
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || "Erro ao salvar anotação");
@@ -378,6 +414,8 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
       removeDraft(draftKey(patientId, savedNoteId));
       setSavedNoteId(result.id);
       setBase(fingerprint(fields));
+      setVersion(result.updatedAt);
+      setStaleBase(null);
 
       // Salvar anotações horárias novas (que não têm ID)
       let failures = 0;
@@ -438,10 +476,11 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
   const tagOptions = [...COMMON_TAGS, ...selectedTags.filter((tag) => !COMMON_TAGS.includes(tag))];
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-7">
+    <form onSubmit={handleSubmit((data) => onSubmit(data, version))} className="space-y-7">
       {recovered && (
         <div role="status" className="space-y-2 rounded-xl border border-warning bg-warning-soft p-3">
           <p className="font-semibold text-warning">Recuperamos o que você não tinha salvo.</p>
+          {staleBase !== null && <p>A anotação mudou depois disso. Ao salvar, você compara antes de gravar.</p>}
           <Button variant="outline" size="sm" onClick={discardDraft}>
             Descartar rascunho
           </Button>
@@ -683,6 +722,15 @@ export function DailyNoteForm({ patientId, initialData, existing = [] }: DailyNo
         </div>
       </div>
 
+      {conflict && (
+        <NoteConflictDialog
+          saved={conflict.fields}
+          mine={fields}
+          onClose={() => setConflict(null)}
+          onUseSaved={keepSaved}
+          onOverwrite={handleSubmit((data) => onSubmit(data, conflict.version))}
+        />
+      )}
       <ConfirmDialog
         open={hourlyToDelete !== null}
         onOpenChange={(open) => !open && setHourlyToDelete(null)}
