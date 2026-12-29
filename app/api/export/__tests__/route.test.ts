@@ -3,6 +3,7 @@
  */
 import { GET } from '../route'
 import { prisma } from '@/lib/prisma'
+import { anyPatient } from '@/lib/db/scope'
 import { getUser } from '@/lib/auth/session'
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>
@@ -28,7 +29,7 @@ describe('/api/export', () => {
     const response = await GET()
 
     expect(response.status).toBe(200)
-    expect(db.patient.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1' })
+    expect(db.patient.findMany.mock.calls[0][0].where).toEqual(anyPatient('u1', 'admin'))
     expect(db.auditLog.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1' })
     expect(db.auditLog.create).toHaveBeenCalledWith({
       data: { userId: 'u1', action: 'export', entity: 'account', entityId: 'u1' },

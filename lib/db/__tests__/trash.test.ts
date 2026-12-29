@@ -3,6 +3,7 @@
  */
 import { listTrash, purgeFromTrash, restoreFromTrash } from '@/lib/db/trash'
 import { prisma } from '@/lib/prisma'
+import { activePatient, anyPatient } from '@/lib/db/scope'
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>
 const deletedAt = new Date('2026-12-01T12:00:00.000Z')
@@ -30,8 +31,8 @@ describe('lixeira', () => {
 
     expect(items.map((item) => item.id)).toEqual(['n1', 'h1', 'p1', 'm1'])
     expect(items[2].detail).toBe('Junto: 2 anotações e 1 medicamento')
-    expect(db.patient.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1', deletedAt: { not: null } })
-    expect(db.medication.findMany.mock.calls[0][0].where.patient).toEqual({ userId: 'u1', deletedAt: null })
+    expect(db.patient.findMany.mock.calls[0][0].where).toEqual({ ...anyPatient('u1', 'admin'), deletedAt: { not: null } })
+    expect(db.medication.findMany.mock.calls[0][0].where.patient).toEqual(activePatient('u1', 'admin'))
   })
 
   it.each(['patients', 'notes', 'hourly', 'medications'] as const)(
@@ -62,6 +63,24 @@ describe('lixeira', () => {
       data: { userId: 'u1', action: 'purge', entity, entityId: 'x' },
     })
   })
+
+  it.each(['patients', 'notes', 'hourly', 'medications'] as const)(
+    'não apaga de vez %s para quem é admin mas não criou o paciente',
+    async (kind) => {
+      for (const model of ['dailyNote', 'hourlyNote', 'medication']) db[model].findFirst.mockResolvedValue({ id: 'x' })
+      // Para pacientes, a primeira busca é a da lixeira (o admin vê) e a segunda é a do criador.
+      db.patient.findFirst.mockReset()
+      if (kind === 'patients') db.patient.findFirst.mockResolvedValueOnce({ id: 'x' })
+      db.patient.findFirst.mockResolvedValue(null)
+
+      expect(await purgeFromTrash('u2', kind, 'x')).toBe('forbidden')
+      expect(db.patient.findFirst.mock.calls.at(-1)?.[0].where).toMatchObject({ userId: 'u2' })
+      for (const model of ['patient', 'dailyNote', 'hourlyNote', 'medication']) {
+        expect(db[model].delete).not.toHaveBeenCalled()
+      }
+      expect(db.auditLog.create).not.toHaveBeenCalled()
+    }
+  )
 
   it('não restaura uma anotação por cima de outra do mesmo dia', async () => {
     db.dailyNote.findFirst

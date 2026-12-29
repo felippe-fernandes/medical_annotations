@@ -1,4 +1,4 @@
-import { pode } from "@/lib/db/scope";
+import { comAcesso, pode } from "@/lib/db/scope";
 import { parseDateToLocal } from "@/lib/dateUtils";
 import { HumorFace } from "@/components/humor/HumorFace";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,7 @@ export default async function NoteDetailPage({
   const note = await prisma.dailyNote.findUnique({
     where: { id: noteId },
     include: {
-      patient: true,
+      patient: { include: comAcesso(user.id) },
       hourlyNotes: {
         where: { deletedAt: null },
         orderBy: { hora: 'asc' }
