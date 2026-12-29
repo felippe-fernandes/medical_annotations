@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 export default function RegisterPage() {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -22,6 +23,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
+    if (!name.trim()) return setError("Digite o seu nome.");
     if (password.length < 6) return setError("Senha curta demais. Use pelo menos 6 caracteres.");
     if (password !== confirmPassword) return setError("As duas senhas estão diferentes. Digite a mesma nas duas.");
 
@@ -30,8 +32,7 @@ export default function RegisterPage() {
       const { error } = await authClient.signUp.email({
         email,
         password,
-        // O app não pede nome; o campo é obrigatório no Better Auth.
-        name: "",
+        name: name.trim(),
         callbackURL: "/dashboard",
       });
       if (error) setError(authErrorMessage(error));
@@ -65,6 +66,17 @@ export default function RegisterPage() {
   return (
     <AuthCard title="Criar conta">
       <form onSubmit={handleRegister} className="space-y-4">
+        <Field label="Seu nome" htmlFor="name">
+          <Input
+            id="name"
+            autoComplete="name"
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            placeholder="Como quer ser chamada ou chamado"
+          />
+        </Field>
         <Field label="E-mail" htmlFor="email">
           <Input
             type="email"

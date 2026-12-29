@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { requireUser } from "@/lib/auth/session";
-import { activePatient } from "@/lib/db/scope";
+import { activePatient, comAcesso, pode } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, Pill, Plus, Users } from "lucide-react";
 import Link from "next/link";
@@ -20,6 +20,8 @@ export default async function PatientsPage() {
       id: true,
       nome: true,
       dataNascimento: true,
+      userId: true,
+      ...comAcesso(user.id),
       _count: { select: { dailyNotes: { where: { deletedAt: null } } } },
       // Basta para achar a de hoje, mesmo havendo algumas marcadas para depois.
       dailyNotes: { where: { deletedAt: null }, orderBy: { data: "desc" }, take: 10, select: { id: true, data: true } },
@@ -84,7 +86,7 @@ export default async function PatientsPage() {
                     </p>
                   </div>
 
-                  <StartDailyNote patientId={patient.id} notes={notes} />
+                  <StartDailyNote patientId={patient.id} notes={notes} podeAnotar={pode(user.id, "cuidadora", patient)} />
                 </Card>
               </li>
             );

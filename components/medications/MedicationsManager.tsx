@@ -52,9 +52,18 @@ interface MedicationsManagerProps {
   /** Título da seção; na tela de todos os medicamentos é o nome do paciente. */
   title?: string;
   onMedicationAdded?: (medication: Medication) => void;
+  /** Cuidadora e admin mexem; só admin exclui. O servidor confere de novo. */
+  podeEditar?: boolean;
+  podeExcluir?: boolean;
 }
 
-export function MedicationsManager({ patientId, title = "Medicamentos", onMedicationAdded }: MedicationsManagerProps) {
+export function MedicationsManager({
+  patientId,
+  title = "Medicamentos",
+  onMedicationAdded,
+  podeEditar = true,
+  podeExcluir = true,
+}: MedicationsManagerProps) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -250,6 +259,8 @@ export function MedicationsManager({ patientId, title = "Medicamentos", onMedica
       onDelete={setToDelete}
       showHistory={showHistory}
       setShowHistory={setShowHistory}
+      podeEditar={podeEditar}
+      podeExcluir={podeExcluir}
     />
   );
 
@@ -257,10 +268,12 @@ export function MedicationsManager({ patientId, title = "Medicamentos", onMedica
     <section aria-label={title} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{title}</h2>
-        <Button variant="outline" onClick={openNew}>
-          <Plus aria-hidden />
-          Adicionar medicamento
-        </Button>
+        {podeEditar && (
+          <Button variant="outline" onClick={openNew}>
+            <Plus aria-hidden />
+            Adicionar medicamento
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
@@ -271,7 +284,7 @@ export function MedicationsManager({ patientId, title = "Medicamentos", onMedica
         </ErrorState>
       ) : medications.length === 0 ? (
         <p className="rounded-xl border border-dashed border-input p-5 text-center text-muted-foreground">
-          Nenhum medicamento cadastrado. Toque em “Adicionar medicamento”.
+          Nenhum medicamento cadastrado.{podeEditar && " Toque em “Adicionar medicamento”."}
         </p>
       ) : (
         <>
@@ -380,6 +393,8 @@ interface MedicationCardProps {
   onDelete: (med: Medication) => void;
   showHistory: string | null;
   setShowHistory: (id: string | null) => void;
+  podeEditar: boolean;
+  podeExcluir: boolean;
 }
 
 function MedicationCard({
@@ -389,6 +404,8 @@ function MedicationCard({
   onDelete,
   showHistory,
   setShowHistory,
+  podeEditar,
+  podeExcluir,
 }: MedicationCardProps) {
   const open = showHistory === medication.id;
   // O servidor grava "observações: vazio para vazio" ao desativar; isso não é mudança.
@@ -411,10 +428,12 @@ function MedicationCard({
       </div>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
-        <Button variant="outline" size="sm" onClick={() => onEdit(medication)}>
-          <Pencil aria-hidden />
-          Editar
-        </Button>
+        {podeEditar && (
+          <Button variant="outline" size="sm" onClick={() => onEdit(medication)}>
+            <Pencil aria-hidden />
+            Editar
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -424,14 +443,18 @@ function MedicationCard({
           <History aria-hidden />
           Histórico
         </Button>
-        <Button variant="outline" size="sm" onClick={() => onToggleActive(medication)}>
-          <Toggle aria-hidden />
-          {medication.ativo ? "Desativar" : "Reativar"}
-        </Button>
-        <Button variant="destructive-outline" size="sm" onClick={() => onDelete(medication)}>
-          <Trash2 aria-hidden />
-          Excluir
-        </Button>
+        {podeEditar && (
+          <Button variant="outline" size="sm" onClick={() => onToggleActive(medication)}>
+            <Toggle aria-hidden />
+            {medication.ativo ? "Desativar" : "Reativar"}
+          </Button>
+        )}
+        {podeExcluir && (
+          <Button variant="destructive-outline" size="sm" onClick={() => onDelete(medication)}>
+            <Trash2 aria-hidden />
+            Excluir
+          </Button>
+        )}
       </div>
 
       {open && (

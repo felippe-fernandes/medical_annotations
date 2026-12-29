@@ -25,6 +25,9 @@ export const pode = (userId: string, nivel: Nivel, patient: { userId: string; me
   patient.userId === userId ||
   patient.members.some((m) => m.userId === userId && !m.removedAt && suficientes(nivel).includes(m.nivel));
 
+/** A própria pessoa: quem criou o paciente, ou o vínculo dela na lista de acesso. */
+export const ehDaPessoa = (userId: string, record: { userId: string | null }) => record.userId === userId;
+
 /** Filtro dos pacientes criados pela própria pessoa, incluindo os que estão na lixeira. */
 export const ownPatient = (userId: string) => ({ userId });
 

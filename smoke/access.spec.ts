@@ -22,6 +22,8 @@ interface Ids {
   /** Dois remédios que quem criou já pôs na lixeira: um para restaurar, um para apagar de vez. */
   restorable: string;
   purgeable: string;
+  /** Vínculo de outra pessoa, para tentar mudar e remover. */
+  member: string;
 }
 
 interface Step {
@@ -47,6 +49,9 @@ const STEPS: Step[] = [
   { name: "editar remédio", min: "cuidadora", send: (r, i) => r.put(`/api/medications/${i.medication}`, { data: { dosagem: "20mg" } }), denied: 404 },
   { name: "resumo com IA", min: "cuidadora", send: (r, i) => r.post("/api/ai/resumo", { data: { patientId: i.patient } }), denied: 404 },
   { name: "editar paciente", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}`, { data: { nome: i.name } }), denied: 404 },
+  { name: "convidar", min: "admin", send: (r, i) => r.post(`/api/patients/${i.patient}/members`, { data: { email: newEmail("convidada"), nivel: "parente" } }), denied: 404 },
+  { name: "mudar o nível de alguém", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/members/${i.member}`, { data: { nivel: "cuidadora" } }), denied: 404 },
+  { name: "remover alguém", min: "admin", send: (r, i) => r.delete(`/api/patients/${i.patient}/members/${i.member}`), denied: 404 },
   { name: "restaurar da lixeira", min: "admin", send: (r, i) => r.post(`/api/trash/medications/${i.restorable}`), denied: 404 },
   // Admin vê a lixeira, então ouve o motivo; os demais nem sabem que o item existe.
   { name: "apagar de vez", min: "criadora", send: (r, i) => r.delete(`/api/trash/medications/${i.purgeable}`, { data: { confirmacao: "EXCLUIR" } }), denied: (role) => (role === "admin" ? 403 : 404) },
@@ -74,7 +79,7 @@ async function seed(owner: Page, role: Role): Promise<Ids> {
   const restorable = await med("lixo-restauravel");
   const purgeable = await med("lixo-descartavel");
   for (const id of [restorable, purgeable]) expect((await api.delete(`/api/medications/${id}`)).ok()).toBe(true);
-  return { patient, name, note, hourly, medication, restorable, purgeable };
+  return { patient, name, note, hourly, medication, restorable, purgeable, member: "" };
 }
 
 test("cada nível faz o que pode e nada além, e quem foi removida não vê nada", async ({ browser }) => {
@@ -90,7 +95,7 @@ test("cada nível faz o que pode e nada além, e quem foi removida não vê nada
     const other = newEmail("outra-pessoa");
     const invite = (email: string, nivel: AccessLevel) =>
       db.patientMember.create({ data: { patientId: ids.patient, email, nivel, invitedById: "teste" } });
-    await invite(other, "admin");
+    ids.member = (await invite(other, "admin")).id;
 
     let page = owner;
     if (role !== "criadora") {
@@ -135,6 +140,11 @@ test("cada nível faz o que pode e nada além, e quem foi removida não vê nada
       expect(content.includes(text), `${role} ${path}`).toBe(has(min));
     }
 
+    // A tela de acesso é a única que mostra o e-mail das outras pessoas, e só para admin.
+    await page.goto(`/patients/${ids.patient}/acesso`);
+    await page.waitForLoadState("networkidle");
+    expect((await page.content()).includes(other), `${role} acesso`).toBe(has("admin"));
+
     const snapshot = async () =>
       (await (await owner.request.get("/api/export")).json()).patients.find((p: { id: string }) => p.id === ids.patient);
     const before = await snapshot();
@@ -151,7 +161,7 @@ test("cada nível faz o que pode e nada além, e quem foi removida não vê nada
     expect(results, role).toEqual(expected);
     // Quem não pode escrever não deixou rastro nenhum.
     if (rank < RANK.cuidadora) expect(await snapshot(), role).toEqual(before);
-    // O e-mail de outra pessoa com acesso não aparece em resposta nenhuma.
+    // Fora da tela de acesso, o e-mail de outra pessoa não aparece em resposta nenhuma.
     for (const body of bodies) expect(body, role).not.toContain(other);
   }
 
