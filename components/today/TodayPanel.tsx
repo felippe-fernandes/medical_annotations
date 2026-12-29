@@ -1,6 +1,7 @@
 "use client";
 
 import { HumorFace } from "@/components/humor/HumorFace";
+import { DayDoses } from "@/components/medications/DayDoses";
 import { SharedBadge } from "@/components/patients/SharedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,10 @@ export function TodayPanel() {
 
   useEffect(() => {
     load();
+    // O app fica aberto no celular: ao voltar para ele, outra pessoa pode já ter marcado uma dose.
+    const refresh = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
   }, [load]);
 
   const pending = patients?.filter((p) => !p.todayNote) ?? [];
@@ -81,7 +86,7 @@ export function TodayPanel() {
           )}
           {/* Quem falta anotar vem primeiro. */}
           {[...pending, ...patients.filter((p) => p.todayNote)].map((patient) => (
-            <PatientDay key={patient.id} patient={patient} today={today} />
+            <PatientDay key={patient.id} patient={patient} today={today} onChanged={load} />
           ))}
         </>
       )}
@@ -89,7 +94,15 @@ export function TodayPanel() {
   );
 }
 
-function PatientDay({ patient, today }: { patient: TodayPatient; today: string | null }) {
+function PatientDay({
+  patient,
+  today,
+  onChanged,
+}: {
+  patient: TodayPatient;
+  today: string | null;
+  onChanged: () => Promise<void>;
+}) {
   const note = patient.todayNote;
   const hasWeek = patient.week.some((day) => day.note);
 
@@ -130,6 +143,13 @@ function PatientDay({ patient, today }: { patient: TodayPatient; today: string |
               <span className="block">{appointmentTitle(patient.nextAppointment)}</span>
             </span>
           </Link>
+        )}
+
+        {today && patient.doses.length > 0 && (
+          <div>
+            <h3 className="font-bold">Remédios de hoje</h3>
+            <DayDoses doses={patient.doses} day={today} podeAnotar={patient.podeAnotar} onChanged={onChanged} />
+          </div>
         )}
 
         {note && <DayState note={note} />}

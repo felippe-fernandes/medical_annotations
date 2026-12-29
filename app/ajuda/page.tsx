@@ -28,6 +28,14 @@ const TOPICS = [
     ],
   },
   {
+    title: "Lembrete de remédio",
+    steps: [
+      "Ao adicionar ou editar um medicamento, toque em “Adicionar horário”. Sem horário, não há lembrete.",
+      "No dia, cada horário aparece no Início e na ficha. Quem deu toca em “Marcar como dado”, e os outros veem o nome e a hora.",
+      "Marcou sem querer? “Desfazer” volta a dose para pendente. O app não envia notificação no celular.",
+    ],
+  },
+  {
     title: "Consultas",
     steps: [
       "Abra a pessoa em “Pacientes” e toque em “Marcar consulta”. Só a data e a hora são obrigatórias.",

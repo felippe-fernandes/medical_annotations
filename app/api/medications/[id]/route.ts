@@ -1,5 +1,6 @@
 import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
+import { parseTimes } from "@/lib/doses";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -29,7 +30,17 @@ export async function PUT(
     return NextResponse.json({ error: "Medicamento não encontrado" }, { status: 404 });
   }
 
+  // Ausente: não mexe no lembrete (é o que "Desativar" manda).
+  const reminderTimes = body.reminderTimes === undefined ? undefined : parseTimes(body.reminderTimes);
+  if (reminderTimes === null) {
+    return NextResponse.json({ error: "Horários do lembrete inválidos" }, { status: 400 });
+  }
+
   const changes: any[] = [];
+  const before = existingMed.reminderTimes?.join(", ") ?? "";
+  if (reminderTimes && reminderTimes.join(", ") !== before) {
+    changes.push({ campo: "horarios", valorAnterior: before, valorNovo: reminderTimes.join(", "), motivo });
+  }
 
   if (nome && nome !== existingMed.nome) {
     changes.push({
@@ -85,6 +96,7 @@ export async function PUT(
         ...(frequencia && { frequencia }),
         ...(observacoes !== undefined && { observacoes }),
         ...(ativo !== undefined && { ativo }),
+        ...(reminderTimes && { reminderTimes }),
         ...(changes.length > 0 && {
           changes: {
             create: changes.map((change) => ({ ...change, changedById: user.id })),

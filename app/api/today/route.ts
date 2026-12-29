@@ -1,4 +1,5 @@
 import { noteDateRange } from "@/lib/dateUtils";
+import { dosesOfDay } from "@/lib/db/doses";
 import { acompanhantes, activePatient, comAcesso, compartilhamento, pode } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -56,6 +57,8 @@ export async function GET(request: Request) {
       },
     });
 
+    const doses = await dosesOfDay(user.id, patients.map((p) => p.id), date);
+
     return NextResponse.json({
       patients: patients.map(({ dailyNotes, appointments, userId, members, _count, ...patient }) => {
         const byDay = new Map(dailyNotes.map(({ data, ...note }) => [data.toISOString().slice(0, 10), note]));
@@ -65,6 +68,7 @@ export async function GET(request: Request) {
           compartilhado: compartilhamento(user.id, { userId, _count }),
           todayNote: byDay.get(date) ?? null,
           nextAppointment: appointments[0] ?? null,
+          doses: doses.get(patient.id) ?? [],
           week: days.map((d) => ({ date: d, note: byDay.get(d) ?? null })),
         };
       }),

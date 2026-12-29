@@ -1,4 +1,5 @@
 import type { Compartilhamento } from "@/lib/access";
+import type { Dose } from "@/lib/doses";
 
 /** Resposta de GET /api/today. */
 export interface DayNote {
@@ -17,6 +18,8 @@ export interface TodayPatient {
   todayNote: DayNote | null;
   /** A consulta marcada mais perto, de hoje em diante. */
   nextAppointment: { date: string; time: string; specialty: string | null; professional: string | null } | null;
+  /** As doses de hoje dos remédios com lembrete. */
+  doses: Dose[];
   /** Os sete dias que terminam hoje, do mais recente ao mais antigo. */
   week: { date: string; note: DayNote | null }[];
   medications: { id: string; nome: string; dosagem: string; frequencia: string }[];

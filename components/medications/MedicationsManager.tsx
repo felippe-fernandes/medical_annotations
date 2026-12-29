@@ -4,13 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ReminderTimes, type ReminderRow } from "@/components/medications/ReminderTimes";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { authClient } from "@/lib/auth/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { History, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { AlarmClock, History, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -21,6 +22,7 @@ interface Medication {
   frequencia: string;
   observacoes: string | null;
   ativo: boolean;
+  reminderTimes: string[];
   createdAt: string;
   changes?: MedicationChange[];
 }
@@ -40,7 +42,23 @@ const FIELD_LABELS: Record<string, string> = {
   frequencia: "Frequência",
   observacoes: "Observações",
   ativo: "Situação",
+  horarios: "Lembrete",
 };
+
+const EMPTY_FORM = {
+  nome: "",
+  dosagem: "",
+  frequencia: "",
+  observacoes: "",
+  motivo: "",
+  times: [] as ReminderRow[],
+};
+
+/** O corpo que o servidor espera: só os horários preenchidos. */
+const toBody = ({ times, ...data }: typeof EMPTY_FORM) => ({
+  ...data,
+  reminderTimes: times.map((row) => row.value).filter(Boolean),
+});
 
 const written = (campo: string, value: string | null) => {
   if (campo === "ativo") return value === "true" ? "ativo" : "desativado";
@@ -71,13 +89,12 @@ export function MedicationsManager({
   const [toDelete, setToDelete] = useState<Medication | null>(null);
   const [formError, setFormError] = useState<string>();
 
-  const [formData, setFormData] = useState({
-    nome: "",
-    dosagem: "",
-    frequencia: "",
-    observacoes: "",
-    motivo: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  // Lista e doses de hoje mudam juntas.
+  const reload = () => {
+    queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+    queryClient.invalidateQueries({ queryKey: ["doses", patientId] });
+  };
 
   const { data: medications = [], isLoading, error, refetch } = useQuery<Medication[]>({
     queryKey: ["medications", patientId],
@@ -108,7 +125,7 @@ export function MedicationsManager({
       const response = await fetch("/api/medications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, ...data }),
+        body: JSON.stringify({ patientId, ...toBody(data) }),
       });
 
       if (response.status === 401) {
@@ -124,7 +141,7 @@ export function MedicationsManager({
       return response.json();
     },
     onSuccess: (newMed) => {
-      queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      reload();
       if (onMedicationAdded) onMedicationAdded(newMed);
       toast.success("Medicamento salvo.");
       resetForm();
@@ -133,7 +150,8 @@ export function MedicationsManager({
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
+    // Sem `reminderTimes` o servidor não mexe no lembrete: é o que "Desativar" manda.
+    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> & { motivo: string } }) => {
       const response = await fetch(`/api/medications/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -153,7 +171,7 @@ export function MedicationsManager({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      reload();
       toast.success("Medicamento atualizado.");
       // Desativar um não pode apagar o que está sendo digitado para outro.
       if (showForm) resetForm();
@@ -182,7 +200,7 @@ export function MedicationsManager({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      reload();
       toast.success("Medicamento movido para a lixeira.");
       setToDelete(null);
     },
@@ -194,7 +212,7 @@ export function MedicationsManager({
     setFormError(undefined);
 
     if (editingId) {
-      updateMutation.mutate({ id: editingId, data: formData });
+      updateMutation.mutate({ id: editingId, data: toBody(formData) });
     } else {
       createMutation.mutate(formData);
     }
@@ -207,6 +225,7 @@ export function MedicationsManager({
       frequencia: med.frequencia,
       observacoes: med.observacoes || "",
       motivo: "",
+      times: med.reminderTimes.map((value) => ({ id: value, value })),
     });
     setEditingId(med.id);
     setShowForm(true);
@@ -222,7 +241,7 @@ export function MedicationsManager({
         observacoes: med.observacoes || "",
         motivo: !med.ativo ? "Reativado" : "Desativado",
         ativo: !med.ativo,
-      } as any,
+      },
     });
   };
 
@@ -233,13 +252,7 @@ export function MedicationsManager({
   };
 
   const resetForm = () => {
-    setFormData({
-      nome: "",
-      dosagem: "",
-      frequencia: "",
-      observacoes: "",
-      motivo: "",
-    });
+    setFormData(EMPTY_FORM);
     setEditingId(null);
     setShowForm(false);
     setFormError(undefined);
@@ -333,6 +346,7 @@ export function MedicationsManager({
                 placeholder="Ex: 8 em 8 horas"
               />
             </Field>
+            <ReminderTimes rows={formData.times} onChange={(times) => setFormData((current) => ({ ...current, times }))} />
             {editingId && (
               <Field label="Motivo da alteração (opcional)" htmlFor="med-motivo">
                 <Input
@@ -424,6 +438,12 @@ function MedicationCard({
         <p className="break-words">
           <strong>{medication.dosagem}</strong> · {medication.frequencia}
         </p>
+        {medication.reminderTimes?.length > 0 && (
+          <p className="flex items-center gap-2">
+            <AlarmClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            Lembrete: {medication.reminderTimes.join(", ")}
+          </p>
+        )}
         {medication.observacoes && <p className="break-words text-muted-foreground">{medication.observacoes}</p>}
       </div>
 

@@ -14,6 +14,7 @@ interface Ids {
   hourly: string;
   medication: string;
   appointment: string;
+  dose: string;
 }
 
 interface Attack {
@@ -28,6 +29,8 @@ interface Attack {
 }
 
 const SECRET = "Conteudosigiloso";
+
+const today = new Date().toISOString().slice(0, 10);
 
 const ATTACKS: Attack[] = [
   { route: "/api/patients", method: "get", url: () => "/api/patients", intruder: 200 },
@@ -56,6 +59,9 @@ const ATTACKS: Attack[] = [
   { route: "/api/tour", method: "post", url: () => "/api/tour", intruder: 200 },
   { route: "/api/appointments", method: "post", url: () => "/api/appointments", data: (i) => ({ patientId: i.patient, date: "2027-01-10", time: "10:00" }), intruder: 404 },
   { route: "/api/appointments/[id]", method: "put", url: (i) => `/api/appointments/${i.appointment}`, data: () => ({ status: "cancelada" }), intruder: 404 },
+  { route: "/api/doses", method: "get", url: (i) => `/api/doses?patientId=${i.patient}&day=${today}`, intruder: 404 },
+  { route: "/api/doses", method: "post", url: () => "/api/doses", data: (i) => ({ medicationId: i.medication, day: today, time: "08:00" }), intruder: 404 },
+  { route: "/api/doses/[id]", method: "delete", url: (i) => `/api/doses/${i.dose}`, intruder: 404 },
   // Cada pessoa só muda a própria aparência.
   { route: "/api/preferences", method: "put", url: () => "/api/preferences", data: () => ({ theme: "dark" }), intruder: 200 },
   { route: "/api/export", method: "get", url: () => "/api/export", intruder: 200 },
@@ -83,7 +89,10 @@ async function seedOwner(owner: Page): Promise<Ids> {
     data: { patientId: patient, date: "2027-01-10", time: "10:00", specialty: `${SECRET}consulta` },
   });
   expect(appointment.status()).toBe(201);
-  return { patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
+  expect((await owner.request.put(`/api/medications/${medications[0].id}`, { data: { reminderTimes: ["08:00"] } })).ok()).toBe(true);
+  expect((await owner.request.post("/api/doses", { data: { medicationId: medications[0].id, day: today, time: "08:00" } })).status()).toBe(201);
+  const [dose] = await (await owner.request.get(`/api/doses?patientId=${patient}&day=${today}`)).json();
+  return { dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
 }
 
 /** Os dados do dono como estão no banco, sem a auditoria (que cresce a cada exportação). */

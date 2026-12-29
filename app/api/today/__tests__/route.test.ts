@@ -16,6 +16,7 @@ describe('/api/today', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     ;(getUser as jest.Mock).mockResolvedValue({ id: 'u1' })
+    ;(prisma.medication.findMany as jest.Mock).mockResolvedValue([])
   })
 
   it('refuses a visitor without a session', async () => {
@@ -82,6 +83,6 @@ describe('/api/today', () => {
     expect(patients.map((p: { podeAnotar: boolean }) => p.podeAnotar)).toEqual([false, true])
     expect(patients[0].compartilhado).toBe('recebido')
     expect(patients[0].nextAppointment).toBeNull()
-    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'id', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'todayNote', 'week'])
+    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'doses', 'id', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'todayNote', 'week'])
   })
 })
