@@ -14,9 +14,9 @@ export interface TourStep {
 
 export const PLACES: TourStep[] = [
   { since: 1, target: "anotar", title: "Anotar o dia", text: "Um toque abre a anotação de hoje. Marque sono, humor e o que aconteceu, e salve." },
-  { since: 4, target: "/dashboard", title: "Início", text: "Mostra quem ainda falta anotar hoje, a próxima consulta e como foi a semana. As consultas se marcam na ficha do paciente." },
-  { since: 3, target: "/patients", title: "Pacientes", text: "A ficha de cada pessoa. Quando o cuidado é dividido, o card avisa, a ficha mostra o seu nível (Administrador, Anotador ou Leitor) e o que os outros escreveram leva o nome deles." },
-  { since: 5, target: "/medications", title: "Remédios", text: "O que está em uso. Com horários, cada dose aparece no Início, e quem der marca, com nome e hora, para ninguém dar duas vezes." },
+  { since: 6, target: "/dashboard", title: "Início", text: "Registros do dia, como pressão e banho, se anotam aqui em poucos toques; o administrador escolhe na ficha quais aparecem. Também ficam aqui quem falta anotar, a próxima consulta e a semana." },
+  { since: 6, target: "/patients", title: "Pacientes", text: "A ficha de cada pessoa, com alergias, condições e contato de emergência. De lá, quem anota gera um link para o médico ver o relatório sem conta. No cuidado dividido, ela mostra o seu nível: Administrador, Anotador ou Leitor." },
+  { since: 6, target: "/medications", title: "Remédios", text: "Com horários, cada dose aparece no Início, e quem der marca, para ninguém dar duas vezes. Com a quantidade em casa informada, o app avisa quando o remédio estiver acabando." },
   { since: 2, target: "/mais", title: "Mais", text: "Aqui você escolhe a aparência, clara ou escura. Também ficam a lixeira, a cópia dos dados e a ajuda, onde dá para rever este tour." },
 ];
 
