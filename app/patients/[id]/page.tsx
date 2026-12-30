@@ -144,7 +144,11 @@ export default async function PatientDetailPage({
             )}
           </div>
           {patient.dailyNotes.length === 0 && (
-            <p className="text-muted-foreground">Ficam disponíveis depois da primeira anotação.</p>
+            <p className="text-muted-foreground">
+              {appointments.some((a) => a.status !== "cancelada")
+                ? "O PDF já sai com as consultas. O resumo com IA fica disponível depois da primeira anotação."
+                : "Ficam disponíveis depois da primeira anotação."}
+            </p>
           )}
         </section>
 

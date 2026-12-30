@@ -1,4 +1,4 @@
-import { appointmentTitle } from "@/lib/appointments";
+import { appointmentTitle, reportAppointments } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import type { DailyNote, PatientData } from "@/lib/types";
 import { sanitizeFileName } from "@/lib/utils/security";
@@ -113,13 +113,12 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
   yPosition += cardHeight - (patient.dataNascimento ? 23 : 16);
 
   // Só o que foi digitado: as realizadas no período e a próxima marcada.
-  const today = formatLocalDate(new Date());
-  const inPeriod = (day: string) =>
-    !(options.startDate && options.endDate) ||
-    (day >= formatLocalDate(options.startDate) && day <= formatLocalDate(options.endDate));
-  const byWhen = [...(patient.appointments ?? [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-  const held = byWhen.filter((a) => a.status === "realizada" && inPeriod(a.date));
-  const next = byWhen.find((a) => a.status === "agendada" && a.date >= today);
+  const day = (date?: Date) => (date ? formatLocalDate(date) : undefined);
+  const { held, next } = reportAppointments(
+    patient.appointments ?? [],
+    { start: day(options.startDate), end: day(options.endDate) },
+    formatLocalDate(new Date())
+  );
 
   if (held.length > 0 || next) {
     const write = (text: string, indent: number, bold = false) => {
@@ -134,7 +133,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
       });
       doc.setFont("helvetica", "normal");
     };
-    const appointment = (a: (typeof byWhen)[number]) => {
+    const appointment = (a: (typeof held)[number]) => {
       write(`${a.date.split("-").reverse().join("/")} às ${a.time}: ${appointmentTitle(a)}`, 0, true);
       if (a.place) write(`Local: ${a.place}`, 4);
       if (a.notes) write(a.notes, 4);
@@ -171,6 +170,18 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   yPosition += 10;
   doc.setLineWidth(0.2);
+
+  if (filteredNotes.length === 0) {
+    doc.setFontSize(10);
+    doc.setTextColor(51, 65, 85);
+    doc.text(
+      options.tags?.length
+        ? "Nenhuma anotação no período com as marcações escolhidas."
+        : "Não houve anotações no período.",
+      margin,
+      yPosition
+    );
+  }
 
   const uniqueNotes = filteredNotes.reduce((acc, note) => {
     const noteTime = parseDateToLocal(note.data).getTime();

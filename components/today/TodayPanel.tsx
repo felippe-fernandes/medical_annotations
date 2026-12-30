@@ -28,7 +28,7 @@ export function TodayPanel() {
     setToday(date);
     setFailed(false);
     try {
-      const response = await fetchWithAuth(`/api/today?date=${date}`);
+      const response = await fetchWithAuth(`/api/today?date=${date}&offset=${new Date().getTimezoneOffset()}`);
       if (response.status === 401) return;
       if (!response.ok) throw new Error();
       setPatients((await response.json()).patients ?? []);
@@ -148,7 +148,7 @@ function PatientDay({
         {today && patient.doses.length > 0 && (
           <div>
             <h3 className="font-bold">Remédios de hoje</h3>
-            <DayDoses doses={patient.doses} day={today} podeAnotar={patient.podeAnotar} onChanged={onChanged} />
+            <DayDoses doses={patient.doses} podeAnotar={patient.podeAnotar} onChanged={onChanged} />
           </div>
         )}
 
@@ -176,35 +176,45 @@ function PatientDay({
           </Button>
         )}
 
-        <div className="space-y-1 border-t border-border pt-3">
-          <h3 className="flex items-center gap-2 font-bold">
-            <Pill aria-hidden className="size-5 text-muted-foreground" />
-            Medicamentos em uso ({patient.medications.length})
-          </h3>
-          {patient.medications.length === 0 ? (
-            <p className="text-muted-foreground">
-              Nenhum cadastrado.{" "}
-              {patient.podeAnotar && (
-                <Link href="/medications" className="font-semibold text-primary underline underline-offset-4">
-                  Adicionar
-                </Link>
-              )}
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {patient.medications.map((med) => (
-                <li key={med.id} className="break-words">
-                  <strong>{med.nome}</strong> {med.dosagem}
-                  <span className="text-muted-foreground"> · {med.frequencia}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <Medicines patient={patient} />
       </Card>
 
       {hasWeek && <Week patient={patient} />}
     </section>
+  );
+}
+
+/** Os remédios em uso que não têm lembrete: os outros já aparecem nas doses de hoje. */
+function Medicines({ patient }: { patient: TodayPatient }) {
+  const others = patient.medications.filter((med) => med.reminderTimes.length === 0);
+  if (patient.medications.length > 0 && others.length === 0) return null;
+
+  return (
+    <div className="space-y-1 border-t border-border pt-3">
+      <h3 className="flex items-center gap-2 font-bold">
+        <Pill aria-hidden className="size-5 text-muted-foreground" />
+        Medicamentos em uso ({others.length})
+      </h3>
+      {others.length === 0 ? (
+        <p className="text-muted-foreground">
+          Nenhum cadastrado.{" "}
+          {patient.podeAnotar && (
+            <Link href="/medications" className="font-semibold text-primary underline underline-offset-4">
+              Adicionar
+            </Link>
+          )}
+        </p>
+      ) : (
+        <ul className="space-y-1">
+          {others.map((med) => (
+            <li key={med.id} className="break-words">
+              <strong>{med.nome}</strong> {med.dosagem}
+              <span className="text-muted-foreground"> · {med.frequencia}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

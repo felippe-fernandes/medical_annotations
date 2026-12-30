@@ -1,4 +1,4 @@
-import { appointmentTitle, changes, splitAppointments } from '@/lib/appointments'
+import { appointmentTitle, changes, reportAppointments, splitAppointments } from '@/lib/appointments'
 import { appointmentDay } from '@/lib/friendlyDate'
 import { lastConsultDay } from '@/lib/period'
 
@@ -42,4 +42,15 @@ it('"desde a última consulta" conta a agenda e a marcação do dia, sem o futur
   expect(lastConsultDay(notes, '2027-01-10', ['2027-01-08', '2027-02-01'])).toBe('2027-01-08')
   expect(lastConsultDay(notes, '2027-01-10')).toBe('2027-01-02')
   expect(lastConsultDay([], '2027-01-10')).toBeNull()
+})
+
+it('o PDF sai sem anotação só quando há consulta no período', () => {
+  const list = [at('2027-01-05', '09:00', 'realizada'), at('2027-02-01', '09:00'), at('2027-01-06', '09:00', 'cancelada')]
+  const report = (start?: string, end?: string) => reportAppointments(list, { start, end }, '2027-01-10')
+
+  expect(report('2027-01-01', '2027-01-10')).toMatchObject({ any: true, held: [{ date: '2027-01-05' }], next: { date: '2027-02-01' } })
+  // Fora do período só há a próxima marcada: não conta.
+  expect(report('2027-01-07', '2027-01-10').any).toBe(false)
+  expect(report().any).toBe(true)
+  expect(reportAppointments([at('2027-01-05', '09:00', 'cancelada')], {}, '2027-01-10').any).toBe(false)
 })

@@ -14,7 +14,8 @@ export function ExportPDFDialog({ patient, onClose }: { patient: PatientData; on
   const notes = patient.dailyNotes.map((note) => ({ day: formatLocalDate(parseDateToLocal(note.data)), tags: note.tags }));
   const { fields, range, tags, custom, invalid, empty } = useReportFilters(
     notes,
-    patient.appointments?.filter((a) => a.status === "realizada").map((a) => a.date)
+    patient.appointments?.filter((a) => a.status === "realizada").map((a) => a.date),
+    patient.appointments
   );
   // O PDF só filtra com as duas datas: com uma só, sairia tudo sem avisar.
   const half = custom && Boolean(range.start) !== Boolean(range.end);

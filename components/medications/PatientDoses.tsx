@@ -3,21 +3,19 @@
 import { DayDoses } from "@/components/medications/DayDoses";
 import { ErrorState } from "@/components/ui/states";
 import type { Dose } from "@/lib/doses";
-import { useToday } from "@/lib/hooks/useToday";
 import { useQuery } from "@tanstack/react-query";
 import { Pill } from "lucide-react";
 
-/** As doses de hoje na ficha. Some quando nenhum remédio tem lembrete. */
+/** As doses na ficha. Some quando nenhum remédio tem lembrete. */
 export function PatientDoses({ patientId, podeAnotar }: { patientId: string; podeAnotar: boolean }) {
-  const day = useToday();
   const { data: doses = [], error, refetch } = useQuery<Dose[]>({
-    queryKey: ["doses", patientId, day],
-    enabled: !!day,
+    queryKey: ["doses", patientId],
     // Outra pessoa pode ter marcado: confere de novo sempre que a tela volta.
     staleTime: 0,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const response = await fetch(`/api/doses?patientId=${patientId}&day=${day}`);
+      const offset = new Date().getTimezoneOffset();
+      const response = await fetch(`/api/doses?patientId=${patientId}&offset=${offset}`);
       if (!response.ok) throw new Error(`Erro ${response.status}`);
       return response.json();
     },
@@ -30,7 +28,7 @@ export function PatientDoses({ patientId, podeAnotar }: { patientId: string; pod
       </ErrorState>
     );
   }
-  if (!day || doses.length === 0) return null;
+  if (doses.length === 0) return null;
 
   return (
     <section aria-labelledby="titulo-doses" className="space-y-2 rounded-xl border border-border bg-card p-4">
@@ -38,7 +36,7 @@ export function PatientDoses({ patientId, podeAnotar }: { patientId: string; pod
         <Pill aria-hidden className="size-5 text-muted-foreground" />
         Remédios de hoje
       </h2>
-      <DayDoses doses={doses} day={day} podeAnotar={podeAnotar} onChanged={refetch} />
+      <DayDoses doses={doses} podeAnotar={podeAnotar} onChanged={refetch} />
     </section>
   );
 }

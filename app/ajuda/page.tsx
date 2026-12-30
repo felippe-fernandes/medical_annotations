@@ -32,6 +32,7 @@ const TOPICS = [
     steps: [
       "Ao adicionar ou editar um medicamento, toque em “Adicionar horário”. Sem horário, não há lembrete.",
       "No dia, cada horário aparece no Início e na ficha. Quem deu toca em “Marcar como dado”, e os outros veem o nome e a hora.",
+      "O que ficou pendente ontem continua na tela até o meio-dia, marcado como “Ontem”.",
       "Marcou sem querer? “Desfazer” volta a dose para pendente. O app não envia notificação no celular.",
     ],
   },
