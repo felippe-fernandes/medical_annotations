@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ExportMedications } from "@/components/medications/ExportMedications";
 import { ReminderTimes, type ReminderRow } from "@/components/medications/ReminderTimes";
 import { StockDialog } from "@/components/medications/StockDialog";
 import { useMedications } from "@/components/medications/useMedications";
@@ -244,12 +245,15 @@ export function MedicationsManager({
     <section aria-label={title} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{title}</h2>
-        {podeEditar && (
-          <Button variant="outline" onClick={openNew}>
-            <Plus aria-hidden />
-            Adicionar medicamento
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {medications.length > 0 && <ExportMedications patientId={patientId} />}
+          {podeEditar && (
+            <Button variant="outline" onClick={openNew}>
+              <Plus aria-hidden />
+              Adicionar medicamento
+            </Button>
+          )}
+        </div>
       </div>
 
       {isLoading ? (

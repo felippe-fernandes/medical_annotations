@@ -46,6 +46,7 @@ const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString
 const STEPS: Step[] = [
   { name: "ver o paciente", min: "parente", send: (r, i) => r.get(`/api/patients/${i.patient}`), denied: 404 },
   { name: "ver a anotação", min: "parente", send: (r, i) => r.get(`/api/notes/${i.note}`), denied: 403 },
+  { name: "exportar os remédios", min: "parente", send: (r, i) => r.post(`/api/patients/${i.patient}/medications-export`, { data: { day: day(0) } }), denied: 404 },
   { name: "ver os remédios", min: "parente", send: (r, i) => r.get(`/api/medications?patientId=${i.patient}`), denied: 404 },
   { name: "editar anotação", min: "cuidadora", send: (r, i) => r.put(`/api/notes/${i.note}`, { data: { detalhesExtras: "editado" } }), denied: 403 },
   { name: "criar anotação", min: "cuidadora", send: (r, i) => r.post("/api/notes", { data: { patientId: i.patient, data: day(1) } }), denied: 404 },
