@@ -3,7 +3,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { Dose } from "@/lib/doses";
+import { formatLocalDate } from "@/lib/dateUtils";
+import { YESTERDAY_UNTIL, type Dose } from "@/lib/doses";
 import { cn } from "@/lib/utils/cn";
 import { format } from "date-fns";
 import { AlarmClock, Check, Clock, Undo2 } from "lucide-react";
@@ -13,31 +14,40 @@ import { toast } from "sonner";
 const clock = (at: string | Date) => format(new Date(at), "HH:mm");
 const OFFLINE = "Não foi possível salvar. Confira a internet e tente de novo.";
 
-/** A hora do aparelho, para o que passou do horário mudar mesmo com a tela parada. */
+/** O dia e a hora do aparelho, para a tela parada acompanhar o relógio. */
 function useClock() {
-  const [now, setNow] = useState(() => clock(new Date()));
+  const read = () => ({ day: formatLocalDate(new Date()), time: clock(new Date()) });
+  const [now, setNow] = useState(read);
   useEffect(() => {
-    const timer = setInterval(() => setNow(clock(new Date())), 60_000);
+    const timer = setInterval(() => setNow(read()), 60_000);
     return () => clearInterval(timer);
   }, []);
   return now;
 }
 
-/** As doses de hoje: o que falta e quem já deu. */
+/** "08:00" ou "Ontem, 23:00". */
+const when = (dose: Dose) => (dose.yesterday ? `Ontem, ${dose.time}` : dose.time);
+
+/** As doses de hoje e as pendentes de ontem: o que falta e quem já deu. */
 export function DayDoses({
   doses,
-  day,
   podeAnotar,
   onChanged,
 }: {
   doses: Dose[];
-  day: string;
   podeAnotar: boolean;
   onChanged: () => unknown;
 }) {
   const now = useClock();
   const [busy, setBusy] = useState(false);
   const [undoing, setUndoing] = useState<Dose | null>(null);
+
+  // Virou o dia com a tela aberta: o que era "hoje" passou a ser ontem.
+  const stale = doses.some((dose) => !dose.yesterday && dose.day !== now.day);
+  useEffect(() => {
+    if (stale) onChanged();
+    // `stale` é sim ou não: com o relógio do aparelho errado, recarrega uma vez e para.
+  }, [stale, onChanged]);
 
   const send = async (url: string, init: RequestInit) => {
     setBusy(true);
@@ -62,11 +72,11 @@ export function DayDoses({
     }
   };
 
-  const mark = async ({ medicationId, time }: Dose) => {
+  const mark = async ({ medicationId, day, time }: Dose) => {
     const ok = await send("/api/doses", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ medicationId, day, time }),
+      body: JSON.stringify({ medicationId, day, time, offset: new Date().getTimezoneOffset() }),
     });
     if (ok) toast.success("Dose marcada como dada.");
   };
@@ -80,13 +90,13 @@ export function DayDoses({
   return (
     <>
       <ul className="divide-y divide-border">
-        {doses.map((dose) => {
-          const late = !dose.given && dose.time <= now;
+        {doses.filter((dose) => !dose.yesterday || now.time < YESTERDAY_UNTIL).map((dose) => {
+          const late = !dose.given && (dose.yesterday || dose.time <= now.time);
           const name = `${dose.nome} ${dose.dosagem}`;
           return (
-            <li key={`${dose.medicationId}-${dose.time}`} data-testid="dose" className="space-y-2 py-3 first:pt-1 last:pb-0">
+            <li key={`${dose.medicationId}-${dose.day}-${dose.time}`} data-testid="dose" className="space-y-2 py-3 first:pt-1 last:pb-0">
               <div className="flex gap-3">
-                <span className={cn("text-xl font-bold tabular-nums", late && "text-warning")}>{dose.time}</span>
+                <span className={cn("text-xl font-bold tabular-nums", late && "text-warning")}>{when(dose)}</span>
                 <span className="min-w-0 flex-1 break-words">
                   <strong>{dose.nome}</strong> {dose.dosagem}
                 </span>
@@ -115,7 +125,7 @@ export function DayDoses({
                       Desfazer
                       <span className="sr-only">
                         {" "}
-                        {name} das {dose.time}
+                        {name}, {when(dose)}
                       </span>
                     </Button>
                   ) : (
@@ -123,7 +133,7 @@ export function DayDoses({
                       <Check aria-hidden />
                       Marcar como dado
                       <span className="sr-only">
-                        : {name} das {dose.time}
+                        : {name}, {when(dose)}
                       </span>
                     </Button>
                   ))}
@@ -141,7 +151,7 @@ export function DayDoses({
         onConfirm={() => undo(undoing!)}
         busy={busy}
       >
-        {undoing?.nome} das {undoing?.time} volta a aparecer como pendente. Desfaça só se a dose não foi dada.
+        {undoing?.nome} ({undoing && when(undoing)}) volta a aparecer como pendente. Desfaça só se a dose não foi dada.
       </ConfirmDialog>
     </>
   );

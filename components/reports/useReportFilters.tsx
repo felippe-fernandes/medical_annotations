@@ -3,6 +3,7 @@
 import { chipClass, Chips } from "@/components/ui/chips";
 import { DateField } from "@/components/ui/DateTimeFields";
 import { inputClass } from "@/components/ui/field";
+import { reportAppointments, type AppointmentState } from "@/lib/appointments";
 import { useToday } from "@/lib/hooks/useToday";
 import { lastConsultDay, notesInPeriod, presetRange, type Preset, type ReportNote } from "@/lib/period";
 import { useState } from "react";
@@ -10,7 +11,12 @@ import { useState } from "react";
 const day = (value: string) => value.split("-").reverse().join("/");
 
 /** Período e marcações dos relatórios: os mesmos no PDF e no resumo com IA. */
-export function useReportFilters(notes: ReportNote[], consultDays: string[] = []) {
+export function useReportFilters(
+  notes: ReportNote[],
+  consultDays: string[] = [],
+  /** Só o PDF passa: consulta no período deixa gerar mesmo sem anotação. */
+  appointments: AppointmentState[] = []
+) {
   const today = useToday() ?? "";
   const [preset, setPreset] = useState<Preset>("tudo");
   const [start, setStart] = useState("");
@@ -24,6 +30,7 @@ export function useReportFilters(notes: ReportNote[], consultDays: string[] = []
   const range = custom ? { start, end } : presetRange(preset, today, consult);
   const availableTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
   const matching = notesInPeriod(notes, range, tags);
+  const consults = reportAppointments(appointments, range, today).any;
 
   const toggleTag = (tag: string) =>
     setTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]));
@@ -95,7 +102,9 @@ export function useReportFilters(notes: ReportNote[], consultDays: string[] = []
 
       <p role="status" className="text-lg font-semibold">
         {matching.length === 0
-          ? "Nenhuma anotação nesse filtro. Escolha um período maior."
+          ? consults
+            ? "Nenhuma anotação nesse filtro. O PDF sai com as consultas e diz que não houve anotações."
+            : "Nenhuma anotação nesse filtro. Escolha um período maior."
           : matching.length === 1
             ? "1 anotação entra no relatório."
             : `${matching.length} anotações entram no relatório.`}
@@ -103,5 +112,5 @@ export function useReportFilters(notes: ReportNote[], consultDays: string[] = []
     </div>
   );
 
-  return { fields, range, tags, custom, invalid: startInvalid || endInvalid, empty: matching.length === 0 };
+  return { fields, range, tags, custom, invalid: startInvalid || endInvalid, empty: matching.length === 0 && !consults };
 }

@@ -75,6 +75,20 @@ export function splitAppointments<T extends AppointmentState>(list: T[], today: 
   };
 }
 
+/** O que das consultas entra no PDF de um período (AAAA-MM-DD; sem as duas datas, é tudo). */
+export function reportAppointments<T extends AppointmentState>(
+  list: T[],
+  range: { start?: string; end?: string },
+  today: string
+) {
+  const within = (day: string) => !(range.start && range.end) || (day >= range.start && day <= range.end);
+  const sorted = [...list].sort(byWhen);
+  const held = sorted.filter((a) => a.status === "realizada" && within(a.date));
+  const next = sorted.find((a) => a.status === "agendada" && a.date >= today) ?? null;
+  // Se há consulta no período, o PDF sai mesmo sem anotação.
+  return { held, next, any: held.length > 0 || (!!next && within(next.date)) };
+}
+
 const brDay = (day: string) => day.split("-").reverse().join("/");
 
 const LABELS: [keyof AppointmentState, string][] = [

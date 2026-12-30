@@ -10,7 +10,11 @@ import { POST } from '../route'
 
 jest.mock('@/lib/auth/session', () => ({ getUser: jest.fn() }))
 jest.mock('@/lib/observability/server', () => ({ captureError: jest.fn() }))
-jest.mock('@/lib/db/doses', () => ({ dosesOfDay: jest.fn() }))
+jest.mock('@/lib/db/doses', () => ({
+  dosesOfDay: jest.fn(),
+  givenDose: jest.fn(),
+  scheduleSelect: jest.fn(() => ({ ativo: true, reminderTimes: true })),
+}))
 jest.mock('@/lib/db/audit', () => ({
   audited: jest.fn((_user: string, _action: string, _entity: string, write: (tx: unknown) => unknown) =>
     write(jest.requireMock('@/lib/prisma').prisma)
@@ -24,18 +28,24 @@ const db = prisma as unknown as {
   medication: { findFirst: jest.Mock }
   medicationDose: { findFirst: jest.Mock; create: jest.Mock; update: jest.Mock }
 }
-const { dosesOfDay } = jest.requireMock('@/lib/db/doses') as { dosesOfDay: jest.Mock }
+const { givenDose } = jest.requireMock('@/lib/db/doses') as { givenDose: jest.Mock }
 const { audited } = jest.requireMock('@/lib/db/audit') as { audited: jest.Mock }
 
-const day = new Date().toISOString().slice(0, 10)
-const post = (body: object) => POST(new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) }))
+// Aparelho no Brasil, 09:00 de 1º de janeiro.
+const day = '2027-01-01'
+const post = (body: object) =>
+  POST(new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ offset: 180, ...body }) }))
 const mark = () => post({ medicationId: 'm1', day, time: '08:00' })
+const medication = { patientId: 'p1', ativo: true, reminderTimes: ['08:00'], createdAt: new Date('2026-12-01T12:00:00Z'), changes: [] }
 const undo = () => DELETE(new Request('http://localhost/x'), { params: Promise.resolve({ id: 'd1' }) })
+
+afterEach(() => jest.useRealTimers())
 
 beforeEach(() => {
   jest.clearAllMocks()
+  jest.useFakeTimers({ now: new Date('2027-01-01T09:00:00-03:00') })
   ;(getUser as jest.Mock).mockResolvedValue({ id: 'u1' })
-  db.medication.findFirst.mockResolvedValue({ patientId: 'p1', ativo: true, reminderTimes: ['08:00'] })
+  db.medication.findFirst.mockResolvedValue(medication)
   db.medicationDose.findFirst.mockResolvedValue({ id: 'd1' })
   db.medicationDose.create.mockResolvedValue({ id: 'd1' })
   db.medicationDose.update.mockResolvedValue({ id: 'd1' })
@@ -59,7 +69,7 @@ it('o segundo a marcar fica sabendo quem já deu', async () => {
     new Prisma.PrismaClientKnownRequestError('repetida', { code: 'P2002', clientVersion: 'x' })
   )
   const given = { id: 'd0', by: 'Marta', at: '2027-01-01T11:00:00.000Z' }
-  dosesOfDay.mockResolvedValue(new Map([['p1', [{ medicationId: 'm1', time: '08:00', given }]]]))
+  givenDose.mockResolvedValue(given)
 
   const response = await mark()
 
@@ -69,12 +79,28 @@ it('o segundo a marcar fica sabendo quem já deu', async () => {
 
 it('recusa horário que não está no lembrete e remédio desativado', async () => {
   expect((await post({ medicationId: 'm1', day, time: '09:00' })).status).toBe(409)
-  db.medication.findFirst.mockResolvedValue({ patientId: 'p1', ativo: false, reminderTimes: ['08:00'] })
+  db.medication.findFirst.mockResolvedValue({ ...medication, ativo: false })
   expect((await mark()).status).toBe(409)
   expect(db.medicationDose.create).not.toHaveBeenCalled()
 })
 
-it.each([[{ medicationId: 'm1', day: '2020-01-01', time: '08:00' }], [{ medicationId: 'm1', day, time: '8h' }], [{ day, time: '08:00' }]])(
+it('até o meio-dia marca a dose de ontem, com o dia de ontem', async () => {
+  expect((await post({ medicationId: 'm1', day: '2026-12-31', time: '08:00' })).status).toBe(201)
+  expect(db.medicationDose.create.mock.calls[0][0].data).toMatchObject({ day: '2026-12-31', time: '08:00' })
+
+  jest.setSystemTime(new Date('2027-01-01T12:00:00-03:00'))
+  expect((await post({ medicationId: 'm1', day: '2026-12-31', time: '08:00' })).status).toBe(409)
+  expect(db.medicationDose.create).toHaveBeenCalledTimes(1)
+})
+
+it('não marca dia mais antigo nem futuro', async () => {
+  for (const other of ['2026-12-30', '2027-01-02']) {
+    expect((await post({ medicationId: 'm1', day: other, time: '08:00' })).status).toBe(409)
+  }
+  expect(db.medicationDose.create).not.toHaveBeenCalled()
+})
+
+it.each([[{ medicationId: 'm1', day, time: '08:00', offset: 9999 }], [{ medicationId: 'm1', day, time: '8h' }], [{ day, time: '08:00' }]])(
   'recusa %j',
   async (body) => {
     expect((await post(body)).status).toBe(400)

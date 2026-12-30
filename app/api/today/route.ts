@@ -1,5 +1,6 @@
 import { noteDateRange } from "@/lib/dateUtils";
 import { dosesOfDay } from "@/lib/db/doses";
+import { isOffset } from "@/lib/doses";
 import { acompanhantes, activePatient, comAcesso, compartilhamento, pode } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -19,9 +20,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
     }
 
-    const date = new URL(request.url).searchParams.get("date");
+    const { searchParams } = new URL(request.url);
+    const date = searchParams.get("date");
     const day = noteDateRange(date, date);
-    if (!date || !day?.gte) {
+    // Fuso do aparelho, para as doses: sem ele, vale UTC.
+    const offset = Number(searchParams.get("offset") ?? 0);
+    if (!date || !day?.gte || !isOffset(offset)) {
       return NextResponse.json({ error: "Data inválida" }, { status: 400 });
     }
 
@@ -52,12 +56,12 @@ export async function GET(request: Request) {
         medications: {
           where: { deletedAt: null, ativo: true },
           orderBy: { createdAt: "asc" },
-          select: { id: true, nome: true, dosagem: true, frequencia: true },
+          select: { id: true, nome: true, dosagem: true, frequencia: true, reminderTimes: true },
         },
       },
     });
 
-    const doses = await dosesOfDay(user.id, patients.map((p) => p.id), date);
+    const doses = await dosesOfDay(user.id, patients.map((p) => p.id), offset);
 
     return NextResponse.json({
       patients: patients.map(({ dailyNotes, appointments, userId, members, _count, ...patient }) => {

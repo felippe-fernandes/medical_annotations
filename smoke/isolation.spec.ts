@@ -59,8 +59,8 @@ const ATTACKS: Attack[] = [
   { route: "/api/tour", method: "post", url: () => "/api/tour", intruder: 200 },
   { route: "/api/appointments", method: "post", url: () => "/api/appointments", data: (i) => ({ patientId: i.patient, date: "2027-01-10", time: "10:00" }), intruder: 404 },
   { route: "/api/appointments/[id]", method: "put", url: (i) => `/api/appointments/${i.appointment}`, data: () => ({ status: "cancelada" }), intruder: 404 },
-  { route: "/api/doses", method: "get", url: (i) => `/api/doses?patientId=${i.patient}&day=${today}`, intruder: 404 },
-  { route: "/api/doses", method: "post", url: () => "/api/doses", data: (i) => ({ medicationId: i.medication, day: today, time: "08:00" }), intruder: 404 },
+  { route: "/api/doses", method: "get", url: (i) => `/api/doses?patientId=${i.patient}&offset=0`, intruder: 404 },
+  { route: "/api/doses", method: "post", url: () => "/api/doses", data: (i) => ({ medicationId: i.medication, day: today, time: "08:00", offset: 0 }), intruder: 404 },
   { route: "/api/doses/[id]", method: "delete", url: (i) => `/api/doses/${i.dose}`, intruder: 404 },
   // Cada pessoa só muda a própria aparência.
   { route: "/api/preferences", method: "put", url: () => "/api/preferences", data: () => ({ theme: "dark" }), intruder: 200 },
@@ -90,8 +90,8 @@ async function seedOwner(owner: Page): Promise<Ids> {
   });
   expect(appointment.status()).toBe(201);
   expect((await owner.request.put(`/api/medications/${medications[0].id}`, { data: { reminderTimes: ["08:00"] } })).ok()).toBe(true);
-  expect((await owner.request.post("/api/doses", { data: { medicationId: medications[0].id, day: today, time: "08:00" } })).status()).toBe(201);
-  const [dose] = await (await owner.request.get(`/api/doses?patientId=${patient}&day=${today}`)).json();
+  expect((await owner.request.post("/api/doses", { data: { medicationId: medications[0].id, day: today, time: "08:00", offset: 0 } })).status()).toBe(201);
+  const [dose] = await (await owner.request.get(`/api/doses?patientId=${patient}&offset=0`)).json();
   return { dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
 }
 
