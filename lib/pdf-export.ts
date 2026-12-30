@@ -1,6 +1,7 @@
 import { appointmentTitle, reportAppointments } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { emergencyContact, hasHealth } from "@/lib/health";
+import { recordLine, reportRecords } from "@/lib/records";
 import type { DailyNote, PatientData } from "@/lib/types";
 import { sanitizeFileName } from "@/lib/utils/security";
 import { endOfDay, format, startOfDay } from "date-fns";
@@ -178,6 +179,21 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
     if (next) {
       write("Próxima consulta marcada:", 0);
       appointment(next);
+    }
+  }
+
+  const tagDays = options.tags?.length
+    ? new Set(filteredNotes.map((note) => formatLocalDate(parseDateToLocal(note.data))))
+    : undefined;
+  const records = reportRecords(patient.records ?? [], { start: day(options.startDate), end: day(options.endDate) }, tagDays);
+  if (records.length > 0) {
+    heading("Registros do dia");
+    for (const [date, list] of records) {
+      write(date.split("-").reverse().join("/"), 0, true);
+      for (const record of list) {
+        write(`${record.time}  ${recordLine(record)}${record.author ? ` (${record.author})` : ""}`, 4);
+      }
+      yPosition += 2;
     }
   }
 

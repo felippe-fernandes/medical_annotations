@@ -1,6 +1,8 @@
 "use client";
 
 import { useReportFilters } from "@/components/reports/useReportFilters";
+import { reportAppointments } from "@/lib/appointments";
+import { reportRecords } from "@/lib/records";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatLocalDate, parseDateToLocal, parseLocalDate } from "@/lib/dateUtils";
@@ -15,7 +17,9 @@ export function ExportPDFDialog({ patient, onClose }: { patient: PatientData; on
   const { fields, range, tags, custom, invalid, empty } = useReportFilters(
     notes,
     patient.appointments?.filter((a) => a.status === "realizada").map((a) => a.date),
-    patient.appointments
+    (period, today) =>
+      reportAppointments(patient.appointments ?? [], period, today).any ||
+      reportRecords(patient.records ?? [], period).length > 0
   );
   // O PDF só filtra com as duas datas: com uma só, sairia tudo sem avisar.
   const half = custom && Boolean(range.start) !== Boolean(range.end);

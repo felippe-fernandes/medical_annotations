@@ -45,6 +45,7 @@ describe('/api/ai/resumo', () => {
     process.env.GROQ_API_KEY = 'synthetic-key'
     ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(patient)
     ;(prisma.appointment.findMany as jest.Mock).mockResolvedValue([])
+    ;(prisma.quickRecord.findMany as jest.Mock).mockResolvedValue([])
     mockCreate.mockResolvedValue(answer('## Relatório sintético'))
   })
 
@@ -136,5 +137,20 @@ describe('/api/ai/resumo', () => {
     await call({ patientId: 'p1' })
 
     expect(mockCreate.mock.calls[0][0].messages[1].content).not.toContain('CONSULTAS REALIZADAS')
+  })
+
+  it('sends the quick records of the period, with the values as recorded', async () => {
+    ;(prisma.quickRecord.findMany as jest.Mock).mockResolvedValue([
+      { type: 'pressao', value: 130, value2: 85, text: null, day: '2026-12-18', time: '08:10', authorId: 'u1' },
+    ])
+
+    await call({ patientId: 'p1', startDate: '2026-12-01', endDate: '2026-12-31' })
+
+    expect((prisma.quickRecord.findMany as jest.Mock).mock.calls[0][0].where).toEqual({
+      patientId: 'p1', deletedAt: null, day: { gte: '2026-12-01', lte: '2026-12-31' },
+    })
+    const prompt = mockCreate.mock.calls[0][0].messages[1].content
+    expect(prompt).toContain('REGISTROS DO DIA')
+    expect(prompt).toContain('08:10 Pressão: 130 por 85 mmHg')
   })
 })

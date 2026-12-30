@@ -41,6 +41,8 @@ describe('/api/today', () => {
         _count: { members: 0 },
         appointments: [],
         medications: [],
+        records: [],
+        quickTypes: [],
         dailyNotes: [note('hoje', '2026-03-10T12:00:00.000Z'), note('antiga', '2026-03-04T00:00:00.000Z')],
       },
     ])
@@ -74,6 +76,7 @@ describe('/api/today', () => {
   it('diz quem só pode ver, sem mandar o dono nem os vínculos para o navegador', async () => {
     const shared = (nivel: string) => ({
       id: nivel, nome: 'Sintético', userId: 'dona', medications: [], dailyNotes: [], _count: { members: 1 }, appointments: [],
+      records: [], quickTypes: [],
       members: [{ userId: 'u1', nivel, removedAt: null }],
     })
     ;(prisma.patient.findMany as jest.Mock).mockResolvedValue([shared('parente'), shared('cuidadora')])
@@ -83,6 +86,6 @@ describe('/api/today', () => {
     expect(patients.map((p: { podeAnotar: boolean }) => p.podeAnotar)).toEqual([false, true])
     expect(patients[0].compartilhado).toBe('recebido')
     expect(patients[0].nextAppointment).toBeNull()
-    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'doses', 'id', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'todayNote', 'week'])
+    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'doses', 'id', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'quickTypes', 'records', 'todayNote', 'week'])
   })
 })
