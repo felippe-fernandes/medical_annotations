@@ -18,6 +18,7 @@ describe('/api/trash/[entity]/[id]', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     signedInAs({ id: 'u1' })
+    db.exam.findMany.mockResolvedValue([])
     db.patient.findFirst.mockResolvedValue({ id: 'x' })
     db.patient.update.mockResolvedValue({ id: 'x' })
     db.patient.delete.mockResolvedValue({ id: 'x' })

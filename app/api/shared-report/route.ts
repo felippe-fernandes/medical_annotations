@@ -3,8 +3,7 @@
  * paciente e período, e nada mais. Por isso o token vem no corpo, nunca no endereço.
  */
 import { reportData } from "@/lib/db/report";
-import { hashToken, WITHOUT_ACCOUNT } from "@/lib/db/reportLinks";
-import { activePatient } from "@/lib/db/scope";
+import { openLink, WITHOUT_ACCOUNT } from "@/lib/db/reportLinks";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
@@ -16,17 +15,9 @@ const gone = () => NextResponse.json({ error: "Este link não vale mais." }, { s
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
-    const token = body?.token;
-    if (typeof token !== "string" || !token || token.length > 100) return gone();
-
-    const link = await prisma.reportLink.findUnique({ where: { tokenHash: hashToken(token) } });
-    if (!link || link.revokedAt || link.expiresAt <= new Date()) return gone();
-
-    // Quem criou precisa continuar podendo anotar, e o paciente, fora da lixeira.
-    const patient = await prisma.patient.findFirst({
-      where: { id: link.patientId, ...activePatient(link.createdById, "cuidadora") },
-    });
-    if (!patient) return gone();
+    const opened = await openLink(body?.token);
+    if (!opened) return gone();
+    const { link, patient } = opened;
 
     // Quando abriu, sem conteúdo. Se não der para registrar, não abre.
     await prisma.auditLog.create({

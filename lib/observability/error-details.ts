@@ -10,7 +10,7 @@ export const TABLES: Record<string, string> = {
   AuditLog: "audit_logs", User: "user", Session: "session", Account: "account", Verification: "verification",
   RateLimit: "rate_limit", TourProgress: "tour_progress", UserPreference: "user_preferences",
   Appointment: "appointments", AppointmentEvent: "appointment_events", MedicationDose: "medication_doses",
-  QuickRecord: "quick_records", MedicationStock: "medication_stocks", ReportLink: "report_links",
+  QuickRecord: "quick_records", MedicationStock: "medication_stocks", ReportLink: "report_links", Exam: "exams",
 };
 
 export const COLUMNS = new Set(
@@ -22,7 +22,8 @@ export const COLUMNS = new Set(
     "name nivel nome notes observacoes password patientId perDose periodEnd periodStart place professional " +
     "providerId quantity quickTypes refreshToken refreshTokenExpiresAt reminderTimes removedAt replacedAt " +
     "replacedById revokedAt scope seenAt specialty status tags text theme time token tokenHash type tzOffset " +
-    "undoneAt undoneById updatedAt updatedById userAgent userId valorAnterior valorNovo value value2 version writtenAt"
+    "undoneAt undoneById updatedAt updatedById userAgent userId valorAnterior valorNovo value value2 version writtenAt " +
+    "contentType examIds fileKey kind results resultsAt resultsById size uploadedById"
   ).split(" ")
 );
 

@@ -59,4 +59,6 @@ export const activePatient = (userId: string, nivel: Nivel) => ({ ...anyPatient(
 
 export const activeNote = (userId: string, nivel: Nivel) => ({ deletedAt: null, patient: activePatient(userId, nivel) });
 
+export const activeExam = (userId: string, nivel: Nivel) => ({ deletedAt: null, patient: activePatient(userId, nivel) });
+
 export const activeHourlyNote = (userId: string, nivel: Nivel) => ({ deletedAt: null, dailyNote: activeNote(userId, nivel) });

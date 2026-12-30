@@ -1,6 +1,7 @@
 import { getUser } from "@/lib/auth/session";
 import { audited } from "@/lib/db/audit";
 import { authorNames, signature } from "@/lib/db/authors";
+import { reportExams } from "@/lib/db/exams";
 import { hashToken, manageableLinks, newToken, WITHOUT_ACCOUNT } from "@/lib/db/reportLinks";
 import { activePatient } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
@@ -74,6 +75,10 @@ export async function POST(request: Request) {
     // Um dia de folga: o aparelho pode estar num fuso à frente.
     const fields = parseReportLink(body, new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
     if (typeof fields === "string") return refuse(fields, 400);
+
+    // Só exame deste paciente e ainda existente.
+    const found = await reportExams(patient.id, fields.examIds);
+    if (found.length !== fields.examIds.length) return refuse("Confira os exames escolhidos.", 400);
 
     const token = newToken();
     const { days, ...period } = fields;

@@ -6,9 +6,10 @@
  * falha se faltar.
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { createMedication, createNote, createPatient, login, newEmail } from "./helpers";
+import { examForm, createMedication, createNote, createPatient, login, newEmail } from "./helpers";
 
 interface Ids {
+  exam: string;
   patient: string;
   note: string;
   hourly: string;
@@ -28,6 +29,7 @@ interface Attack {
   intruder: number;
   /** Status sem login. */
   anonymous?: number;
+  multipart?: (ids: Ids) => Record<string, string>;
 }
 
 const SECRET = "Conteudosigiloso";
@@ -64,6 +66,13 @@ const ATTACKS: Attack[] = [
   { route: "/api/patients/[id]/health", method: "put", url: (i) => `/api/patients/${i.patient}/health`, data: () => ({ alergias: "invadido" }), intruder: 404 },
   { route: "/api/medications/[id]/stock", method: "post", url: (i) => `/api/medications/${i.medication}/stock`, data: () => ({ quantity: 1, tzOffset: 0 }), intruder: 404 },
   { route: "/api/patients/[id]/medications-export", method: "post", url: (i) => `/api/patients/${i.patient}/medications-export`, data: () => ({ day: today }), intruder: 404 },
+  { route: "/api/exams", method: "get", url: (i) => `/api/exams?patientId=${i.patient}`, intruder: 404 },
+  { route: "/api/exams", method: "post", url: () => "/api/exams", multipart: (i) => ({ patientId: i.patient, kind: "x", day: today }), intruder: 404 },
+  { route: "/api/exams/[id]", method: "put", url: (i) => `/api/exams/${i.exam}`, data: () => ({ results: [] }), intruder: 404 },
+  { route: "/api/exams/[id]", method: "delete", url: (i) => `/api/exams/${i.exam}`, data: () => ({ confirmacao: "EXCLUIR" }), intruder: 404 },
+  { route: "/api/exams/[id]/file", method: "get", url: (i) => `/api/exams/${i.exam}/file`, intruder: 404 },
+  { route: "/api/exams/[id]/read", method: "post", url: (i) => `/api/exams/${i.exam}/read`, intruder: 404 },
+  { route: "/api/shared-report/exam", method: "post", url: () => "/api/shared-report/exam", data: (i) => ({ token: "inventado", examId: i.exam }), intruder: 404, anonymous: 404 },
   { route: "/api/report-links", method: "get", url: (i) => `/api/report-links?patientId=${i.patient}`, intruder: 404 },
   { route: "/api/report-links", method: "post", url: () => "/api/report-links", data: (i) => ({ patientId: i.patient, end: today }), intruder: 404 },
   { route: "/api/report-links/[id]", method: "delete", url: (i) => `/api/report-links/${i.link}`, intruder: 404 },
@@ -89,7 +98,10 @@ const ATTACKS: Attack[] = [
 ];
 
 const send = (request: APIRequestContext, attack: Attack, ids: Ids) =>
-  request[attack.method](attack.url(ids), attack.data ? { data: attack.data(ids) } : undefined);
+  request[attack.method](attack.url(ids), {
+    ...(attack.data && { data: attack.data(ids) }),
+    ...(attack.multipart && { multipart: attack.multipart(ids) }),
+  });
 
 async function seedOwner(owner: Page): Promise<Ids> {
   await login(owner, newEmail("vitima"));
@@ -111,7 +123,9 @@ async function seedOwner(owner: Page): Promise<Ids> {
   expect(record.status()).toBe(201);
   const link = await owner.request.post("/api/report-links", { data: { patientId: patient, end: today } });
   expect(link.status()).toBe(201);
-  return { link: (await link.json()).id, record: (await record.json()).id, dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
+  const exam = await owner.request.post("/api/exams", { multipart: examForm(patient, `${SECRET}exame`) });
+  expect(exam.status()).toBe(201);
+  return { exam: (await exam.json()).id, link: (await link.json()).id, record: (await record.json()).id, dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
 }
 
 /** Os dados do dono como estão no banco, sem a auditoria (que cresce a cada exportação). */

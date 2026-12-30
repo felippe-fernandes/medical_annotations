@@ -1,4 +1,5 @@
 import { activePatient } from "@/lib/db/scope";
+import { prisma } from "@/lib/prisma";
 import { createHash, randomBytes } from "node:crypto";
 
 /** Na auditoria, quem abre o link não tem conta. */
@@ -15,3 +16,17 @@ export const manageableLinks = (userId: string) => ({
     { patient: activePatient(userId, "admin") },
   ],
 });
+
+/**
+ * O link e o paciente que um token abre hoje, ou nulo se venceu, foi revogado ou não existe.
+ * Quem criou precisa continuar podendo anotar, e o paciente, fora da lixeira.
+ */
+export async function openLink(token: unknown) {
+  if (typeof token !== "string" || !token || token.length > 100) return null;
+  const link = await prisma.reportLink.findUnique({ where: { tokenHash: hashToken(token) } });
+  if (!link || link.revokedAt || link.expiresAt <= new Date()) return null;
+  const patient = await prisma.patient.findFirst({
+    where: { id: link.patientId, ...activePatient(link.createdById, "cuidadora") },
+  });
+  return patient && { link, patient };
+}
