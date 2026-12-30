@@ -90,6 +90,7 @@ model Medication {
   /// Horários do lembrete (HH:MM). Vazio: sem lembrete.
   reminderTimes String[]         @default([])
   doses         MedicationDose[]
+  stocks        MedicationStock[]
 
   @@index([patientId])
   @@index([ativo])
@@ -352,4 +353,24 @@ model QuickRecord {
 
   @@index([patientId, day])
   @@map("quick_records")
+}
+
+/// Cada quantidade informada de um remédio. Só cresce: a mais recente é a que vale (lib/stock.ts).
+model MedicationStock {
+  id           String     @id @default(cuid())
+  medicationId String
+  /// Nulo: a pessoa pediu para parar de avisar.
+  quantity     Float?
+  perDose      Float
+  alertDays    Int
+  /// Fuso do aparelho, para contar os horários que passaram desde `at`.
+  tzOffset     Int
+  /// Falso: recalculado pelo app quando o lembrete mudou.
+  informed     Boolean    @default(true)
+  authorId     String
+  at           DateTime   @default(now())
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@index([medicationId, at])
+  @@map("medication_stocks")
 }

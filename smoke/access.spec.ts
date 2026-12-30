@@ -57,6 +57,7 @@ const STEPS: Step[] = [
   { name: "ver as doses de hoje", min: "parente", send: (r, i) => r.get(`/api/doses?patientId=${i.patient}&offset=0`), denied: 404 },
   { name: "desfazer uma dose", min: "cuidadora", send: (r, i) => r.delete(`/api/doses/${i.dose}`), denied: 404 },
   { name: "marcar uma dose", min: "cuidadora", send: (r, i) => r.post("/api/doses", { data: { medicationId: i.medication, day: day(0), time: "08:00", offset: 0 } }), denied: 404 },
+  { name: "informar quantidade do remédio", min: "cuidadora", send: (r, i) => r.post(`/api/medications/${i.medication}/stock`, { data: { quantity: 10, tzOffset: 0 } }), denied: 404 },
   { name: "registrar banho", min: "cuidadora", send: (r, i) => r.post("/api/records", { data: { patientId: i.patient, type: "banho", offset: 0 } }), denied: 404 },
   { name: "apagar registro de outra pessoa", min: "admin", send: (r, i) => r.delete(`/api/records/${i.record}`), denied: 404 },
   { name: "escolher os registros", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/quick-types`, { data: { types: ["banho"] } }), denied: 404 },

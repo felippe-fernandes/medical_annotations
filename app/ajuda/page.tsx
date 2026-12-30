@@ -37,6 +37,15 @@ const TOPICS = [
     ],
   },
   {
+    title: "Aviso de remédio acabando",
+    steps: [
+      "No medicamento, toque em “Quantidade” e diga quantos há agora, quanto vai em cada dose e com quantos dias de antecedência avisar.",
+      "O app desconta pelos horários do lembrete. É uma conta, não o que foi de fato tomado: confira a caixa de vez em quando.",
+      "Comprou mais? Informe o novo total. O que foi informado antes fica guardado.",
+      "Sem quantidade informada, ou sem horários no lembrete, não há aviso.",
+    ],
+  },
+  {
     title: "Registros do dia: pressão, banho, alimentação e outros",
     steps: [
       "No Início ou na ficha, toque no registro, por exemplo “Banho”, e confirme. A hora e o seu nome ficam guardados.",

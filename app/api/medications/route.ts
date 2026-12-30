@@ -1,5 +1,8 @@
 import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
+import { authorNames, signature } from "@/lib/db/authors";
+import { latestStock } from "@/lib/db/stock";
+import { stockStatus } from "@/lib/stock";
 import { parseTimes } from "@/lib/doses";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -40,6 +43,8 @@ export async function GET(request: Request) {
         orderBy: { createdAt: "desc" },
         take: 5,
       },
+      // As últimas: a primeira vale; as informadas por alguém são o histórico.
+      stocks: { orderBy: latestStock.orderBy, take: 20 },
     },
     orderBy: [
       { ativo: "desc" },
@@ -47,7 +52,23 @@ export async function GET(request: Request) {
     ],
   });
 
-  return NextResponse.json(medications);
+  const authors = medications.flatMap((m) => m.stocks.map((s) => s.authorId));
+  const names = authors.length ? await authorNames(patientId, authors) : new Map<string, string>();
+  return NextResponse.json(
+    medications.map(({ stocks, ...medication }) => ({
+      ...medication,
+      stock: stockStatus(stocks[0], medication.ativo ? medication.reminderTimes : []),
+      stockHistory: stocks
+        .filter((entry) => entry.informed)
+        .slice(0, 3)
+        .map((entry) => ({
+          id: entry.id,
+          quantity: entry.quantity,
+          at: entry.at,
+          by: signature(user.id, entry.authorId, names) ?? null,
+        })),
+    }))
+  );
 }
 
 // POST - Create new medication

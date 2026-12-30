@@ -36,7 +36,11 @@ export async function GET() {
           records: { orderBy: [{ day: "asc" }, { time: "asc" }] },
           medications: {
             orderBy: { createdAt: "asc" },
-            include: { changes: { orderBy: { createdAt: "asc" } }, doses: { orderBy: { givenAt: "asc" } } },
+            include: {
+              changes: { orderBy: { createdAt: "asc" } },
+              doses: { orderBy: { givenAt: "asc" } },
+              stocks: { orderBy: { at: "asc" } },
+            },
           },
         },
       }),

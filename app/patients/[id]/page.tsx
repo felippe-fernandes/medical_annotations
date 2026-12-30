@@ -8,6 +8,7 @@ import { PatientRecords } from "@/components/records/PatientRecords";
 import { recordSelect, toEntries } from "@/lib/db/records";
 import { Appointments } from "@/components/appointments/Appointments";
 import { PatientDoses } from "@/components/medications/PatientDoses";
+import { PatientLowStock } from "@/components/medications/LowStock";
 import { pickState } from "@/lib/appointments";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { PatientAge } from "@/components/patients/PatientMeta";
@@ -114,6 +115,8 @@ export default async function PatientDetailPage({
           podeAnotar={podeAnotar}
           notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
         />
+
+        <PatientLowStock patientId={id} podeEditar={podeAnotar} />
 
         <PatientDoses patientId={id} podeAnotar={podeAnotar} />
 
