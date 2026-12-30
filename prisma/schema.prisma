@@ -20,6 +20,8 @@ model Patient {
   contatoNome      String?
   contatoRelacao   String?
   contatoTelefone  String?
+  /// Registros rápidos que aparecem para este paciente (lib/records.ts).
+  quickTypes       String[] @default(["pressao", "alimentacao", "banho", "intercorrencia"])
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   deletedAt      DateTime?
@@ -27,6 +29,7 @@ model Patient {
   medications    Medication[]
   members        PatientMember[]
   appointments   Appointment[]
+  records        QuickRecord[]
 
   @@index([userId])
   @@map("patients")
@@ -326,4 +329,27 @@ model MedicationDose {
 
   @@unique([medicationId, day, time, active])
   @@map("medication_doses")
+}
+
+/// Registro rápido do dia (pressão, banho, intercorrência...). Apagar só marca deletedAt.
+model QuickRecord {
+  id          String    @id @default(cuid())
+  patientId   String
+  type        String
+  /// Na pressão, a máxima.
+  value       Float?
+  /// Só na pressão: a mínima.
+  value2      Float?
+  text        String?
+  /// Dia e hora do aparelho de quem registrou.
+  day         String
+  time        String
+  authorId    String
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+  deletedById String?
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, day])
+  @@map("quick_records")
 }

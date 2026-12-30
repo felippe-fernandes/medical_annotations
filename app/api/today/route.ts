@@ -1,7 +1,9 @@
 import { noteDateRange } from "@/lib/dateUtils";
+import { authorNames } from "@/lib/db/authors";
 import { dosesOfDay } from "@/lib/db/doses";
+import { recordSelect, toEntries } from "@/lib/db/records";
 import { isOffset } from "@/lib/doses";
-import { acompanhantes, activePatient, comAcesso, compartilhamento, pode } from "@/lib/db/scope";
+import { acompanhantes, activePatient, comAcesso, compartilhamento, ehDaPessoa, pode } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -40,6 +42,12 @@ export async function GET(request: Request) {
         id: true,
         nome: true,
         userId: true,
+        quickTypes: true,
+        records: {
+          where: { deletedAt: null, day: date },
+          orderBy: [{ time: "desc" }, { createdAt: "desc" }],
+          select: recordSelect,
+        },
         ...comAcesso(user.id),
         _count: { select: { members: acompanhantes } },
         dailyNotes: {
@@ -63,20 +71,27 @@ export async function GET(request: Request) {
 
     const doses = await dosesOfDay(user.id, patients.map((p) => p.id), offset);
 
-    return NextResponse.json({
-      patients: patients.map(({ dailyNotes, appointments, userId, members, _count, ...patient }) => {
+    const result = await Promise.all(
+      patients.map(async ({ dailyNotes, appointments, records, userId, members, _count, ...patient }) => {
         const byDay = new Map(dailyNotes.map(({ data, ...note }) => [data.toISOString().slice(0, 10), note]));
+        const access = { userId, members };
+        const podeAnotar = pode(user.id, "cuidadora", access);
+        const others = records.map((r) => r.authorId).filter((id) => !ehDaPessoa(user.id, { userId: id }));
+        const names = others.length ? await authorNames(patient.id, others) : new Map<string, string>();
         return {
           ...patient,
-          podeAnotar: pode(user.id, "cuidadora", { userId, members }),
+          podeAnotar,
           compartilhado: compartilhamento(user.id, { userId, _count }),
           todayNote: byDay.get(date) ?? null,
           nextAppointment: appointments[0] ?? null,
           doses: doses.get(patient.id) ?? [],
+          records: toEntries(records, { id: user.id, podeAnotar, admin: pode(user.id, "admin", access) }, names),
           week: days.map((d) => ({ date: d, note: byDay.get(d) ?? null })),
         };
-      }),
-    });
+      })
+    );
+
+    return NextResponse.json({ patients: result });
   } catch (error) {
     await captureError(error, "/api/today");
     return NextResponse.json({ error: "Erro ao buscar o dia" }, { status: 500 });

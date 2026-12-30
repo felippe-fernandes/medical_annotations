@@ -3,7 +3,6 @@
 import { chipClass, Chips } from "@/components/ui/chips";
 import { DateField } from "@/components/ui/DateTimeFields";
 import { inputClass } from "@/components/ui/field";
-import { reportAppointments, type AppointmentState } from "@/lib/appointments";
 import { useToday } from "@/lib/hooks/useToday";
 import { lastConsultDay, notesInPeriod, presetRange, type Preset, type ReportNote } from "@/lib/period";
 import { useState } from "react";
@@ -14,8 +13,8 @@ const day = (value: string) => value.split("-").reverse().join("/");
 export function useReportFilters(
   notes: ReportNote[],
   consultDays: string[] = [],
-  /** Só o PDF passa: consulta no período deixa gerar mesmo sem anotação. */
-  appointments: AppointmentState[] = []
+  /** Só o PDF passa: há algo além de anotações no período, então dá para gerar sem elas. */
+  hasOther?: (range: { start: string; end: string }, today: string) => boolean
 ) {
   const today = useToday() ?? "";
   const [preset, setPreset] = useState<Preset>("tudo");
@@ -30,7 +29,7 @@ export function useReportFilters(
   const range = custom ? { start, end } : presetRange(preset, today, consult);
   const availableTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
   const matching = notesInPeriod(notes, range, tags);
-  const consults = reportAppointments(appointments, range, today).any;
+  const other = !!hasOther?.(range, today);
 
   const toggleTag = (tag: string) =>
     setTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]));
@@ -102,8 +101,8 @@ export function useReportFilters(
 
       <p role="status" className="text-lg font-semibold">
         {matching.length === 0
-          ? consults
-            ? "Nenhuma anotação nesse filtro. O PDF sai com as consultas e diz que não houve anotações."
+          ? other
+            ? "Nenhuma anotação nesse filtro. O PDF sai com as consultas e os registros do período e diz que não houve anotações."
             : "Nenhuma anotação nesse filtro. Escolha um período maior."
           : matching.length === 1
             ? "1 anotação entra no relatório."
@@ -112,5 +111,5 @@ export function useReportFilters(
     </div>
   );
 
-  return { fields, range, tags, custom, invalid: startInvalid || endInvalid, empty: matching.length === 0 && !consults };
+  return { fields, range, tags, custom, invalid: startInvalid || endInvalid, empty: matching.length === 0 && !other };
 }

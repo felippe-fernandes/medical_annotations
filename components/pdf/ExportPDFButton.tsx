@@ -8,8 +8,11 @@ import { ExportPDFDialog } from "./ExportPDFDialog";
 
 export function ExportPDFButton({ patient }: { patient: PatientData }) {
   const [open, setOpen] = useState(false);
-  // Sem anotação e sem consulta não há o que escrever.
-  const empty = patient.dailyNotes.length === 0 && !patient.appointments?.some((a) => a.status !== "cancelada");
+  // Sem anotação, registro nem consulta não há o que escrever.
+  const empty =
+    patient.dailyNotes.length === 0 &&
+    !patient.records?.length &&
+    !patient.appointments?.some((a) => a.status !== "cancelada");
 
   return (
     <>

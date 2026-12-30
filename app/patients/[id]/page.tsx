@@ -4,6 +4,8 @@ import { AccessNotice } from "@/components/patients/AccessNotice";
 import { AllergyAlert } from "@/components/patients/AllergyAlert";
 import { HealthInfo } from "@/components/patients/HealthInfo";
 import { pickHealth } from "@/lib/health";
+import { PatientRecords } from "@/components/records/PatientRecords";
+import { recordSelect, toEntries } from "@/lib/db/records";
 import { Appointments } from "@/components/appointments/Appointments";
 import { PatientDoses } from "@/components/medications/PatientDoses";
 import { pickState } from "@/lib/appointments";
@@ -51,6 +53,7 @@ export default async function PatientDetailPage({
         }
       },
       appointments: { include: { events: { orderBy: { createdAt: 'asc' } } } },
+      records: { where: { deletedAt: null }, select: recordSelect },
     },
   });
 
@@ -67,7 +70,9 @@ export default async function PatientDetailPage({
   const names = await authorNames(id, [
     ...patient.dailyNotes.map((note) => note.createdById),
     ...patient.appointments.flatMap((a) => [a.createdById, ...a.events.map((e) => e.authorId)]),
+    ...patient.records.map((record) => record.authorId),
   ]);
+  const records = toEntries(patient.records, { id: user.id, podeAnotar, admin }, names);
   const appointments = patient.appointments.map((a) => ({
     ...pickState(a),
     id: a.id,
@@ -112,6 +117,8 @@ export default async function PatientDetailPage({
 
         <PatientDoses patientId={id} podeAnotar={podeAnotar} />
 
+        <PatientRecords patientId={id} types={patient.quickTypes} records={records} podeAnotar={podeAnotar} podeEscolher={admin} />
+
         <Appointments patientId={id} appointments={appointments} podeAnotar={podeAnotar} />
 
         <HealthInfo patientId={id} info={pickHealth(patient)} podeEditar={admin} />
@@ -125,6 +132,7 @@ export default async function PatientDetailPage({
             patient={{
               appointments: appointments.map(pickState),
               health: pickHealth(patient),
+              records,
               nome: patient.nome,
               dataNascimento: patient.dataNascimento,
               dailyNotes: patient.dailyNotes.map((note: any) => ({
@@ -153,8 +161,8 @@ export default async function PatientDetailPage({
           </div>
           {patient.dailyNotes.length === 0 && (
             <p className="text-muted-foreground">
-              {appointments.some((a) => a.status !== "cancelada")
-                ? "O PDF já sai com as consultas. O resumo com IA fica disponível depois da primeira anotação."
+              {records.length > 0 || appointments.some((a) => a.status !== "cancelada")
+                ? "O PDF já sai com o que há de registros e consultas. O resumo com IA fica disponível depois da primeira anotação."
                 : "Ficam disponíveis depois da primeira anotação."}
             </p>
           )}

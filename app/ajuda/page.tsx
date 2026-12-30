@@ -37,6 +37,15 @@ const TOPICS = [
     ],
   },
   {
+    title: "Registros do dia: pressão, banho, alimentação e outros",
+    steps: [
+      "No Início ou na ficha, toque no registro, por exemplo “Banho”, e confirme. A hora e o seu nome ficam guardados.",
+      "Na ficha, quem é Administrador toca em “Escolher” para decidir quais aparecem: glicemia, temperatura, peso, dor e fralda vêm desligados.",
+      "Registrou errado? Toque na lixeira ao lado. Cada pessoa apaga o que registrou; o Administrador apaga qualquer um.",
+      "Os registros entram no PDF e no resumo com IA.",
+    ],
+  },
+  {
     title: "Alergias, médico e contato de emergência",
     steps: [
       "Na ficha da pessoa, em “Saúde e contatos”, toque em “Adicionar” ou “Editar”. Tudo é opcional.",

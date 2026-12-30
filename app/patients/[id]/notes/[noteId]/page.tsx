@@ -1,6 +1,8 @@
 import { authorNames, signature } from "@/lib/db/authors";
 import { comAcesso, pode } from "@/lib/db/scope";
 import { parseDateToLocal } from "@/lib/dateUtils";
+import { recordSelect, toEntries } from "@/lib/db/records";
+import { RecordList } from "@/components/records/RecordList";
 import { HumorFace } from "@/components/humor/HumorFace";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,6 +59,16 @@ export default async function NoteDetailPage({
   const podeAnotar = pode(user.id, "cuidadora", note.patient);
   const names = await authorNames(id, [note.createdById, note.updatedById, ...note.hourlyNotes.map((h) => h.createdById)]);
   const author = signature(user.id, note.createdById, names);
+  const dayRecords = await prisma.quickRecord.findMany({
+    where: { patientId: id, deletedAt: null, day: note.data.toISOString().slice(0, 10) },
+    orderBy: [{ time: "asc" }, { createdAt: "asc" }],
+    select: recordSelect,
+  });
+  const records = toEntries(
+    dayRecords,
+    { id: user.id, podeAnotar, admin: pode(user.id, "admin", note.patient) },
+    dayRecords.length ? await authorNames(id, dayRecords.map((r) => r.authorId)) : new Map()
+  );
   const editor = note.updatedById !== note.createdById ? signature(user.id, note.updatedById, names) : undefined;
   const signed = [author && `Anotado por ${author}`, editor && `${author ? "última" : "Última"} edição de ${editor}`]
     .filter(Boolean)
@@ -160,6 +172,15 @@ export default async function NoteDetailPage({
             </section>
           )}
         </>
+      )}
+
+      {records.length > 0 && (
+        <section aria-labelledby="registros-do-dia" className="space-y-2">
+          <h2 id="registros-do-dia" className="text-lg font-bold">
+            Registros do dia
+          </h2>
+          <RecordList records={records} />
+        </section>
       )}
 
       {pode(user.id, "admin", note.patient) && (

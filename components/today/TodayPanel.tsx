@@ -3,6 +3,8 @@
 import { HumorFace } from "@/components/humor/HumorFace";
 import { DayDoses } from "@/components/medications/DayDoses";
 import { SharedBadge } from "@/components/patients/SharedBadge";
+import { RecordButtons } from "@/components/records/RecordButtons";
+import { RecordList } from "@/components/records/RecordList";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -152,6 +154,8 @@ function PatientDay({
           </div>
         )}
 
+        <Records patient={patient} onChanged={onChanged} />
+
         {note && <DayState note={note} />}
 
         {!patient.podeAnotar ? (
@@ -181,6 +185,26 @@ function PatientDay({
 
       {hasWeek && <Week patient={patient} />}
     </section>
+  );
+}
+
+/** Registrar em dois toques e conferir o que já foi anotado hoje. */
+function Records({ patient, onChanged }: { patient: TodayPatient; onChanged: () => Promise<void> }) {
+  const canRecord = patient.podeAnotar && patient.quickTypes.length > 0;
+  const hidden = patient.records.length - 3;
+  if (!canRecord && patient.records.length === 0) return null;
+
+  return (
+    <div className="space-y-2">
+      <h3 className="font-bold">Registros de hoje</h3>
+      {canRecord && <RecordButtons patientId={patient.id} types={patient.quickTypes} onSaved={onChanged} />}
+      {patient.records.length > 0 && <RecordList records={patient.records.slice(0, 3)} onChanged={onChanged} />}
+      {hidden > 0 && (
+        <Link href={`/patients/${patient.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
+          Ver todos na ficha ({patient.records.length})
+        </Link>
+      )}
+    </div>
   );
 }
 

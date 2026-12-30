@@ -33,6 +33,7 @@ export async function GET() {
             orderBy: [{ date: "asc" }, { time: "asc" }],
             include: { events: { orderBy: { createdAt: "asc" } } },
           },
+          records: { orderBy: [{ day: "asc" }, { time: "asc" }] },
           medications: {
             orderBy: { createdAt: "asc" },
             include: { changes: { orderBy: { createdAt: "asc" } }, doses: { orderBy: { givenAt: "asc" } } },
