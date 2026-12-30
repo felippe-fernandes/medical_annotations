@@ -35,6 +35,8 @@ export async function GET() {
             include: { events: { orderBy: { createdAt: "asc" } } },
           },
           records: { orderBy: [{ day: "asc" }, { time: "asc" }] },
+          // Os dados do exame; os arquivos se baixam na ficha.
+          exams: { orderBy: [{ day: "asc" }, { createdAt: "asc" }], omit: { fileKey: true } },
           // Sem o hash do token.
           reportLinks: {
             orderBy: { createdAt: "asc" },

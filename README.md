@@ -26,6 +26,7 @@ This project is a mobile-first web application designed for healthcare professio
 
 - **Mobile-first Design**: Fully responsive interface for seamless use on any device.
 - **AI Integration (Groq)**: Generates professional medical summaries and insights from raw notes.
+- **Exams**: photo or PDF per patient in a private Cloudflare R2 bucket, with optional AI reading that a person confirms ([setup](docs/exames.md), in Portuguese).
 - **Medication Management**: Dedicated system for tracking and updating patient medications.
 - **PDF Generation**: Easily create and export patient records and notes into PDF format.
 - **Secure Authentication**: Sign-in with Better Auth (email and password, verification and recovery by email). The API filters every query by the signed-in user.

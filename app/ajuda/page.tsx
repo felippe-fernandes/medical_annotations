@@ -89,6 +89,22 @@ const TOPICS = [
     ],
   },
   {
+    title: "Exames",
+    steps: [
+      "Na ficha, em “Exames”, toque em “Enviar exame”, escolha a foto ou o PDF (até 4 MB), diga que exame é e a data.",
+      "“Abrir” e “Baixar” mostram o arquivo. Em “Valores”, digite os resultados ou peça “Ler com IA” e confira linha por linha: nada é salvo sem você confirmar.",
+      "Um exame só entra no PDF ou no link para o médico se você marcar.",
+      "Só o Administrador exclui. O arquivo é apagado de verdade, sem lixeira.",
+    ],
+  },
+  {
+    title: "Mandar a lista de remédios",
+    steps: [
+      "Na ficha ou em “Remédios”, toque em “Exportar remédios”.",
+      "Escolha “Enviar pelo WhatsApp”, “Copiar texto” ou “Baixar PDF”. A prévia mostra o que vai.",
+    ],
+  },
+  {
     title: "Dividir o cuidado com outra pessoa",
     steps: [
       "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é Administrador.",

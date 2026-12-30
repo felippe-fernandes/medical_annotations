@@ -1,4 +1,5 @@
 import type { AppointmentState } from "@/lib/appointments";
+import type { ReportExam } from "@/lib/exams";
 import type { HealthInfo } from "@/lib/health";
 import type { ReportRecord } from "@/lib/records";
 // Tipos compartilhados da aplicação
@@ -44,6 +45,8 @@ export interface PatientData {
   appointments?: AppointmentState[];
   health?: HealthInfo;
   records?: ReportRecord[];
+  /** Só os que a pessoa escolheu incluir. */
+  exams?: ReportExam[];
   nome: string;
   dataNascimento: Date | null;
   dailyNotes: DailyNote[];

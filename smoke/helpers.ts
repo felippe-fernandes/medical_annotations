@@ -66,6 +66,19 @@ export async function createPatient(page: Page, name: string) {
   return page.url().split("/").pop() as string;
 }
 
+/** Um PNG de um ponto: o bastante para o envio e para a leitura pela IA falsa. */
+export const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+export const examForm = (patientId: string, kind: string, file: Buffer = PNG) => ({
+  patientId,
+  kind,
+  day: new Date().toISOString().slice(0, 10),
+  file: { name: "sintetico.png", mimeType: "image/png", buffer: file },
+});
+
 export async function createNote(page: Page, patientId: string, details: string, hourly: string) {
   await page.goto(`/patients/${patientId}/notes/new`);
   await page.getByPlaceholder("Descrição do registro...").fill(hourly);

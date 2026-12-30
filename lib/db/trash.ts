@@ -1,6 +1,7 @@
 import { audited, type AuditEntity } from "@/lib/db/audit";
 import { activeNote, activePatient, anyPatient, ehDaPessoa, ownPatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
+import { removeFile } from "@/lib/storage/r2";
 import { format } from "date-fns";
 
 export const TRASH_KINDS = ["patients", "notes", "hourly", "medications"] as const;
@@ -131,6 +132,12 @@ export async function purgeFromTrash(userId: string, kind: TrashKind, id: string
   // Ser admin não basta: excluir de vez é só de quem criou o paciente.
   const own = await prisma.patient.findFirst({ where: { ...ownPatient(userId), ...patientOf(kind, id) }, select: { id: true } });
   if (!own) return "forbidden";
+
+  // O banco apaga as linhas dos exames junto, mas não os arquivos no bucket.
+  if (kind === "patients") {
+    const exams = await prisma.exam.findMany({ where: { patientId: id, deletedAt: null }, select: { fileKey: true } });
+    for (const exam of exams) await removeFile(exam.fileKey);
+  }
 
   const where = { id, ...trashed };
   await audited<{ id: string }>(userId, "purge", entities[kind], (tx) => {

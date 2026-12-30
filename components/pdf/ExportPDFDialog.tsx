@@ -1,5 +1,7 @@
 "use client";
 
+import { ExamPicker } from "@/components/exams/ExamPicker";
+import { useExams } from "@/components/exams/useExams";
 import { useReportFilters } from "@/components/reports/useReportFilters";
 import { reportAppointments } from "@/lib/appointments";
 import { reportRecords } from "@/lib/records";
@@ -10,9 +12,20 @@ import { capture } from "@/lib/observability/client";
 import { generatePatientPDF, type PDFExportOptions } from "@/lib/pdf-export";
 import type { PatientData } from "@/lib/types";
 import { FileDown } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
-export function ExportPDFDialog({ patient, onClose }: { patient: PatientData; onClose: () => void }) {
+export function ExportPDFDialog({
+  patientId,
+  patient,
+  onClose,
+}: {
+  patientId: string;
+  patient: PatientData;
+  onClose: () => void;
+}) {
+  const [examIds, setExamIds] = useState<string[]>([]);
+  const exams = useExams(patientId).data?.exams;
   const notes = patient.dailyNotes.map((note) => ({ day: formatLocalDate(parseDateToLocal(note.data)), tags: note.tags }));
   const { fields, range, tags, custom, invalid, empty } = useReportFilters(
     notes,
@@ -31,7 +44,8 @@ export function ExportPDFDialog({ patient, onClose }: { patient: PatientData; on
     if (tags.length > 0) options.tags = tags;
 
     try {
-      generatePatientPDF(patient, options);
+      const chosen = (exams ?? []).filter((exam) => examIds.includes(exam.id));
+      generatePatientPDF({ ...patient, exams: chosen.map((exam) => ({ ...exam, results: exam.results ?? [] })) }, options);
     } catch {
       toast.error("Não foi possível gerar o PDF. Tente de novo.");
       return;
@@ -47,7 +61,7 @@ export function ExportPDFDialog({ patient, onClose }: { patient: PatientData; on
         title="Exportar PDF"
         description={patient.nome}
         footer={
-          <Button size="lg" className="flex-1" disabled={invalid || half || empty} onClick={handleExport}>
+          <Button size="lg" className="flex-1" disabled={invalid || half || (empty && !examIds.length)} onClick={handleExport}>
             <FileDown aria-hidden />
             Baixar PDF
           </Button>
@@ -55,6 +69,7 @@ export function ExportPDFDialog({ patient, onClose }: { patient: PatientData; on
       >
         <div className="space-y-3">
           {fields}
+          <ExamPicker patientId={patientId} chosen={examIds} onChange={setExamIds} />
           {half && <p className="text-warning">Preencha as duas datas.</p>}
         </div>
       </DialogContent>

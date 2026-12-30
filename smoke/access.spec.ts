@@ -7,7 +7,7 @@
  */
 import { PrismaClient, type AccessLevel } from "@prisma/client";
 import { expect, test, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
-import { login, newEmail } from "./helpers";
+import { examForm, login, newEmail } from "./helpers";
 
 /** 0: sem acesso. */
 type Role = "removida" | "parente" | "cuidadora" | "admin" | "criadora";
@@ -25,6 +25,8 @@ interface Ids {
   record: string;
   /** Um link para o médico gerado por quem criou. */
   link: string;
+  /** Um exame enviado por quem criou. */
+  exam: string;
   /** Dois remédios que quem criou já pôs na lixeira: um para restaurar, um para apagar de vez. */
   restorable: string;
   purgeable: string;
@@ -48,6 +50,11 @@ const STEPS: Step[] = [
   { name: "ver a anotação", min: "parente", send: (r, i) => r.get(`/api/notes/${i.note}`), denied: 403 },
   { name: "exportar os remédios", min: "parente", send: (r, i) => r.post(`/api/patients/${i.patient}/medications-export`, { data: { day: day(0) } }), denied: 404 },
   { name: "ver os remédios", min: "parente", send: (r, i) => r.get(`/api/medications?patientId=${i.patient}`), denied: 404 },
+  { name: "ver os exames", min: "parente", send: (r, i) => r.get(`/api/exams?patientId=${i.patient}`), denied: 404 },
+  { name: "baixar um exame", min: "parente", send: (r, i) => r.get(`/api/exams/${i.exam}/file?baixar=1`), denied: 404 },
+  { name: "enviar exame", min: "cuidadora", send: (r, i) => r.post("/api/exams", { multipart: examForm(i.patient, "outro") }), denied: 404 },
+  { name: "ler exame com IA", min: "cuidadora", send: (r, i) => r.post(`/api/exams/${i.exam}/read`), denied: 404 },
+  { name: "confirmar valores do exame", min: "cuidadora", send: (r, i) => r.put(`/api/exams/${i.exam}`, { data: { results: [{ name: "Hemoglobina", value: "13" }] } }), denied: 404 },
   { name: "editar anotação", min: "cuidadora", send: (r, i) => r.put(`/api/notes/${i.note}`, { data: { detalhesExtras: "editado" } }), denied: 403 },
   { name: "criar anotação", min: "cuidadora", send: (r, i) => r.post("/api/notes", { data: { patientId: i.patient, data: day(1) } }), denied: 404 },
   { name: "criar registro por horário", min: "cuidadora", send: (r, i) => r.post(`/api/notes/${i.note}/hourly`, { data: { hora: "10:00", descricao: "novo" } }), denied: 403 },
@@ -76,6 +83,7 @@ const STEPS: Step[] = [
   { name: "restaurar da lixeira", min: "admin", send: (r, i) => r.post(`/api/trash/medications/${i.restorable}`), denied: 404 },
   // Admin vê a lixeira, então ouve o motivo; os demais nem sabem que o item existe.
   { name: "apagar de vez", min: "criadora", send: (r, i) => r.delete(`/api/trash/medications/${i.purgeable}`, { data: { confirmacao: "EXCLUIR" } }), denied: (role) => (role === "admin" ? 403 : 404) },
+  { name: "excluir exame", min: "admin", send: (r, i) => r.delete(`/api/exams/${i.exam}`, { data: { confirmacao: "EXCLUIR" } }), denied: 404 },
   { name: "excluir remédio", min: "admin", send: (r, i) => r.delete(`/api/medications/${i.medication}`), denied: 404 },
   { name: "excluir anotação", min: "admin", send: (r, i) => r.delete(`/api/notes/${i.note}`), denied: 403 },
   { name: "restaurar anotação", min: "admin", send: (r, i) => r.post(`/api/trash/notes/${i.note}`), denied: 404 },
@@ -106,7 +114,8 @@ async function seed(owner: Page, role: Role): Promise<Ids> {
   const appointment = await created(await api.post("/api/appointments", { data: { patientId: patient, date: day(-3), time: "10:00" } }));
   const record = await created(await api.post("/api/records", { data: { patientId: patient, type: "banho", offset: 0 } }));
   const link = await created(await api.post("/api/report-links", { data: { patientId: patient, end: day(0) } }));
-  return { link, patient, name, note, hourly, medication, appointment, record, dose: given.id, restorable, purgeable, member: "" };
+  const exam = await created(await api.post("/api/exams", { multipart: examForm(patient, "Exame sintético") }));
+  return { exam, link, patient, name, note, hourly, medication, appointment, record, dose: given.id, restorable, purgeable, member: "" };
 }
 
 test("cada nível faz o que pode e nada além, e quem foi removida não vê nada", async ({ browser }) => {

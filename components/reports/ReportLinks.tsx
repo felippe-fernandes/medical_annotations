@@ -1,5 +1,6 @@
 "use client";
 
+import { ExamPicker } from "@/components/exams/ExamPicker";
 import { useReportFilters } from "@/components/reports/useReportFilters";
 import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
@@ -115,6 +116,7 @@ function CreateLink({
     (period, today) => reportAppointments(appointments, period, today).any || reportRecords(records, period).length > 0
   );
   const [days, setDays] = useState(String(DEFAULT_EXPIRY_DAYS));
+  const [examIds, setExamIds] = useState<string[]>([]);
   const [url, setUrl] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -132,6 +134,7 @@ function CreateLink({
           start: range.start,
           end: range.end || formatLocalDate(new Date()),
           tags,
+          examIds,
           days: Number(days),
         }),
       });
@@ -163,7 +166,7 @@ function CreateLink({
         keepOpen={!!url}
         footer={
           !url && (
-            <Button size="lg" className="flex-1" disabled={busy || invalid || half || empty} onClick={create}>
+            <Button size="lg" className="flex-1" disabled={busy || invalid || half || (empty && !examIds.length)} onClick={create}>
               <Link2 aria-hidden />
               {busy ? "Gerando..." : "Gerar link"}
             </Button>
@@ -191,6 +194,7 @@ function CreateLink({
         ) : (
           <div className="space-y-4">
             {fields}
+            <ExamPicker patientId={patientId} chosen={examIds} onChange={setExamIds} />
             <div className="space-y-2">
               <h3 className="font-semibold">O link vale por</h3>
               <Chips

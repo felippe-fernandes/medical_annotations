@@ -7,13 +7,14 @@ import { appointmentTitle } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal, parseLocalDate } from "@/lib/dateUtils";
 import { healthRows } from "@/lib/health";
 import { HUMORES } from "@/lib/humor";
+import { resultLine, shortDate, type ReportExam } from "@/lib/exams";
 import { generatePatientPDF } from "@/lib/pdf-export";
 import { recordLine, reportRecords } from "@/lib/records";
 import { periodLabel } from "@/lib/report-links";
 import type { PatientData } from "@/lib/types";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { FileDown } from "lucide-react";
+import { FileDown, FileText } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -83,7 +84,7 @@ export function SharedReport() {
       </Page>
     );
   }
-  return <Report {...data} />;
+  return <Report {...data} token={token!} />;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -98,7 +99,48 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const card = "space-y-1 rounded-xl border border-border bg-card p-4";
 const text = "whitespace-pre-wrap break-words";
 
-function Report({ periodStart, periodEnd, tags, expiresAt, report }: Shared) {
+/** O endereço do arquivo é pedido na hora, porque vence em minutos. */
+async function openExam(token: string, examId: string) {
+  try {
+    const response = await fetch("/api/shared-report/exam", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, examId }),
+    });
+    if (!response.ok) throw new Error();
+    window.location.assign((await response.json()).url);
+  } catch {
+    toast.error("Não foi possível abrir o arquivo. Tente de novo.");
+  }
+}
+
+function Exams({ token, exams }: { token: string; exams: ReportExam[] }) {
+  return (
+    <Section title="Exames">
+      {exams.map((exam) => (
+        <div key={exam.id} className={card}>
+          <h3 className="font-semibold">
+            {shortDate(exam.day)}: {exam.kind}
+          </h3>
+          {exam.results.length === 0 && <p>Sem valores conferidos.</p>}
+          <ul>
+            {exam.results.map((result, index) => (
+              <li key={index} className={text}>
+                {resultLine(result)}
+              </li>
+            ))}
+          </ul>
+          <Button variant="outline" size="sm" onClick={() => openExam(token, exam.id)}>
+            <FileText aria-hidden />
+            Abrir arquivo
+          </Button>
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+function Report({ periodStart, periodEnd, tags, expiresAt, report, token }: Shared & { token: string }) {
   const { nome, dataNascimento, health, appointments = [], records = [], dailyNotes } = report;
   const info = health ? healthRows(health).filter(([label]) => label !== "Alergias") : [];
   const days = reportRecords(records, {});
@@ -179,6 +221,8 @@ function Report({ periodStart, periodEnd, tags, expiresAt, report }: Shared) {
           ))}
         </Section>
       )}
+
+      {report.exams && report.exams.length > 0 && <Exams token={token} exams={report.exams} />}
 
       <Section title="Anotações">
         {dailyNotes.length === 0 && <p>Não houve anotações no período.</p>}

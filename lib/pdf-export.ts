@@ -1,3 +1,4 @@
+import { resultLine, shortDate } from "@/lib/exams";
 import { appointmentTitle, reportAppointments } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { hasHealth, healthRows } from "@/lib/health";
@@ -187,6 +188,16 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
         write(`${record.time}  ${recordLine(record)}${record.author ? ` (${record.author})` : ""}`, 4);
       }
       yPosition += 2;
+    }
+  }
+
+  if (patient.exams?.length) {
+    heading("Exames");
+    for (const exam of patient.exams) {
+      write(`${shortDate(exam.day)}: ${exam.kind}`, 0, true);
+      if (!exam.results.length) write("Sem valores conferidos.", 4);
+      for (const result of exam.results) write(resultLine(result), 4);
+      yPosition += 3;
     }
   }
 

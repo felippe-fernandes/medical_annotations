@@ -4,7 +4,7 @@ const latest = '2027-01-02'
 
 it('vale 7 dias se nada for escolhido, e o período tem fim', () => {
   expect(parseReportLink({ start: '', end: '2027-01-01' }, latest)).toEqual({
-    periodStart: null, periodEnd: '2027-01-01', tags: [], days: 7,
+    periodStart: null, periodEnd: '2027-01-01', tags: [], examIds: [], days: 7,
   })
   expect(parseReportLink({ start: '2026-12-26', end: '2027-01-01', tags: ['exame'], days: 30 }, latest)).toMatchObject({
     periodStart: '2026-12-26', tags: ['exame'], days: 30,
@@ -19,6 +19,8 @@ it.each([
   [{ end: '2027-01-01', days: 365 }],
   [{ end: '2027-01-01', days: '7' }],
   [{ end: '2027-01-01', tags: 'exame' }],
+  [{ end: '2027-01-01', examIds: 'x' }],
+  [{ end: '2027-01-01', examIds: [1] }],
 ])('recusa %j', (body) => {
   expect(typeof parseReportLink(body, latest)).toBe('string')
 })
