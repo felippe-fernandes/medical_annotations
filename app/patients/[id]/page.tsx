@@ -1,6 +1,9 @@
 import { authorNames, signature } from "@/lib/db/authors";
 import { comAcesso, nivelDe, pode } from "@/lib/db/scope";
 import { AccessNotice } from "@/components/patients/AccessNotice";
+import { AllergyAlert } from "@/components/patients/AllergyAlert";
+import { HealthInfo } from "@/components/patients/HealthInfo";
+import { pickHealth } from "@/lib/health";
 import { Appointments } from "@/components/appointments/Appointments";
 import { PatientDoses } from "@/components/medications/PatientDoses";
 import { pickState } from "@/lib/appointments";
@@ -97,6 +100,8 @@ export default async function PatientDetailPage({
         }
       />
 
+        <AllergyAlert allergies={patient.alergias} />
+
         <AccessNotice nivel={nivelDe(user.id, patient)} />
 
         <StartDailyNote
@@ -109,6 +114,8 @@ export default async function PatientDetailPage({
 
         <Appointments patientId={id} appointments={appointments} podeAnotar={podeAnotar} />
 
+        <HealthInfo patientId={id} info={pickHealth(patient)} podeEditar={admin} />
+
         <section id="relatorios" aria-labelledby="titulo-relatorios" className="space-y-2">
           <h2 id="titulo-relatorios" className="text-lg font-bold">
             Relatórios para o médico
@@ -117,6 +124,7 @@ export default async function PatientDetailPage({
           <ExportPDFButton
             patient={{
               appointments: appointments.map(pickState),
+              health: pickHealth(patient),
               nome: patient.nome,
               dataNascimento: patient.dataNascimento,
               dailyNotes: patient.dailyNotes.map((note: any) => ({

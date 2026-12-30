@@ -13,6 +13,13 @@ model Patient {
   userId         String
   nome           String
   dataNascimento DateTime?
+  /// Informações opcionais (lib/health.ts).
+  alergias         String?
+  condicoes        String?
+  medicoReferencia String?
+  contatoNome      String?
+  contatoRelacao   String?
+  contatoTelefone  String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   deletedAt      DateTime?
