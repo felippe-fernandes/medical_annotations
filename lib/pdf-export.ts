@@ -1,5 +1,6 @@
 import { appointmentTitle, reportAppointments } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
+import { emergencyContact, hasHealth } from "@/lib/health";
 import type { DailyNote, PatientData } from "@/lib/types";
 import { sanitizeFileName } from "@/lib/utils/security";
 import { endOfDay, format, startOfDay } from "date-fns";
@@ -112,6 +113,50 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   yPosition += cardHeight - (patient.dataNascimento ? 23 : 16);
 
+  /** Texto que quebra linha e página sozinho. */
+  const write = (text: string, indent: number, bold = false) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    (doc.splitTextToSize(text, contentWidth - indent) as string[]).forEach((line) => {
+      if (yPosition > 270) {
+        doc.addPage();
+        yPosition = 20;
+      }
+      doc.text(line, margin + indent, yPosition);
+      yPosition += 5;
+    });
+    doc.setFont("helvetica", "normal");
+  };
+  const heading = (title: string) => {
+    yPosition += 12;
+    if (yPosition > 250) {
+      doc.addPage();
+      yPosition = 20;
+    }
+    doc.setFontSize(16);
+    doc.setTextColor(30, 58, 138);
+    doc.text(title, margin, yPosition);
+    yPosition += 8;
+    doc.setFontSize(10);
+    doc.setTextColor(51, 65, 85);
+  };
+
+  const health = patient.health;
+  if (health && hasHealth(health)) {
+    heading("Saúde e contatos");
+    const rows = [
+      ["Alergias", health.alergias],
+      ["Condições de saúde", health.condicoes],
+      ["Médico de referência", health.medicoReferencia],
+      ["Contato de emergência", emergencyContact(health)],
+    ] as const;
+    for (const [label, value] of rows) {
+      if (!value) continue;
+      write(`${label}:`, 0, true);
+      write(value, 4);
+      yPosition += 2;
+    }
+  }
+
   // Só o que foi digitado: as realizadas no período e a próxima marcada.
   const day = (date?: Date) => (date ? formatLocalDate(date) : undefined);
   const { held, next } = reportAppointments(
@@ -121,18 +166,6 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
   );
 
   if (held.length > 0 || next) {
-    const write = (text: string, indent: number, bold = false) => {
-      doc.setFont("helvetica", bold ? "bold" : "normal");
-      (doc.splitTextToSize(text, contentWidth - indent) as string[]).forEach((line) => {
-        if (yPosition > 270) {
-          doc.addPage();
-          yPosition = 20;
-        }
-        doc.text(line, margin + indent, yPosition);
-        yPosition += 5;
-      });
-      doc.setFont("helvetica", "normal");
-    };
     const appointment = (a: (typeof held)[number]) => {
       write(`${a.date.split("-").reverse().join("/")} às ${a.time}: ${appointmentTitle(a)}`, 0, true);
       if (a.place) write(`Local: ${a.place}`, 4);
@@ -140,13 +173,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
       yPosition += 3;
     };
 
-    yPosition += 12;
-    doc.setFontSize(16);
-    doc.setTextColor(30, 58, 138);
-    doc.text("Consultas", margin, yPosition);
-    yPosition += 8;
-    doc.setFontSize(10);
-    doc.setTextColor(51, 65, 85);
+    heading("Consultas");
     held.forEach(appointment);
     if (next) {
       write("Próxima consulta marcada:", 0);

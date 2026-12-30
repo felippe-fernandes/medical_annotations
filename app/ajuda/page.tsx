@@ -37,6 +37,14 @@ const TOPICS = [
     ],
   },
   {
+    title: "Alergias, médico e contato de emergência",
+    steps: [
+      "Na ficha da pessoa, em “Saúde e contatos”, toque em “Adicionar” ou “Editar”. Tudo é opcional.",
+      "A alergia aparece em destaque no topo da ficha. Todos os campos saem no PDF.",
+      "Só quem é Administrador muda essas informações; os outros só veem.",
+    ],
+  },
+  {
     title: "Consultas",
     steps: [
       "Abra a pessoa em “Pacientes” e toque em “Marcar consulta”. Só a data e a hora são obrigatórias.",

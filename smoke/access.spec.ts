@@ -56,6 +56,7 @@ const STEPS: Step[] = [
   { name: "desfazer uma dose", min: "cuidadora", send: (r, i) => r.delete(`/api/doses/${i.dose}`), denied: 404 },
   { name: "marcar uma dose", min: "cuidadora", send: (r, i) => r.post("/api/doses", { data: { medicationId: i.medication, day: day(0), time: "08:00", offset: 0 } }), denied: 404 },
   { name: "resumo com IA", min: "cuidadora", send: (r, i) => r.post("/api/ai/resumo", { data: { patientId: i.patient } }), denied: 404 },
+  { name: "editar saúde e contatos", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/health`, { data: { alergias: "poeira" } }), denied: 404 },
   { name: "editar paciente", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}`, { data: { nome: i.name } }), denied: 404 },
   { name: "convidar", min: "admin", send: (r, i) => r.post(`/api/patients/${i.patient}/members`, { data: { email: newEmail("convidada"), nivel: "parente" } }), denied: 404 },
   { name: "mudar o nível de alguém", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/members/${i.member}`, { data: { nivel: "cuidadora" } }), denied: 404 },
