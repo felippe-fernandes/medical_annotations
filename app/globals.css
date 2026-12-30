@@ -32,6 +32,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #f4f5f8;
   --foreground: #161c2a;
   --card: #ffffff;
@@ -57,6 +58,59 @@
   /* Borda de campo precisa de 3:1 contra o fundo. */
   --input: #737c90;
   --ring: #1c4db8;
+}
+
+/*
+ * Escuro: pelo sistema, a não ser que a pessoa tenha escolhido; o servidor põe a escolha em
+ * <html data-theme>. Os dois blocos abaixo têm de ser iguais (contrast.test.ts confere).
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #10141c;
+    --foreground: #e8ebf2;
+    --card: #181e29;
+    --muted: #222a38;
+    --muted-foreground: #b4bdcf;
+    --secondary: #283142;
+    --accent: #303a4e;
+    --primary: #92b4ff;
+    --primary-foreground: #0b1730;
+    --primary-soft: #1c2c4f;
+    --success: #76d39b;
+    --success-soft: #132f21;
+    --warning: #efbc6b;
+    --warning-soft: #362711;
+    --destructive: #ff9d95;
+    --destructive-foreground: #360a0a;
+    --destructive-soft: #3b1d1e;
+    --border: #353e50;
+    --input: #7a859d;
+    --ring: #92b4ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #10141c;
+  --foreground: #e8ebf2;
+  --card: #181e29;
+  --muted: #222a38;
+  --muted-foreground: #b4bdcf;
+  --secondary: #283142;
+  --accent: #303a4e;
+  --primary: #92b4ff;
+  --primary-foreground: #0b1730;
+  --primary-soft: #1c2c4f;
+  --success: #76d39b;
+  --success-soft: #132f21;
+  --warning: #efbc6b;
+  --warning-soft: #362711;
+  --destructive: #ff9d95;
+  --destructive-foreground: #360a0a;
+  --destructive-soft: #3b1d1e;
+  --border: #353e50;
+  --input: #7a859d;
+  --ring: #92b4ff;
 }
 
 @theme inline {
@@ -108,6 +162,12 @@ body:has([role="dialog"]) {
 /* Avisos com as cores do app: as da biblioteca ficavam abaixo de 4,5:1. Os pares são os de contrast.test.ts. */
 /* "html" na frente: o CSS da biblioteca entra depois do nosso. */
 html [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--card);
+  --normal-border: var(--border);
+  --normal-text: var(--foreground);
+  --warning-bg: var(--warning-soft);
+  --warning-border: var(--warning);
+  --warning-text: var(--warning);
   --success-bg: var(--success-soft);
   --success-border: var(--success);
   --success-text: var(--success);

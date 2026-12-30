@@ -1,5 +1,17 @@
-import { comAcesso, pode } from "@/lib/db/scope";
+import { authorNames, signature } from "@/lib/db/authors";
+import { comAcesso, nivelDe, pode } from "@/lib/db/scope";
+import { AccessNotice } from "@/components/patients/AccessNotice";
+import { AllergyAlert } from "@/components/patients/AllergyAlert";
+import { HealthInfo } from "@/components/patients/HealthInfo";
+import { pickHealth } from "@/lib/health";
+import { PatientRecords } from "@/components/records/PatientRecords";
+import { recordSelect, toEntries } from "@/lib/db/records";
+import { Appointments } from "@/components/appointments/Appointments";
+import { PatientDoses } from "@/components/medications/PatientDoses";
+import { PatientLowStock } from "@/components/medications/LowStock";
+import { pickState } from "@/lib/appointments";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
+import { ReportLinks } from "@/components/reports/ReportLinks";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
 import { NotesFilterView } from "@/components/notes/NotesFilterView";
@@ -42,6 +54,8 @@ export default async function PatientDetailPage({
           },
         }
       },
+      appointments: { include: { events: { orderBy: { createdAt: 'asc' } } } },
+      records: { where: { deletedAt: null }, select: recordSelect },
     },
   });
 
@@ -55,6 +69,25 @@ export default async function PatientDetailPage({
 
   const podeAnotar = pode(user.id, "cuidadora", patient);
   const admin = pode(user.id, "admin", patient);
+  const names = await authorNames(id, [
+    ...patient.dailyNotes.map((note) => note.createdById),
+    ...patient.appointments.flatMap((a) => [a.createdById, ...a.events.map((e) => e.authorId)]),
+    ...patient.records.map((record) => record.authorId),
+  ]);
+  const records = toEntries(patient.records, { id: user.id, podeAnotar, admin }, names);
+  const appointments = patient.appointments.map((a) => ({
+    ...pickState(a),
+    id: a.id,
+    createdAt: a.createdAt.toISOString(),
+    createdBy: names.get(a.createdById) ?? null,
+    events: a.events.map((e) => ({
+      ...pickState(e),
+      action: e.action,
+      by: names.get(e.authorId) ?? null,
+      at: e.createdAt.toISOString(),
+    })),
+  }));
+  const consultDays = appointments.filter((a) => a.status === "realizada").map((a) => a.date);
 
   return (
     <Page>
@@ -74,11 +107,25 @@ export default async function PatientDetailPage({
         }
       />
 
+        <AllergyAlert allergies={patient.alergias} />
+
+        <AccessNotice nivel={nivelDe(user.id, patient)} />
+
         <StartDailyNote
           patientId={id}
           podeAnotar={podeAnotar}
           notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
         />
+
+        <PatientLowStock patientId={id} podeEditar={podeAnotar} />
+
+        <PatientDoses patientId={id} podeAnotar={podeAnotar} />
+
+        <PatientRecords patientId={id} types={patient.quickTypes} records={records} podeAnotar={podeAnotar} podeEscolher={admin} />
+
+        <Appointments patientId={id} appointments={appointments} podeAnotar={podeAnotar} />
+
+        <HealthInfo patientId={id} info={pickHealth(patient)} podeEditar={admin} />
 
         <section id="relatorios" aria-labelledby="titulo-relatorios" className="space-y-2">
           <h2 id="titulo-relatorios" className="text-lg font-bold">
@@ -87,6 +134,9 @@ export default async function PatientDetailPage({
           <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
           <ExportPDFButton
             patient={{
+              appointments: appointments.map(pickState),
+              health: pickHealth(patient),
+              records,
               nome: patient.nome,
               dataNascimento: patient.dataNascimento,
               dailyNotes: patient.dailyNotes.map((note: any) => ({
@@ -109,11 +159,24 @@ export default async function PatientDetailPage({
                 patientId={id}
                 patientName={patient.nome}
                 notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
+                consultDays={consultDays}
               />
             )}
           </div>
+          {podeAnotar && (
+            <ReportLinks
+              patientId={id}
+              notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
+              records={records}
+              appointments={appointments.map(pickState)}
+            />
+          )}
           {patient.dailyNotes.length === 0 && (
-            <p className="text-muted-foreground">Ficam disponíveis depois da primeira anotação.</p>
+            <p className="text-muted-foreground">
+              {records.length > 0 || appointments.some((a) => a.status !== "cancelada")
+                ? "O PDF já sai com o que há de registros e consultas. O resumo com IA fica disponível depois da primeira anotação."
+                : "Ficam disponíveis depois da primeira anotação."}
+            </p>
           )}
         </section>
 
@@ -140,6 +203,7 @@ export default async function PatientDetailPage({
               humor: note.humor,
               detalhesExtras: note.detalhesExtras,
               tags: note.tags,
+              autor: signature(user.id, note.createdById, names),
               hourlyNotes: note.hourlyNotes.map((hn: any) => ({
                 hora: hn.hora,
                 descricao: hn.descricao,

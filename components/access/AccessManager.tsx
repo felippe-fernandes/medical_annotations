@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field, Input } from "@/components/ui/field";
-import { NIVEIS_NA_TELA } from "@/lib/access";
+import { NIVEIS_NA_TELA, nivelNaTela as about } from "@/lib/access";
 import type { Nivel } from "@/lib/db/scope";
 import { UserMinus, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -22,7 +22,6 @@ export interface Person {
 }
 
 const OFFLINE = "Não foi possível concluir. Confira a internet e tente de novo.";
-const about = (nivel: Nivel) => NIVEIS_NA_TELA.find((n) => n.value === nivel)!;
 
 export function AccessManager({
   patientId,
@@ -137,7 +136,7 @@ export function AccessManager({
               {creator.voce && " (você)"}
             </p>
             {creator.nome && <p className="break-words text-muted-foreground">{creator.email}</p>}
-            <p>Admin. Criou o paciente, por isso este acesso não sai.</p>
+            <p>Administrador. Criou o paciente, por isso este acesso não sai.</p>
           </li>
           {people.map((person) => (
             <li key={person.id} data-testid="pessoa" className="space-y-3 p-4">

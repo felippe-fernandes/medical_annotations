@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { anyPatient, pode, type Nivel } from '@/lib/db/scope'
+import { anyPatient, compartilhamento, nivelDe, pode, type Nivel } from '@/lib/db/scope'
 
 const NIVEIS: Nivel[] = ['parente', 'cuidadora', 'admin']
 const patient = (...members: { userId: string | null; nivel: Nivel; removedAt: Date | null }[]) => ({
@@ -37,5 +37,22 @@ describe('níveis de acesso ao paciente', () => {
         { members: { some: { userId: 'ana', removedAt: null, nivel: { in: ['cuidadora', 'admin'] } } } },
       ],
     })
+  })
+})
+
+describe('o que a tela mostra', () => {
+  const com = (nivel: Nivel, removedAt: Date | null = null) => patient({ userId: 'bia', nivel, removedAt })
+
+  it('o nível de quem vê', () => {
+    expect(nivelDe('dona', patient())).toBe('admin')
+    expect(nivelDe('bia', com('parente'))).toBe('parente')
+    expect(nivelDe('bia', com('cuidadora'))).toBe('cuidadora')
+    expect(nivelDe('bia', com('admin'))).toBe('admin')
+  })
+
+  it('o selo de compartilhado', () => {
+    expect(compartilhamento('dona', { userId: 'dona', _count: { members: 0 } })).toBeNull()
+    expect(compartilhamento('dona', { userId: 'dona', _count: { members: 1 } })).toBe('compartilhado')
+    expect(compartilhamento('bia', { userId: 'dona', _count: { members: 1 } })).toBe('recebido')
   })
 })

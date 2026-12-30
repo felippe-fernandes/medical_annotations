@@ -19,6 +19,12 @@ interface Ids {
   note: string;
   hourly: string;
   medication: string;
+  appointment: string;
+  dose: string;
+  /** Um registro rápido feito por quem criou. */
+  record: string;
+  /** Um link para o médico gerado por quem criou. */
+  link: string;
   /** Dois remédios que quem criou já pôs na lixeira: um para restaurar, um para apagar de vez. */
   restorable: string;
   purgeable: string;
@@ -47,7 +53,21 @@ const STEPS: Step[] = [
   { name: "tirar registro por horário", min: "cuidadora", send: (r, i) => r.delete(`/api/notes/${i.note}/hourly/${i.hourly}`), denied: 403 },
   { name: "criar remédio", min: "cuidadora", send: (r, i) => r.post("/api/medications", { data: { patientId: i.patient, nome: "outro", dosagem: "1mg", frequencia: "1x" } }), denied: 404 },
   { name: "editar remédio", min: "cuidadora", send: (r, i) => r.put(`/api/medications/${i.medication}`, { data: { dosagem: "20mg" } }), denied: 404 },
+  { name: "marcar consulta", min: "cuidadora", send: (r, i) => r.post("/api/appointments", { data: { patientId: i.patient, date: day(-5), time: "09:00" } }), denied: 404 },
+  { name: "editar consulta", min: "cuidadora", send: (r, i) => r.put(`/api/appointments/${i.appointment}`, { data: { date: day(-6), time: "09:30" } }), denied: 404 },
+  { name: "cancelar consulta", min: "cuidadora", send: (r, i) => r.put(`/api/appointments/${i.appointment}`, { data: { status: "cancelada" } }), denied: 404 },
+  { name: "ver as doses de hoje", min: "parente", send: (r, i) => r.get(`/api/doses?patientId=${i.patient}&offset=0`), denied: 404 },
+  { name: "desfazer uma dose", min: "cuidadora", send: (r, i) => r.delete(`/api/doses/${i.dose}`), denied: 404 },
+  { name: "marcar uma dose", min: "cuidadora", send: (r, i) => r.post("/api/doses", { data: { medicationId: i.medication, day: day(0), time: "08:00", offset: 0 } }), denied: 404 },
+  { name: "informar quantidade do remédio", min: "cuidadora", send: (r, i) => r.post(`/api/medications/${i.medication}/stock`, { data: { quantity: 10, tzOffset: 0 } }), denied: 404 },
+  { name: "gerar link para o médico", min: "cuidadora", send: (r, i) => r.post("/api/report-links", { data: { patientId: i.patient, end: day(0) } }), denied: 404 },
+  { name: "ver os links", min: "cuidadora", send: (r, i) => r.get(`/api/report-links?patientId=${i.patient}`), denied: 404 },
+  { name: "revogar link de outra pessoa", min: "admin", send: (r, i) => r.delete(`/api/report-links/${i.link}`), denied: 404 },
+  { name: "registrar banho", min: "cuidadora", send: (r, i) => r.post("/api/records", { data: { patientId: i.patient, type: "banho", offset: 0 } }), denied: 404 },
+  { name: "apagar registro de outra pessoa", min: "admin", send: (r, i) => r.delete(`/api/records/${i.record}`), denied: 404 },
+  { name: "escolher os registros", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/quick-types`, { data: { types: ["banho"] } }), denied: 404 },
   { name: "resumo com IA", min: "cuidadora", send: (r, i) => r.post("/api/ai/resumo", { data: { patientId: i.patient } }), denied: 404 },
+  { name: "editar saúde e contatos", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/health`, { data: { alergias: "poeira" } }), denied: 404 },
   { name: "editar paciente", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}`, { data: { nome: i.name } }), denied: 404 },
   { name: "convidar", min: "admin", send: (r, i) => r.post(`/api/patients/${i.patient}/members`, { data: { email: newEmail("convidada"), nivel: "parente" } }), denied: 404 },
   { name: "mudar o nível de alguém", min: "admin", send: (r, i) => r.put(`/api/patients/${i.patient}/members/${i.member}`, { data: { nivel: "cuidadora" } }), denied: 404 },
@@ -79,7 +99,13 @@ async function seed(owner: Page, role: Role): Promise<Ids> {
   const restorable = await med("lixo-restauravel");
   const purgeable = await med("lixo-descartavel");
   for (const id of [restorable, purgeable]) expect((await api.delete(`/api/medications/${id}`)).ok()).toBe(true);
-  return { patient, name, note, hourly, medication, restorable, purgeable, member: "" };
+  expect((await api.put(`/api/medications/${medication}`, { data: { reminderTimes: ["08:00"] } })).ok()).toBe(true);
+  expect((await api.post("/api/doses", { data: { medicationId: medication, day: day(0), time: "08:00", offset: 0 } })).ok()).toBe(true);
+  const [{ given }] = await (await api.get(`/api/doses?patientId=${patient}&offset=0`)).json();
+  const appointment = await created(await api.post("/api/appointments", { data: { patientId: patient, date: day(-3), time: "10:00" } }));
+  const record = await created(await api.post("/api/records", { data: { patientId: patient, type: "banho", offset: 0 } }));
+  const link = await created(await api.post("/api/report-links", { data: { patientId: patient, end: day(0) } }));
+  return { link, patient, name, note, hourly, medication, appointment, record, dose: given.id, restorable, purgeable, member: "" };
 }
 
 test("cada nível faz o que pode e nada além, e quem foi removida não vê nada", async ({ browser }) => {

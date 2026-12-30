@@ -1,8 +1,10 @@
 import { NameForm } from "@/components/account/NameForm";
+import { ThemePicker } from "@/components/account/ThemePicker";
 import { SignOutButton } from "@/components/layout/SignOutButton";
 import { ReplayTourButton } from "@/components/tour/ReplayTourButton";
 import { Page, PageHeader } from "@/components/ui/page";
 import { requireUser } from "@/lib/auth/session";
+import { currentTheme } from "@/lib/db/preferences";
 import { activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
 import { ChevronRight, CircleHelp, Download, FileText, Trash2 } from "lucide-react";
@@ -76,6 +78,8 @@ export default async function MorePage() {
           </li>
         </ul>
       </section>
+
+      <ThemePicker initial={await currentTheme()} />
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold">Sua conta</h2>

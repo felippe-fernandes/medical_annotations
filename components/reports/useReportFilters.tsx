@@ -10,7 +10,12 @@ import { useState } from "react";
 const day = (value: string) => value.split("-").reverse().join("/");
 
 /** Período e marcações dos relatórios: os mesmos no PDF e no resumo com IA. */
-export function useReportFilters(notes: ReportNote[]) {
+export function useReportFilters(
+  notes: ReportNote[],
+  consultDays: string[] = [],
+  /** Só o PDF passa: há algo além de anotações no período, então dá para gerar sem elas. */
+  hasOther?: (range: { start: string; end: string }, today: string) => boolean
+) {
   const today = useToday() ?? "";
   const [preset, setPreset] = useState<Preset>("tudo");
   const [start, setStart] = useState("");
@@ -19,11 +24,12 @@ export function useReportFilters(notes: ReportNote[]) {
   const [endInvalid, setEndInvalid] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
 
-  const consult = lastConsultDay(notes, today);
+  const consult = lastConsultDay(notes, today, consultDays);
   const custom = preset === "datas";
   const range = custom ? { start, end } : presetRange(preset, today, consult);
   const availableTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
   const matching = notesInPeriod(notes, range, tags);
+  const other = !!hasOther?.(range, today);
 
   const toggleTag = (tag: string) =>
     setTags((current) => (current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]));
@@ -53,7 +59,7 @@ export function useReportFilters(notes: ReportNote[]) {
         />
         {!consult && (
           <p className="text-sm text-muted-foreground">
-            Para usar “desde a última consulta”, marque “Consulta médica” no dia da consulta.
+            Para usar “desde a última consulta”, marque uma consulta como realizada ou o dia como “Consulta médica”.
           </p>
         )}
         {custom && (
@@ -95,7 +101,9 @@ export function useReportFilters(notes: ReportNote[]) {
 
       <p role="status" className="text-lg font-semibold">
         {matching.length === 0
-          ? "Nenhuma anotação nesse filtro. Escolha um período maior."
+          ? other
+            ? "Nenhuma anotação nesse filtro. O PDF sai com as consultas e os registros do período e diz que não houve anotações."
+            : "Nenhuma anotação nesse filtro. Escolha um período maior."
           : matching.length === 1
             ? "1 anotação entra no relatório."
             : `${matching.length} anotações entram no relatório.`}
@@ -103,5 +111,5 @@ export function useReportFilters(notes: ReportNote[]) {
     </div>
   );
 
-  return { fields, range, tags, custom, invalid: startInvalid || endInvalid, empty: matching.length === 0 };
+  return { fields, range, tags, custom, invalid: startInvalid || endInvalid, empty: matching.length === 0 && !other };
 }

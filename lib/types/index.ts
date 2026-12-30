@@ -1,3 +1,6 @@
+import type { AppointmentState } from "@/lib/appointments";
+import type { HealthInfo } from "@/lib/health";
+import type { ReportRecord } from "@/lib/records";
 // Tipos compartilhados da aplicação
 
 export interface LatestNote extends DailyNote {
@@ -25,6 +28,8 @@ export interface DailyNote {
   detalhesExtras: string | null;
   tags: string[];
   hourlyNotes: HourlyNote[];
+  /** Nome de quem escreveu, só quando foi outra pessoa. */
+  autor?: string;
 }
 
 export interface Patient {
@@ -36,6 +41,9 @@ export interface Patient {
 }
 
 export interface PatientData {
+  appointments?: AppointmentState[];
+  health?: HealthInfo;
+  records?: ReportRecord[];
   nome: string;
   dataNascimento: Date | null;
   dailyNotes: DailyNote[];

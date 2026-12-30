@@ -79,6 +79,7 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 - Excluir paciente, anotação, registro por horário ou medicamento só preenche `deletedAt`. O item vai para `/lixeira`, onde pode ser restaurado. A exclusão definitiva é manual e exige digitar `EXCLUIR`.
 - `GET /api/export` baixa todos os dados do usuário logado em JSON, incluindo a lixeira.
 - `audit_logs` registra quem, quando, o tipo do registro e o id. Nunca o conteúdo.
+- O link para o médico é a única leitura sem login (`/relatorio#token`): o token fica depois do `#`, o banco guarda só o hash, ele vence, pode ser revogado e cada abertura entra na auditoria.
 - O build de produção falha (conferência somente leitura, `scripts/check-schema.mjs`) se o banco ainda não tiver essas colunas, e o deploy anterior continua no ar.
 
 ## 🚀 Implantação (Deployment)

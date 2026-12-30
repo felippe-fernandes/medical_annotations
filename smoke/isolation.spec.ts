@@ -13,6 +13,10 @@ interface Ids {
   note: string;
   hourly: string;
   medication: string;
+  appointment: string;
+  dose: string;
+  record: string;
+  link: string;
 }
 
 interface Attack {
@@ -27,6 +31,8 @@ interface Attack {
 }
 
 const SECRET = "Conteudosigiloso";
+
+const today = new Date().toISOString().slice(0, 10);
 
 const ATTACKS: Attack[] = [
   { route: "/api/patients", method: "get", url: () => "/api/patients", intruder: 200 },
@@ -53,6 +59,23 @@ const ATTACKS: Attack[] = [
   { route: "/api/today", method: "get", url: () => `/api/today?date=${new Date().toISOString().slice(0, 10)}`, intruder: 200 },
   { route: "/api/tour", method: "get", url: () => "/api/tour", intruder: 200 },
   { route: "/api/tour", method: "post", url: () => "/api/tour", intruder: 200 },
+  { route: "/api/appointments", method: "post", url: () => "/api/appointments", data: (i) => ({ patientId: i.patient, date: "2027-01-10", time: "10:00" }), intruder: 404 },
+  { route: "/api/appointments/[id]", method: "put", url: (i) => `/api/appointments/${i.appointment}`, data: () => ({ status: "cancelada" }), intruder: 404 },
+  { route: "/api/patients/[id]/health", method: "put", url: (i) => `/api/patients/${i.patient}/health`, data: () => ({ alergias: "invadido" }), intruder: 404 },
+  { route: "/api/medications/[id]/stock", method: "post", url: (i) => `/api/medications/${i.medication}/stock`, data: () => ({ quantity: 1, tzOffset: 0 }), intruder: 404 },
+  { route: "/api/report-links", method: "get", url: (i) => `/api/report-links?patientId=${i.patient}`, intruder: 404 },
+  { route: "/api/report-links", method: "post", url: () => "/api/report-links", data: (i) => ({ patientId: i.patient, end: today }), intruder: 404 },
+  { route: "/api/report-links/[id]", method: "delete", url: (i) => `/api/report-links/${i.link}`, intruder: 404 },
+  // Pública de propósito: sem o token, ninguém vê nada, logado ou não.
+  { route: "/api/shared-report", method: "post", url: () => "/api/shared-report", data: (i) => ({ token: i.link }), intruder: 404, anonymous: 404 },
+  { route: "/api/records", method: "post", url: () => "/api/records", data: (i) => ({ patientId: i.patient, type: "banho", offset: 0 }), intruder: 404 },
+  { route: "/api/records/[id]", method: "delete", url: (i) => `/api/records/${i.record}`, intruder: 404 },
+  { route: "/api/patients/[id]/quick-types", method: "put", url: (i) => `/api/patients/${i.patient}/quick-types`, data: () => ({ types: [] }), intruder: 404 },
+  { route: "/api/doses", method: "get", url: (i) => `/api/doses?patientId=${i.patient}&offset=0`, intruder: 404 },
+  { route: "/api/doses", method: "post", url: () => "/api/doses", data: (i) => ({ medicationId: i.medication, day: today, time: "08:00", offset: 0 }), intruder: 404 },
+  { route: "/api/doses/[id]", method: "delete", url: (i) => `/api/doses/${i.dose}`, intruder: 404 },
+  // Cada pessoa só muda a própria aparência.
+  { route: "/api/preferences", method: "put", url: () => "/api/preferences", data: () => ({ theme: "dark" }), intruder: 200 },
   { route: "/api/export", method: "get", url: () => "/api/export", intruder: 200 },
   { route: "/api/trash/[entity]/[id]", method: "post", url: (i) => `/api/trash/patients/${i.patient}`, intruder: 404 },
   { route: "/api/trash/[entity]/[id]", method: "delete", url: (i) => `/api/trash/patients/${i.patient}`, data: () => ({ confirmacao: "EXCLUIR" }), intruder: 404 },
@@ -74,7 +97,20 @@ async function seedOwner(owner: Page): Promise<Ids> {
   await createMedication(owner, patient, `${SECRET}remedio`);
   const noteData = await (await owner.request.get(`/api/notes/${note}`)).json();
   const medications = await (await owner.request.get(`/api/medications?patientId=${patient}`)).json();
-  return { patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id };
+  const appointment = await owner.request.post("/api/appointments", {
+    data: { patientId: patient, date: "2027-01-10", time: "10:00", specialty: `${SECRET}consulta` },
+  });
+  expect(appointment.status()).toBe(201);
+  expect((await owner.request.put(`/api/medications/${medications[0].id}`, { data: { reminderTimes: ["08:00"] } })).ok()).toBe(true);
+  expect((await owner.request.post("/api/doses", { data: { medicationId: medications[0].id, day: today, time: "08:00", offset: 0 } })).status()).toBe(201);
+  const [dose] = await (await owner.request.get(`/api/doses?patientId=${patient}&offset=0`)).json();
+  const record = await owner.request.post("/api/records", {
+    data: { patientId: patient, type: "intercorrencia", text: `${SECRET}registro`, offset: 0 },
+  });
+  expect(record.status()).toBe(201);
+  const link = await owner.request.post("/api/report-links", { data: { patientId: patient, end: today } });
+  expect(link.status()).toBe(201);
+  return { link: (await link.json()).id, record: (await record.json()).id, dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
 }
 
 /** Os dados do dono como estão no banco, sem a auditoria (que cresce a cada exportação). */

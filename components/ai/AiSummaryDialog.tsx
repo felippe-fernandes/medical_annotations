@@ -20,11 +20,13 @@ interface AISummaryDialogProps {
   patientId: string;
   patientName: string;
   notes: ReportNote[];
+  /** Dias das consultas marcadas como realizadas. */
+  consultDays?: string[];
   onClose: () => void;
 }
 
-export function AISummaryDialog({ patientId, patientName, notes, onClose }: AISummaryDialogProps) {
-  const { fields, range, tags, invalid, empty } = useReportFilters(notes);
+export function AISummaryDialog({ patientId, patientName, notes, consultDays, onClose }: AISummaryDialogProps) {
+  const { fields, range, tags, invalid, empty } = useReportFilters(notes, consultDays);
   const [resumo, setResumo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

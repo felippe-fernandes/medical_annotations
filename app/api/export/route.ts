@@ -1,3 +1,4 @@
+import { WITHOUT_ACCOUNT } from "@/lib/db/reportLinks";
 import { anyPatient } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -29,17 +30,40 @@ export async function GET() {
               versions: { orderBy: { replacedAt: "asc" } },
             },
           },
+          appointments: {
+            orderBy: [{ date: "asc" }, { time: "asc" }],
+            include: { events: { orderBy: { createdAt: "asc" } } },
+          },
+          records: { orderBy: [{ day: "asc" }, { time: "asc" }] },
+          // Sem o hash do token.
+          reportLinks: {
+            orderBy: { createdAt: "asc" },
+            omit: { tokenHash: true },
+          },
           medications: {
             orderBy: { createdAt: "asc" },
-            include: { changes: { orderBy: { createdAt: "asc" } } },
+            include: {
+              changes: { orderBy: { createdAt: "asc" } },
+              doses: { orderBy: { givenAt: "asc" } },
+              stocks: { orderBy: { at: "asc" } },
+            },
           },
         },
       }),
       prisma.auditLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } }),
     ]);
 
+    // As aberturas dos links para o médico não têm o id de quem exporta: quem abriu não tem conta.
+    const links = patients.flatMap((patient) => patient.reportLinks.map((link) => link.id));
+    const opens = links.length
+      ? await prisma.auditLog.findMany({
+          where: { userId: WITHOUT_ACCOUNT, entity: "report_link", entityId: { in: links } },
+          orderBy: { createdAt: "asc" },
+        })
+      : [];
+
     const exportedAt = new Date().toISOString();
-    const json = JSON.stringify({ version: 1, exportedAt, patients, auditLog }, null, 2);
+    const json = JSON.stringify({ version: 1, exportedAt, patients, auditLog: [...auditLog, ...opens] }, null, 2);
 
     // Em stream para o arquivo não esbarrar no limite de tamanho de resposta da função.
     return new Response(new Blob([json]).stream(), {

@@ -1,3 +1,5 @@
+import type { Compartilhamento } from "@/lib/access";
+
 /**
  * Toda permissão sobre paciente passa por aqui; rotas e páginas não comparam o dono por conta própria.
  * Cada chamada diz o nível mínimo que a ação exige:
@@ -24,6 +26,18 @@ export const comAcesso = (userId: string) => ({
 export const pode = (userId: string, nivel: Nivel, patient: { userId: string; members: Membro[] }) =>
   patient.userId === userId ||
   patient.members.some((m) => m.userId === userId && !m.removedAt && suficientes(nivel).includes(m.nivel));
+
+/** O nível de quem já pode ver o paciente: quem criou é admin; os demais têm o do vínculo. */
+export const nivelDe = (userId: string, patient: { userId: string; members: Membro[] }): Nivel =>
+  [...NIVEIS].reverse().find((nivel) => pode(userId, nivel, patient)) ?? "parente";
+
+/** Para `_count`: quem, além de quem criou, já entrou e continua com acesso. */
+export const acompanhantes = { where: { removedAt: null, userId: { not: null } } };
+
+export const compartilhamento = (
+  userId: string,
+  patient: { userId: string; _count: { members: number } }
+): Compartilhamento => (patient.userId !== userId ? "recebido" : patient._count.members > 0 ? "compartilhado" : null);
 
 /** A própria pessoa: quem criou o paciente, ou o vínculo dela na lista de acesso. */
 export const ehDaPessoa = (userId: string, record: { userId: string | null }) => record.userId === userId;

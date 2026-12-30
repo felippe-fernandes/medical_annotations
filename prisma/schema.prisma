@@ -13,12 +13,24 @@ model Patient {
   userId         String
   nome           String
   dataNascimento DateTime?
+  /// Informações opcionais (lib/health.ts).
+  alergias         String?
+  condicoes        String?
+  medicoReferencia String?
+  contatoNome      String?
+  contatoRelacao   String?
+  contatoTelefone  String?
+  /// Registros rápidos que aparecem para este paciente (lib/records.ts).
+  quickTypes       String[] @default(["pressao", "alimentacao", "banho", "intercorrencia"])
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   deletedAt      DateTime?
   dailyNotes     DailyNote[]
   medications    Medication[]
   members        PatientMember[]
+  appointments   Appointment[]
+  records        QuickRecord[]
+  reportLinks    ReportLink[]
 
   @@index([userId])
   @@map("patients")
@@ -76,6 +88,10 @@ model Medication {
   patientId   String
   patient     Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
   changes     MedicationChange[]
+  /// Horários do lembrete (HH:MM). Vazio: sem lembrete.
+  reminderTimes String[]         @default([])
+  doses         MedicationDose[]
+  stocks        MedicationStock[]
 
   @@index([patientId])
   @@index([ativo])
@@ -235,6 +251,147 @@ model RateLimit {
 model TourProgress {
   userId String   @id
   seenAt DateTime @default(now())
+  /// Última versão do tour vista (lib/tour.ts). Quem já existia viu a 1.
+  version Int     @default(1)
 
   @@map("tour_progress")
+}
+
+// Preferências de tela da pessoa. Nada clínico depende desta tabela.
+model UserPreference {
+  userId    String   @id
+  /// system, light ou dark (lib/theme.ts).
+  theme     String   @default("system")
+  updatedAt DateTime @updatedAt
+
+  @@map("user_preferences")
+}
+
+/// Consulta. Data e hora ficam como foram digitadas, no relógio do lugar: sem fuso para deslocar.
+/// Não há exclusão: consulta que não vai acontecer é cancelada.
+model Appointment {
+  id           String             @id @default(cuid())
+  patientId    String
+  /// AAAA-MM-DD.
+  date         String
+  /// HH:MM.
+  time         String
+  professional String?
+  specialty    String?
+  place        String?
+  notes        String?
+  /// agendada, realizada ou cancelada (lib/appointments.ts).
+  status       String             @default("agendada")
+  createdById  String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  events       AppointmentEvent[]
+
+  @@index([patientId, date])
+  @@map("appointments")
+}
+
+/// Como a consulta estava antes de cada mudança. Só cresce.
+model AppointmentEvent {
+  id            String      @id @default(cuid())
+  appointmentId String
+  /// editada, realizada, cancelada ou reaberta.
+  action        String
+  date          String
+  time          String
+  professional  String?
+  specialty     String?
+  place         String?
+  notes         String?
+  status        String
+  authorId      String
+  createdAt     DateTime    @default(now())
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId, createdAt])
+  @@map("appointment_events")
+}
+
+/// Uma dose marcada como dada. Desfazer não apaga: `active` vira nulo e a linha fica.
+model MedicationDose {
+  id           String     @id @default(cuid())
+  medicationId String
+  /// AAAA-MM-DD no aparelho de quem marcou.
+  day          String
+  /// HH:MM do lembrete.
+  time         String
+  /// Verdadeiro na marcação que vale. Nulo não conta no índice único, então dá para marcar de novo.
+  active       Boolean?   @default(true)
+  givenById    String
+  givenAt      DateTime   @default(now())
+  undoneById   String?
+  undoneAt     DateTime?
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@unique([medicationId, day, time, active])
+  @@map("medication_doses")
+}
+
+/// Registro rápido do dia (pressão, banho, intercorrência...). Apagar só marca deletedAt.
+model QuickRecord {
+  id          String    @id @default(cuid())
+  patientId   String
+  type        String
+  /// Na pressão, a máxima.
+  value       Float?
+  /// Só na pressão: a mínima.
+  value2      Float?
+  text        String?
+  /// Dia e hora do aparelho de quem registrou.
+  day         String
+  time        String
+  authorId    String
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+  deletedById String?
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, day])
+  @@map("quick_records")
+}
+
+/// Cada quantidade informada de um remédio. Só cresce: a mais recente é a que vale (lib/stock.ts).
+model MedicationStock {
+  id           String     @id @default(cuid())
+  medicationId String
+  /// Nulo: a pessoa pediu para parar de avisar.
+  quantity     Float?
+  perDose      Float
+  alertDays    Int
+  /// Fuso do aparelho, para contar os horários que passaram desde `at`.
+  tzOffset     Int
+  /// Falso: recalculado pelo app quando o lembrete mudou.
+  informed     Boolean    @default(true)
+  authorId     String
+  at           DateTime   @default(now())
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@index([medicationId, at])
+  @@map("medication_stocks")
+}
+
+/// Link temporário do relatório para o médico. Revogar marca revokedAt; a linha fica.
+model ReportLink {
+  id          String    @id @default(cuid())
+  patientId   String
+  /// sha256 do token. O token só existe no endereço do link.
+  tokenHash   String    @unique
+  /// AAAA-MM-DD; nulo é desde o começo.
+  periodStart String?
+  periodEnd   String
+  tags        String[]  @default([])
+  createdById String
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("report_links")
 }

@@ -39,6 +39,17 @@ const probes = [
   'SELECT "changedById" FROM medication_changes LIMIT 0',
   "SELECT id FROM daily_note_versions LIMIT 0",
   "SELECT id FROM patient_members LIMIT 0",
+  "SELECT theme FROM user_preferences LIMIT 0",
+  "SELECT version FROM tour_progress LIMIT 0",
+  "SELECT id FROM appointments LIMIT 0",
+  "SELECT id FROM appointment_events LIMIT 0",
+  'SELECT "reminderTimes" FROM medications LIMIT 0',
+  "SELECT id FROM medication_doses LIMIT 0",
+  'SELECT "quickTypes" FROM patients LIMIT 0',
+  "SELECT id FROM quick_records LIMIT 0",
+  "SELECT id FROM medication_stocks LIMIT 0",
+  "SELECT id FROM report_links LIMIT 0",
+  'SELECT alergias, condicoes, "medicoReferencia", "contatoNome", "contatoRelacao", "contatoTelefone" FROM patients LIMIT 0',
 ];
 
 // Paciente cujo dono não existe no Better Auth: o dono não conseguiria vê-lo.

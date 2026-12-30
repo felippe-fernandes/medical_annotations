@@ -16,6 +16,7 @@ describe('/api/today', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     ;(getUser as jest.Mock).mockResolvedValue({ id: 'u1' })
+    ;(prisma.medication.findMany as jest.Mock).mockResolvedValue([])
   })
 
   it('refuses a visitor without a session', async () => {
@@ -37,7 +38,11 @@ describe('/api/today', () => {
         nome: 'Sintético',
         userId: 'u1',
         members: [],
+        _count: { members: 0 },
+        appointments: [],
         medications: [],
+        records: [],
+        quickTypes: [],
         dailyNotes: [note('hoje', '2026-03-10T12:00:00.000Z'), note('antiga', '2026-03-04T00:00:00.000Z')],
       },
     ])
@@ -64,11 +69,14 @@ describe('/api/today', () => {
       data: { gte: new Date('2026-03-04T00:00:00.000Z'), lte: new Date('2026-03-10T23:59:59.999Z') },
     })
     expect(select.medications.where).toEqual({ deletedAt: null, ativo: true })
+    // Só a próxima marcada, de hoje em diante.
+    expect(select.appointments).toMatchObject({ where: { status: 'agendada', date: { gte: '2026-03-10' } }, take: 1 })
   })
 
   it('diz quem só pode ver, sem mandar o dono nem os vínculos para o navegador', async () => {
     const shared = (nivel: string) => ({
-      id: nivel, nome: 'Sintético', userId: 'dona', medications: [], dailyNotes: [],
+      id: nivel, nome: 'Sintético', userId: 'dona', medications: [], dailyNotes: [], _count: { members: 1 }, appointments: [],
+      records: [], quickTypes: [],
       members: [{ userId: 'u1', nivel, removedAt: null }],
     })
     ;(prisma.patient.findMany as jest.Mock).mockResolvedValue([shared('parente'), shared('cuidadora')])
@@ -76,6 +84,8 @@ describe('/api/today', () => {
     const { patients } = await (await get('date=2026-03-10')).json()
 
     expect(patients.map((p: { podeAnotar: boolean }) => p.podeAnotar)).toEqual([false, true])
-    expect(Object.keys(patients[0]).sort()).toEqual(['id', 'medications', 'nome', 'podeAnotar', 'todayNote', 'week'])
+    expect(patients[0].compartilhado).toBe('recebido')
+    expect(patients[0].nextAppointment).toBeNull()
+    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'doses', 'id', 'lowStock', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'quickTypes', 'records', 'todayNote', 'week'])
   })
 })

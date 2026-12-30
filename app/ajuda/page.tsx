@@ -28,6 +28,49 @@ const TOPICS = [
     ],
   },
   {
+    title: "Lembrete de remédio",
+    steps: [
+      "Ao adicionar ou editar um medicamento, toque em “Adicionar horário”. Sem horário, não há lembrete.",
+      "No dia, cada horário aparece no Início e na ficha. Quem deu toca em “Marcar como dado”, e os outros veem o nome e a hora.",
+      "O que ficou pendente ontem continua na tela até o meio-dia, marcado como “Ontem”.",
+      "Marcou sem querer? “Desfazer” volta a dose para pendente. O app não envia notificação no celular.",
+    ],
+  },
+  {
+    title: "Aviso de remédio acabando",
+    steps: [
+      "No medicamento, toque em “Quantidade” e diga quantos há agora, quanto vai em cada dose e com quantos dias de antecedência avisar.",
+      "O app desconta pelos horários do lembrete. É uma conta, não o que foi de fato tomado: confira a caixa de vez em quando.",
+      "Comprou mais? Informe o novo total. O que foi informado antes fica guardado.",
+      "Sem quantidade informada, ou sem horários no lembrete, não há aviso.",
+    ],
+  },
+  {
+    title: "Registros do dia: pressão, banho, alimentação e outros",
+    steps: [
+      "No Início ou na ficha, toque no registro, por exemplo “Banho”, e confirme. A hora e o seu nome ficam guardados.",
+      "Na ficha, quem é Administrador toca em “Escolher” para decidir quais aparecem: glicemia, temperatura, peso, dor e fralda vêm desligados.",
+      "Registrou errado? Toque na lixeira ao lado. Cada pessoa apaga o que registrou; o Administrador apaga qualquer um.",
+      "Os registros entram no PDF e no resumo com IA.",
+    ],
+  },
+  {
+    title: "Alergias, médico e contato de emergência",
+    steps: [
+      "Na ficha da pessoa, em “Saúde e contatos”, toque em “Adicionar” ou “Editar”. Tudo é opcional.",
+      "A alergia aparece em destaque no topo da ficha. Todos os campos saem no PDF.",
+      "Só quem é Administrador muda essas informações; os outros só veem.",
+    ],
+  },
+  {
+    title: "Consultas",
+    steps: [
+      "Abra a pessoa em “Pacientes” e toque em “Marcar consulta”. Só a data e a hora são obrigatórias.",
+      "A próxima aparece no Início e na ficha. No dia, toque em “Marcar como realizada”.",
+      "Consulta não se apaga: “Cancelar consulta” guarda em “Anteriores e canceladas”, e o “Histórico” mostra cada mudança.",
+    ],
+  },
+  {
     title: "Levar para o médico (PDF e resumo com IA)",
     steps: [
       "Abra a pessoa em “Pacientes” e procure “Relatórios para o médico”.",
@@ -36,11 +79,22 @@ const TOPICS = [
     ],
   },
   {
+    title: "Link para o médico",
+    steps: [
+      "Na ficha, em “Relatórios para o médico”, toque em “Link para o médico”, escolha o período e por quanto tempo o link vale.",
+      "O médico abre sem conta e vê só aquele paciente e período, com o botão de baixar o PDF. O resumo com IA não vai.",
+      "Envie na hora: o app não mostra o mesmo endereço de novo. Quem tiver o endereço consegue ver.",
+      "A ficha mostra quando o link foi aberto, e “Revogar” o desliga na hora.",
+      "Quem anota gera e revoga os próprios links; o administrador revoga qualquer um.",
+    ],
+  },
+  {
     title: "Dividir o cuidado com outra pessoa",
     steps: [
-      "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é admin.",
-      "Digite o e-mail, escolha “Parente” (só vê), “Cuidadora” (também anota) ou “Admin” (pode tudo) e toque em “Convidar”.",
+      "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é Administrador.",
+      "Digite o e-mail, escolha “Leitor” (só vê), “Anotador” (também anota) ou “Administrador” (pode tudo) e toque em “Convidar”.",
       "A pessoa entra, ou cria a conta, com esse mesmo e-mail e confirma o endereço. Para tirar o acesso, toque em “Remover acesso”.",
+      "Um paciente dividido tem o selo “Compartilhado”. A ficha mostra o seu nível, e o que outra pessoa escreveu leva o nome dela.",
     ],
   },
   {
@@ -51,8 +105,9 @@ const TOPICS = [
     ],
   },
   {
-    title: "Letra maior e cópia dos dados",
+    title: "Tema escuro, letra maior e cópia dos dados",
     steps: [
+      "Em “Mais”, “Aparência” escolhe entre claro, escuro ou o que o aparelho estiver usando.",
       "O app acompanha o tamanho de letra do celular, e dá para ampliar a tela com dois dedos.",
       "Em “Mais”, “Exportar meus dados” baixa uma cópia de tudo num arquivo.",
     ],

@@ -4,35 +4,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ReminderTimes, type ReminderRow } from "@/components/medications/ReminderTimes";
+import { StockDialog } from "@/components/medications/StockDialog";
+import { useMedications } from "@/components/medications/useMedications";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { authClient } from "@/lib/auth/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { History, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { AlarmClock, History, Package, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { stockPhrase } from "@/lib/stock";
+import type { Medication } from "@/lib/types/medication";
 import { useState } from "react";
 import { toast } from "sonner";
-
-interface Medication {
-  id: string;
-  nome: string;
-  dosagem: string;
-  frequencia: string;
-  observacoes: string | null;
-  ativo: boolean;
-  createdAt: string;
-  changes?: MedicationChange[];
-}
-
-interface MedicationChange {
-  id: string;
-  campo: string;
-  valorAnterior: string | null;
-  valorNovo: string;
-  motivo: string | null;
-  createdAt: string;
-}
 
 const FIELD_LABELS: Record<string, string> = {
   nome: "Nome",
@@ -40,7 +25,23 @@ const FIELD_LABELS: Record<string, string> = {
   frequencia: "Frequência",
   observacoes: "Observações",
   ativo: "Situação",
+  horarios: "Lembrete",
 };
+
+const EMPTY_FORM = {
+  nome: "",
+  dosagem: "",
+  frequencia: "",
+  observacoes: "",
+  motivo: "",
+  times: [] as ReminderRow[],
+};
+
+/** O corpo que o servidor espera: só os horários preenchidos. */
+const toBody = ({ times, ...data }: typeof EMPTY_FORM) => ({
+  ...data,
+  reminderTimes: times.map((row) => row.value).filter(Boolean),
+});
 
 const written = (campo: string, value: string | null) => {
   if (campo === "ativo") return value === "true" ? "ativo" : "desativado";
@@ -52,7 +53,7 @@ interface MedicationsManagerProps {
   /** Título da seção; na tela de todos os medicamentos é o nome do paciente. */
   title?: string;
   onMedicationAdded?: (medication: Medication) => void;
-  /** Cuidadora e admin mexem; só admin exclui. O servidor confere de novo. */
+  /** Anotador e Administrador mexem; só Administrador exclui. O servidor confere de novo. */
   podeEditar?: boolean;
   podeExcluir?: boolean;
 }
@@ -70,45 +71,23 @@ export function MedicationsManager({
   const [showHistory, setShowHistory] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Medication | null>(null);
   const [formError, setFormError] = useState<string>();
+  const [stockOf, setStockOf] = useState<Medication | null>(null);
 
-  const [formData, setFormData] = useState({
-    nome: "",
-    dosagem: "",
-    frequencia: "",
-    observacoes: "",
-    motivo: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  // Lista e doses de hoje mudam juntas.
+  const reload = () => {
+    queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+    queryClient.invalidateQueries({ queryKey: ["doses", patientId] });
+  };
 
-  const { data: medications = [], isLoading, error, refetch } = useQuery<Medication[]>({
-    queryKey: ["medications", patientId],
-    queryFn: async () => {
-      const response = await fetch(`/api/medications?patientId=${patientId}`);
-
-      if (response.status === 401) {
-        try {
-          await authClient.signOut();
-        } catch (error) {
-          console.error("Erro ao fazer logout:", error);
-        } finally {
-          window.location.href = "/login";
-        }
-        throw new Error("Unauthorized");
-      }
-
-      if (!response.ok) {
-        throw new Error(`Erro ${response.status}: ${response.statusText}`);
-      }
-
-      return response.json();
-    },
-  });
+  const { data: medications = [], isLoading, error, refetch } = useMedications(patientId);
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const response = await fetch("/api/medications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, ...data }),
+        body: JSON.stringify({ patientId, ...toBody(data) }),
       });
 
       if (response.status === 401) {
@@ -124,7 +103,7 @@ export function MedicationsManager({
       return response.json();
     },
     onSuccess: (newMed) => {
-      queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      reload();
       if (onMedicationAdded) onMedicationAdded(newMed);
       toast.success("Medicamento salvo.");
       resetForm();
@@ -133,7 +112,8 @@ export function MedicationsManager({
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
+    // Sem `reminderTimes` o servidor não mexe no lembrete: é o que "Desativar" manda.
+    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> & { motivo: string } }) => {
       const response = await fetch(`/api/medications/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -153,7 +133,7 @@ export function MedicationsManager({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      reload();
       toast.success("Medicamento atualizado.");
       // Desativar um não pode apagar o que está sendo digitado para outro.
       if (showForm) resetForm();
@@ -182,7 +162,7 @@ export function MedicationsManager({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["medications", patientId] });
+      reload();
       toast.success("Medicamento movido para a lixeira.");
       setToDelete(null);
     },
@@ -194,7 +174,7 @@ export function MedicationsManager({
     setFormError(undefined);
 
     if (editingId) {
-      updateMutation.mutate({ id: editingId, data: formData });
+      updateMutation.mutate({ id: editingId, data: toBody(formData) });
     } else {
       createMutation.mutate(formData);
     }
@@ -207,6 +187,7 @@ export function MedicationsManager({
       frequencia: med.frequencia,
       observacoes: med.observacoes || "",
       motivo: "",
+      times: med.reminderTimes.map((value) => ({ id: value, value })),
     });
     setEditingId(med.id);
     setShowForm(true);
@@ -222,7 +203,7 @@ export function MedicationsManager({
         observacoes: med.observacoes || "",
         motivo: !med.ativo ? "Reativado" : "Desativado",
         ativo: !med.ativo,
-      } as any,
+      },
     });
   };
 
@@ -233,13 +214,7 @@ export function MedicationsManager({
   };
 
   const resetForm = () => {
-    setFormData({
-      nome: "",
-      dosagem: "",
-      frequencia: "",
-      observacoes: "",
-      motivo: "",
-    });
+    setFormData(EMPTY_FORM);
     setEditingId(null);
     setShowForm(false);
     setFormError(undefined);
@@ -257,6 +232,7 @@ export function MedicationsManager({
       onEdit={handleEdit}
       onToggleActive={handleToggleActive}
       onDelete={setToDelete}
+      onStock={setStockOf}
       showHistory={showHistory}
       setShowHistory={setShowHistory}
       podeEditar={podeEditar}
@@ -333,6 +309,7 @@ export function MedicationsManager({
                 placeholder="Ex: 8 em 8 horas"
               />
             </Field>
+            <ReminderTimes rows={formData.times} onChange={(times) => setFormData((current) => ({ ...current, times }))} />
             {editingId && (
               <Field label="Motivo da alteração (opcional)" htmlFor="med-motivo">
                 <Input
@@ -371,6 +348,8 @@ export function MedicationsManager({
         </DialogContent>
       </Dialog>
 
+      <StockDialog medication={stockOf} onClose={() => setStockOf(null)} onSaved={reload} />
+
       <ConfirmDialog
         open={toDelete !== null}
         onOpenChange={(open) => !open && setToDelete(null)}
@@ -391,6 +370,7 @@ interface MedicationCardProps {
   onEdit: (med: Medication) => void;
   onToggleActive: (med: Medication) => void;
   onDelete: (med: Medication) => void;
+  onStock: (med: Medication) => void;
   showHistory: string | null;
   setShowHistory: (id: string | null) => void;
   podeEditar: boolean;
@@ -402,6 +382,7 @@ function MedicationCard({
   onEdit,
   onToggleActive,
   onDelete,
+  onStock,
   showHistory,
   setShowHistory,
   podeEditar,
@@ -424,6 +405,21 @@ function MedicationCard({
         <p className="break-words">
           <strong>{medication.dosagem}</strong> · {medication.frequencia}
         </p>
+        {medication.reminderTimes?.length > 0 && (
+          <p className="flex items-center gap-2">
+            <AlarmClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            Lembrete: {medication.reminderTimes.join(", ")}
+          </p>
+        )}
+        {medication.ativo && medication.stock && (
+          <p className="flex gap-2">
+            <Package aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            <span>
+              {stockPhrase(medication.stock)}
+              {medication.stock.daysLeft === null && " Sem horários no lembrete, o app não sabe quando acaba."}
+            </span>
+          </p>
+        )}
         {medication.observacoes && <p className="break-words text-muted-foreground">{medication.observacoes}</p>}
       </div>
 
@@ -432,6 +428,12 @@ function MedicationCard({
           <Button variant="outline" size="sm" onClick={() => onEdit(medication)}>
             <Pencil aria-hidden />
             Editar
+          </Button>
+        )}
+        {podeEditar && medication.ativo && (
+          <Button variant="outline" size="sm" onClick={() => onStock(medication)}>
+            <Package aria-hidden />
+            Quantidade
           </Button>
         )}
         <Button

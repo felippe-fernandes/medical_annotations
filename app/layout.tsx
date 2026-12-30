@@ -4,6 +4,8 @@ import "./globals.css";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { AppShell } from "@/components/layout/AppShell";
 import { Toaster } from "@/components/ui/toaster";
+import { currentTheme } from "@/lib/db/preferences";
+import { BAR_COLOR } from "@/lib/theme";
 
 // Endereço oficial do app. Sem a variável, não há canonical e nada muda.
 const appUrl = process.env.NEXT_PUBLIC_APP_URL;
@@ -24,20 +26,32 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  // Sem travar o zoom: quem enxerga pouco precisa ampliar.
-  themeColor: "#ffffff",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const theme = await currentTheme();
+  return {
+    width: "device-width",
+    initialScale: 1,
+    // Sem travar o zoom: quem enxerga pouco precisa ampliar.
+    themeColor:
+      theme === "system"
+        ? [
+            { media: "(prefers-color-scheme: light)", color: BAR_COLOR.light },
+            { media: "(prefers-color-scheme: dark)", color: BAR_COLOR.dark },
+          ]
+        : BAR_COLOR[theme],
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const theme = await currentTheme();
+
   return (
-    <html lang="pt-BR">
+    // No HTML do servidor, para não piscar o tema errado antes de carregar.
+    <html lang="pt-BR" data-theme={theme === "system" ? undefined : theme}>
       <body>
         <Observability />
         <QueryProvider>
