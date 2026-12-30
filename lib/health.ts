@@ -40,3 +40,14 @@ export function emergencyContact({ contatoNome, contatoRelacao, contatoTelefone 
   const who = contatoNome && contatoRelacao ? `${contatoNome} (${contatoRelacao})` : (contatoNome ?? contatoRelacao);
   return [who, contatoTelefone].filter(Boolean).join(", ");
 }
+
+/** O que foi preenchido, como o relatório mostra. */
+export const healthRows = (info: HealthInfo): [string, string][] =>
+  (
+    [
+      ["Alergias", info.alergias],
+      ["Condições de saúde", info.condicoes],
+      ["Médico de referência", info.medicoReferencia],
+      ["Contato de emergência", emergencyContact(info)],
+    ] as const
+  ).flatMap(([label, value]) => (value ? [[label, value] as [string, string]] : []));

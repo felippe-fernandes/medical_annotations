@@ -137,6 +137,7 @@ jest.mock('@/lib/prisma', () => {
   prisma.dailyNoteVersion = { create: jest.fn() }
   prisma.medicationDose = { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() }
   prisma.appointment = { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() }
+  prisma.reportLink = { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() }
   prisma.medicationStock = { create: jest.fn() }
   prisma.quickRecord = { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() }
   prisma.user = { findUnique: jest.fn(), findMany: jest.fn() }

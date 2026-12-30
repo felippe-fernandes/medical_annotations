@@ -24,7 +24,16 @@ async function change(params: Params["params"], action: "update" | "delete", dat
     });
     if (!member) return refuse("Pessoa não encontrada", 404);
 
-    await audited(user.id, action, "member", (tx) => tx.patientMember.update({ where: { id: memberId }, data }));
+    await audited(user.id, action, "member", async (tx) => {
+      // Sem poder anotar, os links para o médico que a pessoa gerou morrem de vez.
+      if (member.userId && (action === "delete" || data.nivel === "parente")) {
+        await tx.reportLink.updateMany({
+          where: { patientId: id, createdById: member.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+      return tx.patientMember.update({ where: { id: memberId }, data });
+    });
     return NextResponse.json({ success: true });
   } catch (error) {
     await captureError(error, ROTA);

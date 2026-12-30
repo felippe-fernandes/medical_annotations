@@ -79,6 +79,16 @@ const TOPICS = [
     ],
   },
   {
+    title: "Link para o médico",
+    steps: [
+      "Na ficha, em “Relatórios para o médico”, toque em “Link para o médico”, escolha o período e por quanto tempo o link vale.",
+      "O médico abre sem conta e vê só aquele paciente e período, com o botão de baixar o PDF. O resumo com IA não vai.",
+      "Envie na hora: o app não mostra o mesmo endereço de novo. Quem tiver o endereço consegue ver.",
+      "A ficha mostra quando o link foi aberto, e “Revogar” o desliga na hora.",
+      "Quem anota gera e revoga os próprios links; o administrador revoga qualquer um.",
+    ],
+  },
+  {
     title: "Dividir o cuidado com outra pessoa",
     steps: [
       "Abra a pessoa em “Pacientes” e toque em “Quem tem acesso”. O botão aparece para quem é Administrador.",
