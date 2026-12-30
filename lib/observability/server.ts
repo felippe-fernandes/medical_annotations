@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { errorDetails } from "./error-details";
 import { eventProperties, type EventDetails, type EventName } from "./events";
 import { posthogEnv, posthogMode } from "./posthog-gate";
 
@@ -54,13 +55,13 @@ export function track(userId: string, event: EventName, details?: EventDetails):
 }
 
 /**
- * Erro tratado numa rota. No log e no Sentry vão só rota, tipo e código: a mensagem de
- * um erro do Prisma pode repetir o conteúdo que seria gravado.
+ * Erro tratado numa rota. No log vão rota, tipo, código e nomes do schema; a mensagem, que
+ * pode repetir o que seria gravado, só vai para o Sentry, e mascarada (sentry-options.ts).
  */
 export async function captureError(error: unknown, rota: string): Promise<void> {
   const name = error instanceof Error ? error.name : typeof error;
-  const code = (error as { code?: unknown } | null)?.code;
-  console.error(`[erro] rota=${rota} tipo=${name}${typeof code === "string" ? ` codigo=${code}` : ""}`);
+  const details = Object.entries(errorDetails(error)).map(([key, value]) => ` ${key}=${value}`);
+  console.error(`[erro] rota=${rota} tipo=${name}${details.join("")}`);
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return;
   try {
     const Sentry = await import("@sentry/nextjs");

@@ -1,5 +1,6 @@
 import { sendEmail } from "@/lib/auth/email";
 import { hashPassword, verifyAnyPassword } from "@/lib/auth/password";
+import { consume } from "@/lib/auth/rate-limit";
 import { authUrls } from "@/lib/auth/url";
 import { linkInvites } from "@/lib/db/invites";
 import { captureError } from "@/lib/observability/server";
@@ -63,7 +64,8 @@ export const auth = betterAuth({
   // No banco, porque em serverless a memória não é compartilhada entre instâncias.
   rateLimit: {
     enabled: true,
-    storage: "database",
+    // O armazenamento é o nosso: uma falha do banco aqui não derruba o login.
+    customStorage: { consume },
     window: 60,
     max: 100,
     customRules: {

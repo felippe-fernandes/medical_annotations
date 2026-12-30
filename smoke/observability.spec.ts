@@ -44,6 +44,7 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
   expect(summary.status()).toBe(200);
   const failure = await page.request.get("/api/dev/erro-teste?token=segredodaquery");
   expect(failure.status()).toBe(500);
+  expect((await page.request.get("/api/dev/erro-teste?tipo=banco")).status()).toBe(500);
 
   const read = async () => (await (await request.get("http://localhost:54999/recorded")).json()) as Recorded[];
   const eventsSent = async () => {
@@ -54,7 +55,8 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
     ].filter((name) => !all.includes(`"${name}"`));
   };
   await expect.poll(eventsSent, { timeout: 20_000 }).toEqual([]);
-  await expect.poll(async () => (await read()).some((r) => r.service === "sentry"), { timeout: 10_000 }).toBe(true);
+  const sentry = async () => (await read()).filter((r) => r.service === "sentry").map((r) => r.body).join("\n");
+  await expect.poll(sentry, { timeout: 10_000 }).toContain('"codigo":"P2025"');
 
   const sent = (await read()).map((r) => `${r.url}\n${r.body}`).join("\n");
   const forbidden = [...Object.values(SECRETS), email, "segredodaquery", "Medicamento Sintético", patientId, noteId];
@@ -65,8 +67,12 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
   expect(sent).not.toContain('"ambiente":"production"');
   expect(sent).not.toContain('"$identify"');
   expect(sent).toContain("teste:anonimo");
-  expect(sent).toContain("[mensagem removida]");
-  expect(sent).not.toContain("Erro de teste de observabilidade");
+  // A frase da biblioteca vai; o que alguém digitou é mascarado.
+  expect(sent).toContain('"tabela":"rate_limit"');
+  expect(sent).toContain('"operacao":"update"');
+  expect(sent).toContain("No record was found for an update.");
+  expect(sent).toContain("failed to save");
+  for (const personal of ["Maria Sintética", "maria.sintetica", "90000-0000"]) expect(sent).not.toContain(personal);
 });
 
 test("a rota de erro responde 404 sem login", async ({ request }) => {
