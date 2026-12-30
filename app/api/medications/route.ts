@@ -1,5 +1,6 @@
 import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
+import { parseTimes } from "@/lib/doses";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -67,6 +68,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const reminderTimes = parseTimes(body.reminderTimes ?? []);
+  if (!reminderTimes) {
+    return NextResponse.json({ error: "Horários do lembrete inválidos" }, { status: 400 });
+  }
+
   const patient = await prisma.patient.findUnique({
     where: { id: patientId },
     include: comAcesso(user.id),
@@ -84,6 +90,7 @@ export async function POST(request: Request) {
         dosagem,
         frequencia,
         observacoes,
+        reminderTimes,
         changes: {
           create: {
             campo: "criacao",

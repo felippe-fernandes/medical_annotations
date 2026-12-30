@@ -77,6 +77,9 @@ model Medication {
   patientId   String
   patient     Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
   changes     MedicationChange[]
+  /// Horários do lembrete (HH:MM). Vazio: sem lembrete.
+  reminderTimes String[]         @default([])
+  doses         MedicationDose[]
 
   @@index([patientId])
   @@index([ativo])
@@ -296,4 +299,24 @@ model AppointmentEvent {
 
   @@index([appointmentId, createdAt])
   @@map("appointment_events")
+}
+
+/// Uma dose marcada como dada. Desfazer não apaga: `active` vira nulo e a linha fica.
+model MedicationDose {
+  id           String     @id @default(cuid())
+  medicationId String
+  /// AAAA-MM-DD no aparelho de quem marcou.
+  day          String
+  /// HH:MM do lembrete.
+  time         String
+  /// Verdadeiro na marcação que vale. Nulo não conta no índice único, então dá para marcar de novo.
+  active       Boolean?   @default(true)
+  givenById    String
+  givenAt      DateTime   @default(now())
+  undoneById   String?
+  undoneAt     DateTime?
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@unique([medicationId, day, time, active])
+  @@map("medication_doses")
 }

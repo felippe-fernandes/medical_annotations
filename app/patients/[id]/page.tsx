@@ -2,6 +2,7 @@ import { authorNames, signature } from "@/lib/db/authors";
 import { comAcesso, nivelDe, pode } from "@/lib/db/scope";
 import { AccessNotice } from "@/components/patients/AccessNotice";
 import { Appointments } from "@/components/appointments/Appointments";
+import { PatientDoses } from "@/components/medications/PatientDoses";
 import { pickState } from "@/lib/appointments";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
 import { PatientAge } from "@/components/patients/PatientMeta";
@@ -103,6 +104,8 @@ export default async function PatientDetailPage({
           podeAnotar={podeAnotar}
           notes={patient.dailyNotes.map((note) => ({ id: note.id, day: note.data.toISOString().slice(0, 10) }))}
         />
+
+        <PatientDoses patientId={id} podeAnotar={podeAnotar} />
 
         <Appointments patientId={id} appointments={appointments} podeAnotar={podeAnotar} />
 
