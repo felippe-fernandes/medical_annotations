@@ -32,8 +32,8 @@ export function PatientRecords({
   const today = useToday();
   const [choosing, setChoosing] = useState(false);
   const [days, setDays] = useState(0);
-  // Quem não pode registrar nem escolher não precisa ver uma seção vazia.
-  if (!records.length && !podeEscolher && !(podeAnotar && types.length)) return null;
+  // Anotador sem nenhum tipo ligado não tem o que fazer aqui; quem só vê lê que não há registro.
+  if (podeAnotar && !podeEscolher && !types.length && !records.length) return null;
 
   const grouped = reportRecords(records, {});
   const todays = grouped.find(([day]) => day === today)?.[1] ?? [];

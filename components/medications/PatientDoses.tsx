@@ -6,9 +6,12 @@ import type { Dose } from "@/lib/doses";
 import { useQuery } from "@tanstack/react-query";
 import { Pill } from "lucide-react";
 
-/** As doses na ficha. Some quando nenhum remédio tem lembrete. */
+/**
+ * As doses na ficha. Sem remédio com lembrete, some para quem anota; quem só vê lê que não há,
+ * para não parecer que a tela está escondendo algo.
+ */
 export function PatientDoses({ patientId, podeAnotar }: { patientId: string; podeAnotar: boolean }) {
-  const { data: doses = [], error, refetch } = useQuery<Dose[]>({
+  const { data, error, refetch } = useQuery<Dose[]>({
     queryKey: ["doses", patientId],
     // Outra pessoa pode ter marcado: confere de novo sempre que a tela volta.
     staleTime: 0,
@@ -28,7 +31,9 @@ export function PatientDoses({ patientId, podeAnotar }: { patientId: string; pod
       </ErrorState>
     );
   }
-  if (doses.length === 0) return null;
+  // Antes da resposta não dá para dizer que não há.
+  const doses = data ?? [];
+  if (!data || (podeAnotar && doses.length === 0)) return null;
 
   return (
     <section aria-labelledby="titulo-doses" className="space-y-2 rounded-xl border border-border bg-card p-4">
@@ -36,7 +41,11 @@ export function PatientDoses({ patientId, podeAnotar }: { patientId: string; pod
         <Pill aria-hidden className="size-5 text-muted-foreground" />
         Remédios de hoje
       </h2>
-      <DayDoses doses={doses} podeAnotar={podeAnotar} onChanged={refetch} />
+      {doses.length === 0 ? (
+        <p className="text-muted-foreground">Nenhum remédio com horário marcado.</p>
+      ) : (
+        <DayDoses doses={doses} podeAnotar={podeAnotar} onChanged={refetch} />
+      )}
     </section>
   );
 }

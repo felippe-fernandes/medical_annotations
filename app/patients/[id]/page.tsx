@@ -171,11 +171,14 @@ export default async function PatientDetailPage({
               appointments={appointments.map(pickState)}
             />
           )}
+          {!podeAnotar && <p className="text-muted-foreground">O link para o médico é gerado por quem anota.</p>}
           {patient.dailyNotes.length === 0 && (
             <p className="text-muted-foreground">
               {records.length > 0 || appointments.some((a) => a.status !== "cancelada")
-                ? "O PDF já sai com o que há de registros e consultas. O resumo com IA fica disponível depois da primeira anotação."
-                : "Ficam disponíveis depois da primeira anotação."}
+                ? `O PDF já sai com o que há de registros e consultas.${podeAnotar ? " O resumo com IA fica disponível depois da primeira anotação." : ""}`
+                : podeAnotar
+                  ? "Ficam disponíveis depois da primeira anotação."
+                  : "O PDF fica disponível depois da primeira anotação."}
             </p>
           )}
         </section>
