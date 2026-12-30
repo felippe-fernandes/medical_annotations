@@ -86,6 +86,6 @@ describe('/api/today', () => {
     expect(patients.map((p: { podeAnotar: boolean }) => p.podeAnotar)).toEqual([false, true])
     expect(patients[0].compartilhado).toBe('recebido')
     expect(patients[0].nextAppointment).toBeNull()
-    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'doses', 'id', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'quickTypes', 'records', 'todayNote', 'week'])
+    expect(Object.keys(patients[0]).sort()).toEqual(['compartilhado', 'doses', 'id', 'lowStock', 'medications', 'nextAppointment', 'nome', 'podeAnotar', 'quickTypes', 'records', 'todayNote', 'week'])
   })
 })

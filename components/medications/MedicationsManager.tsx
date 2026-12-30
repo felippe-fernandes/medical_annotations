@@ -5,36 +5,19 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ReminderTimes, type ReminderRow } from "@/components/medications/ReminderTimes";
+import { StockDialog } from "@/components/medications/StockDialog";
+import { useMedications } from "@/components/medications/useMedications";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { authClient } from "@/lib/auth/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { AlarmClock, History, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { AlarmClock, History, Package, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { stockPhrase } from "@/lib/stock";
+import type { Medication } from "@/lib/types/medication";
 import { useState } from "react";
 import { toast } from "sonner";
-
-interface Medication {
-  id: string;
-  nome: string;
-  dosagem: string;
-  frequencia: string;
-  observacoes: string | null;
-  ativo: boolean;
-  reminderTimes: string[];
-  createdAt: string;
-  changes?: MedicationChange[];
-}
-
-interface MedicationChange {
-  id: string;
-  campo: string;
-  valorAnterior: string | null;
-  valorNovo: string;
-  motivo: string | null;
-  createdAt: string;
-}
 
 const FIELD_LABELS: Record<string, string> = {
   nome: "Nome",
@@ -88,6 +71,7 @@ export function MedicationsManager({
   const [showHistory, setShowHistory] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Medication | null>(null);
   const [formError, setFormError] = useState<string>();
+  const [stockOf, setStockOf] = useState<Medication | null>(null);
 
   const [formData, setFormData] = useState(EMPTY_FORM);
   // Lista e doses de hoje mudam juntas.
@@ -96,29 +80,7 @@ export function MedicationsManager({
     queryClient.invalidateQueries({ queryKey: ["doses", patientId] });
   };
 
-  const { data: medications = [], isLoading, error, refetch } = useQuery<Medication[]>({
-    queryKey: ["medications", patientId],
-    queryFn: async () => {
-      const response = await fetch(`/api/medications?patientId=${patientId}`);
-
-      if (response.status === 401) {
-        try {
-          await authClient.signOut();
-        } catch (error) {
-          console.error("Erro ao fazer logout:", error);
-        } finally {
-          window.location.href = "/login";
-        }
-        throw new Error("Unauthorized");
-      }
-
-      if (!response.ok) {
-        throw new Error(`Erro ${response.status}: ${response.statusText}`);
-      }
-
-      return response.json();
-    },
-  });
+  const { data: medications = [], isLoading, error, refetch } = useMedications(patientId);
 
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
@@ -270,6 +232,7 @@ export function MedicationsManager({
       onEdit={handleEdit}
       onToggleActive={handleToggleActive}
       onDelete={setToDelete}
+      onStock={setStockOf}
       showHistory={showHistory}
       setShowHistory={setShowHistory}
       podeEditar={podeEditar}
@@ -385,6 +348,8 @@ export function MedicationsManager({
         </DialogContent>
       </Dialog>
 
+      <StockDialog medication={stockOf} onClose={() => setStockOf(null)} onSaved={reload} />
+
       <ConfirmDialog
         open={toDelete !== null}
         onOpenChange={(open) => !open && setToDelete(null)}
@@ -405,6 +370,7 @@ interface MedicationCardProps {
   onEdit: (med: Medication) => void;
   onToggleActive: (med: Medication) => void;
   onDelete: (med: Medication) => void;
+  onStock: (med: Medication) => void;
   showHistory: string | null;
   setShowHistory: (id: string | null) => void;
   podeEditar: boolean;
@@ -416,6 +382,7 @@ function MedicationCard({
   onEdit,
   onToggleActive,
   onDelete,
+  onStock,
   showHistory,
   setShowHistory,
   podeEditar,
@@ -444,6 +411,15 @@ function MedicationCard({
             Lembrete: {medication.reminderTimes.join(", ")}
           </p>
         )}
+        {medication.ativo && medication.stock && (
+          <p className="flex gap-2">
+            <Package aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+            <span>
+              {stockPhrase(medication.stock)}
+              {medication.stock.daysLeft === null && " Sem horários no lembrete, o app não sabe quando acaba."}
+            </span>
+          </p>
+        )}
         {medication.observacoes && <p className="break-words text-muted-foreground">{medication.observacoes}</p>}
       </div>
 
@@ -452,6 +428,12 @@ function MedicationCard({
           <Button variant="outline" size="sm" onClick={() => onEdit(medication)}>
             <Pencil aria-hidden />
             Editar
+          </Button>
+        )}
+        {podeEditar && medication.ativo && (
+          <Button variant="outline" size="sm" onClick={() => onStock(medication)}>
+            <Package aria-hidden />
+            Quantidade
           </Button>
         )}
         <Button

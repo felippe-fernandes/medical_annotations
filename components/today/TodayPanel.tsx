@@ -2,6 +2,7 @@
 
 import { HumorFace } from "@/components/humor/HumorFace";
 import { DayDoses } from "@/components/medications/DayDoses";
+import { LowStockAlert } from "@/components/medications/LowStock";
 import { SharedBadge } from "@/components/patients/SharedBadge";
 import { RecordButtons } from "@/components/records/RecordButtons";
 import { RecordList } from "@/components/records/RecordList";
@@ -146,6 +147,8 @@ function PatientDay({
             </span>
           </Link>
         )}
+
+        <LowStockAlert items={patient.lowStock} podeEditar={patient.podeAnotar} onChanged={onChanged} />
 
         {today && patient.doses.length > 0 && (
           <div>

@@ -61,6 +61,7 @@ const ATTACKS: Attack[] = [
   { route: "/api/appointments", method: "post", url: () => "/api/appointments", data: (i) => ({ patientId: i.patient, date: "2027-01-10", time: "10:00" }), intruder: 404 },
   { route: "/api/appointments/[id]", method: "put", url: (i) => `/api/appointments/${i.appointment}`, data: () => ({ status: "cancelada" }), intruder: 404 },
   { route: "/api/patients/[id]/health", method: "put", url: (i) => `/api/patients/${i.patient}/health`, data: () => ({ alergias: "invadido" }), intruder: 404 },
+  { route: "/api/medications/[id]/stock", method: "post", url: (i) => `/api/medications/${i.medication}/stock`, data: () => ({ quantity: 1, tzOffset: 0 }), intruder: 404 },
   { route: "/api/records", method: "post", url: () => "/api/records", data: (i) => ({ patientId: i.patient, type: "banho", offset: 0 }), intruder: 404 },
   { route: "/api/records/[id]", method: "delete", url: (i) => `/api/records/${i.record}`, intruder: 404 },
   { route: "/api/patients/[id]/quick-types", method: "put", url: (i) => `/api/patients/${i.patient}/quick-types`, data: () => ({ types: [] }), intruder: 404 },

@@ -1,6 +1,8 @@
 import { comAcesso, pode } from "@/lib/db/scope";
 import { audited } from "@/lib/db/audit";
+import { latestStock } from "@/lib/db/stock";
 import { parseTimes } from "@/lib/doses";
+import { stockStatus } from "@/lib/stock";
 import { track } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
 import { getUser } from "@/lib/auth/session";
@@ -23,7 +25,7 @@ export async function PUT(
 
   const existingMed = await prisma.medication.findUnique({
     where: { id },
-    include: { patient: { include: comAcesso(user.id) } },
+    include: { patient: { include: comAcesso(user.id) }, stocks: latestStock },
   });
 
   if (!existingMed || !pode(user.id, "cuidadora", existingMed.patient) || existingMed.deletedAt || existingMed.patient.deletedAt) {
@@ -87,8 +89,26 @@ export async function PUT(
     });
   }
 
-  const medication = await audited(user.id, "update", "medication", (tx) =>
-    tx.medication.update({
+  // Mudou o lembrete: fecha a conta do que resta com os horários que valiam até agora.
+  const [stock] = existingMed.stocks;
+  const rescheduled = changes.some((change) => change.campo === "horarios" || change.campo === "ativo");
+  const soFar = rescheduled ? stockStatus(stock, existingMed.ativo ? existingMed.reminderTimes : []) : null;
+
+  const medication = await audited(user.id, "update", "medication", async (tx) => {
+    if (soFar) {
+      await tx.medicationStock.create({
+        data: {
+          medicationId: id,
+          quantity: soFar.remaining,
+          perDose: stock.perDose,
+          alertDays: stock.alertDays,
+          tzOffset: stock.tzOffset,
+          informed: false,
+          authorId: user.id,
+        },
+      });
+    }
+    return tx.medication.update({
       where: { id },
       data: {
         ...(nome && { nome }),
@@ -109,8 +129,8 @@ export async function PUT(
           take: 10,
         },
       },
-    })
-  );
+    });
+  });
 
   for (const change of changes) {
     track(user.id, "medicamento_alterado", { campo: change.campo });

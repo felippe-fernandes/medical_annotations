@@ -2,6 +2,8 @@ import { noteDateRange } from "@/lib/dateUtils";
 import { authorNames } from "@/lib/db/authors";
 import { dosesOfDay } from "@/lib/db/doses";
 import { recordSelect, toEntries } from "@/lib/db/records";
+import { latestStock } from "@/lib/db/stock";
+import { lowStock } from "@/lib/stock";
 import { isOffset } from "@/lib/doses";
 import { acompanhantes, activePatient, comAcesso, compartilhamento, ehDaPessoa, pode } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
@@ -64,7 +66,15 @@ export async function GET(request: Request) {
         medications: {
           where: { deletedAt: null, ativo: true },
           orderBy: { createdAt: "asc" },
-          select: { id: true, nome: true, dosagem: true, frequencia: true, reminderTimes: true },
+          select: {
+            id: true,
+            nome: true,
+            dosagem: true,
+            frequencia: true,
+            reminderTimes: true,
+            ativo: true,
+            stocks: latestStock,
+          },
         },
       },
     });
@@ -72,7 +82,7 @@ export async function GET(request: Request) {
     const doses = await dosesOfDay(user.id, patients.map((p) => p.id), offset);
 
     const result = await Promise.all(
-      patients.map(async ({ dailyNotes, appointments, records, userId, members, _count, ...patient }) => {
+      patients.map(async ({ dailyNotes, appointments, records, medications, userId, members, _count, ...patient }) => {
         const byDay = new Map(dailyNotes.map(({ data, ...note }) => [data.toISOString().slice(0, 10), note]));
         const access = { userId, members };
         const podeAnotar = pode(user.id, "cuidadora", access);
@@ -80,6 +90,14 @@ export async function GET(request: Request) {
         const names = others.length ? await authorNames(patient.id, others) : new Map<string, string>();
         return {
           ...patient,
+          medications: medications.map(({ id, nome, dosagem, frequencia, reminderTimes }) => ({
+            id,
+            nome,
+            dosagem,
+            frequencia,
+            reminderTimes,
+          })),
+          lowStock: lowStock(medications),
           podeAnotar,
           compartilhado: compartilhamento(user.id, { userId, _count }),
           todayNote: byDay.get(date) ?? null,
