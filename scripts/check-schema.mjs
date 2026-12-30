@@ -48,6 +48,7 @@ const probes = [
   'SELECT "quickTypes" FROM patients LIMIT 0',
   "SELECT id FROM quick_records LIMIT 0",
   "SELECT id FROM medication_stocks LIMIT 0",
+  "SELECT id FROM report_links LIMIT 0",
   'SELECT alergias, condicoes, "medicoReferencia", "contatoNome", "contatoRelacao", "contatoTelefone" FROM patients LIMIT 0',
 ];
 

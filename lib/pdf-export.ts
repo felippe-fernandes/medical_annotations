@@ -1,6 +1,6 @@
 import { appointmentTitle, reportAppointments } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
-import { emergencyContact, hasHealth } from "@/lib/health";
+import { hasHealth, healthRows } from "@/lib/health";
 import { recordLine, reportRecords } from "@/lib/records";
 import type { DailyNote, PatientData } from "@/lib/types";
 import { sanitizeFileName } from "@/lib/utils/security";
@@ -144,14 +144,7 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
   const health = patient.health;
   if (health && hasHealth(health)) {
     heading("Saúde e contatos");
-    const rows = [
-      ["Alergias", health.alergias],
-      ["Condições de saúde", health.condicoes],
-      ["Médico de referência", health.medicoReferencia],
-      ["Contato de emergência", emergencyContact(health)],
-    ] as const;
-    for (const [label, value] of rows) {
-      if (!value) continue;
+    for (const [label, value] of healthRows(health)) {
       write(`${label}:`, 0, true);
       write(value, 4);
       yPosition += 2;

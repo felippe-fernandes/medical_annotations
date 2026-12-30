@@ -11,6 +11,7 @@ import { PatientDoses } from "@/components/medications/PatientDoses";
 import { PatientLowStock } from "@/components/medications/LowStock";
 import { pickState } from "@/lib/appointments";
 import { GerarResumoIAButton } from "@/components/ai/GenerateIASummaryButton";
+import { ReportLinks } from "@/components/reports/ReportLinks";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
 import { NotesFilterView } from "@/components/notes/NotesFilterView";
@@ -162,6 +163,14 @@ export default async function PatientDetailPage({
               />
             )}
           </div>
+          {podeAnotar && (
+            <ReportLinks
+              patientId={id}
+              notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
+              records={records}
+              appointments={appointments.map(pickState)}
+            />
+          )}
           {patient.dailyNotes.length === 0 && (
             <p className="text-muted-foreground">
               {records.length > 0 || appointments.some((a) => a.status !== "cancelada")

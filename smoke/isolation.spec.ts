@@ -16,6 +16,7 @@ interface Ids {
   appointment: string;
   dose: string;
   record: string;
+  link: string;
 }
 
 interface Attack {
@@ -62,6 +63,11 @@ const ATTACKS: Attack[] = [
   { route: "/api/appointments/[id]", method: "put", url: (i) => `/api/appointments/${i.appointment}`, data: () => ({ status: "cancelada" }), intruder: 404 },
   { route: "/api/patients/[id]/health", method: "put", url: (i) => `/api/patients/${i.patient}/health`, data: () => ({ alergias: "invadido" }), intruder: 404 },
   { route: "/api/medications/[id]/stock", method: "post", url: (i) => `/api/medications/${i.medication}/stock`, data: () => ({ quantity: 1, tzOffset: 0 }), intruder: 404 },
+  { route: "/api/report-links", method: "get", url: (i) => `/api/report-links?patientId=${i.patient}`, intruder: 404 },
+  { route: "/api/report-links", method: "post", url: () => "/api/report-links", data: (i) => ({ patientId: i.patient, end: today }), intruder: 404 },
+  { route: "/api/report-links/[id]", method: "delete", url: (i) => `/api/report-links/${i.link}`, intruder: 404 },
+  // Pública de propósito: sem o token, ninguém vê nada, logado ou não.
+  { route: "/api/shared-report", method: "post", url: () => "/api/shared-report", data: (i) => ({ token: i.link }), intruder: 404, anonymous: 404 },
   { route: "/api/records", method: "post", url: () => "/api/records", data: (i) => ({ patientId: i.patient, type: "banho", offset: 0 }), intruder: 404 },
   { route: "/api/records/[id]", method: "delete", url: (i) => `/api/records/${i.record}`, intruder: 404 },
   { route: "/api/patients/[id]/quick-types", method: "put", url: (i) => `/api/patients/${i.patient}/quick-types`, data: () => ({ types: [] }), intruder: 404 },
@@ -102,7 +108,9 @@ async function seedOwner(owner: Page): Promise<Ids> {
     data: { patientId: patient, type: "intercorrencia", text: `${SECRET}registro`, offset: 0 },
   });
   expect(record.status()).toBe(201);
-  return { record: (await record.json()).id, dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
+  const link = await owner.request.post("/api/report-links", { data: { patientId: patient, end: today } });
+  expect(link.status()).toBe(201);
+  return { link: (await link.json()).id, record: (await record.json()).id, dose: dose.given.id, patient, note, hourly: noteData.hourlyNotes[0].id, medication: medications[0].id, appointment: (await appointment.json()).id };
 }
 
 /** Os dados do dono como estão no banco, sem a auditoria (que cresce a cada exportação). */

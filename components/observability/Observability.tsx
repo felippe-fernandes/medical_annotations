@@ -2,6 +2,7 @@
 
 import { authClient } from "@/lib/auth/client";
 import { forgetUser, getSentry, identify, observabilityEnabled, pageview } from "@/lib/observability/client";
+import { REPORT_PATH } from "@/lib/report-links";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -27,7 +28,10 @@ export function Observability() {
     }
   }, [userId, isPending]);
 
-  useEffect(() => pageview(path), [path]);
+  // Quem abre o link do médico não é contado.
+  useEffect(() => {
+    if (path !== REPORT_PATH) pageview(path);
+  }, [path]);
 
   return null;
 }
