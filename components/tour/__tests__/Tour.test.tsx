@@ -55,6 +55,12 @@ it('não abre para quem está em dia, mas abre inteiro quando a pessoa pede', as
   expect(posts).toBe(1)
 })
 
+it('quem viu o tour anterior recebe só as três novidades, sem a tela de boas-vindas', () => {
+  expect(stepsFor(false, 5).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Remédios'])
+  expect(stepsFor(true, 5).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Remédios'])
+  expect(stepsFor(false, TOUR_VERSION)).toEqual([])
+})
+
 it('a lista de passos decide o que cada pessoa recebe', () => {
   const places: TourStep[] = [
     { since: 1, target: 'anotar', title: 'A', text: '' },
