@@ -6,6 +6,7 @@ import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { authClient, authErrorMessage, OFFLINE_MESSAGE } from "@/lib/auth/client";
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT, PASSWORD_TOO_SHORT } from "@/lib/auth/password-rules";
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -24,7 +25,7 @@ export default function RegisterPage() {
     setError(null);
 
     if (!name.trim()) return setError("Digite o seu nome.");
-    if (password.length < 6) return setError("Senha curta demais. Use pelo menos 6 caracteres.");
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(PASSWORD_TOO_SHORT);
     if (password !== confirmPassword) return setError("As duas senhas estão diferentes. Digite a mesma nas duas.");
 
     setLoading(true);
@@ -91,7 +92,7 @@ export default function RegisterPage() {
         <PasswordField
           id="password"
           label="Senha"
-          hint="Pelo menos 6 caracteres."
+          hint={PASSWORD_HINT}
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

@@ -27,7 +27,14 @@
 
 # misc
 .DS_Store
+
+# chaves e certificados
 *.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
 
 # debug
 npm-debug.log*
@@ -35,11 +42,28 @@ yarn-debug.log*
 yarn-error.log*
 
 # env files
-.env*.local
 .env
+.env.*
+!.env.example
 
 # vercel
-.vercel
+.vercel/
+
+# settings locais de agente (permissões da máquina de cada um)
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
+
+# dumps e backups de banco
+*.sql
+!/prisma/migrations/**/*.sql
+*.sql.gz
+*.dump
+*.bak
+*.backup
+/backup/
+/backups/
+/dumps/
 
 # typescript
 *.tsbuildinfo

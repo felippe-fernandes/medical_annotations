@@ -1,5 +1,6 @@
 import { sendEmail } from "@/lib/auth/email";
 import { hashPassword, verifyAnyPassword } from "@/lib/auth/password";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-rules";
 import { consume } from "@/lib/auth/rate-limit";
 import { authUrls } from "@/lib/auth/url";
 import { linkInvites } from "@/lib/db/invites";
@@ -19,8 +20,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
-    // A mesma regra que a tela de cadastro já anunciava.
-    minPasswordLength: 6,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
     password: { hash: hashPassword, verify: verifyAnyPassword },
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {

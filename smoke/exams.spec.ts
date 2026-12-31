@@ -69,6 +69,8 @@ test("o exame é enviado, lido só como proposta, confirmado, incluído no link 
   expect(open.status()).toBe(302);
   expect(open.headers().location).toContain(`/r2/exames-teste/${fileKey}?X-Amz-Expires=120`);
   expect(open.headers().location).toContain("X-Amz-Signature=");
+  // Mais estrito que o padrão do app (next.config.ts).
+  expect(open.headers()["referrer-policy"]).toBe("no-referrer");
 
   // O link do médico só leva o que foi marcado.
   await page.getByRole("button", { name: "Link para o médico" }).click();
