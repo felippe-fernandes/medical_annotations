@@ -67,7 +67,7 @@ COMMIT;
 
 ## Leitura por IA
 - **PDF com texto:** usa o mesmo modelo do resumo. O valor que a IA devolve e não está escrito no arquivo é descartado.
-- **Foto:** desligada. Os modelos de imagem da Groq são *Preview*, que a Groq diz não usar em produção. Para ligar, defina `GROQ_VISION_MODEL` (ex.: `qwen/qwen3.8-27b`). Não há como conferir a foto automaticamente.
+- **Foto:** desligada (reavaliada em 31/12/2026). Os únicos modelos da Groq que recebem imagem, `qwen/qwen3.8-27b` e `meta-models/muse-spark-open`, estão em *Preview*, e a Groq diz que modelos *Preview* não devem ser usados em produção e podem sair sem aviso longo ([modelos](https://console.groq.com/docs/models), [visão](https://console.groq.com/docs/vision)). O segundo ainda é de acesso restrito. Além disso, numa foto o app não tem como conferir se o valor proposto está escrito na imagem, como faz no PDF: a única trava seria a pessoa conferindo. Reavaliar quando houver modelo de imagem em produção.
 - **PDF escaneado** (sem texto): não é lido.
 - Nada é gravado sem uma pessoa confirmar.
 
