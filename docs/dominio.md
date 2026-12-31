@@ -9,10 +9,9 @@ O redirect vale assim que este código chega na `main`. **Se o domínio novo ain
 1. Vercel, projeto `medical-annotations`, Settings, Domains: adicionar `medical-notes.felippefernandes.com`.
 2. Criar no DNS de `felippefernandes.com` o registro que a Vercel mostrar. Esperar "Valid Configuration".
 3. Abrir `https://medical-notes.felippefernandes.com` e fazer login. O app de hoje já responde ali.
-4. Enquanto o login for do Supabase: Authentication, URL Configuration, trocar o Site URL para o domínio novo e adicionar `https://medical-notes.felippefernandes.com/**` nas Redirect URLs.
-5. Vercel, variáveis `NEXT_PUBLIC_APP_URL` e `BETTER_AUTH_URL` com `https://medical-notes.felippefernandes.com`, só em Production.
-6. Só então fazer o merge de `develop` em `main` (a "Janela 2" de [migracao-neon.md](migracao-neon.md)).
-7. Depois do merge: Vercel, Settings, Domains, `medical-annotations.vercel.app`, tirar o "Redirect to". O redirect do painel vem antes do código, responde 307 e redireciona até o `/sw.js`.
+4. Vercel, variáveis `NEXT_PUBLIC_APP_URL` e `BETTER_AUTH_URL` com `https://medical-notes.felippefernandes.com`, só em Production.
+5. Só então fazer o merge de `develop` em `main`.
+6. Depois do merge: Vercel, Settings, Domains, `medical-annotations.vercel.app`, tirar o "Redirect to". O redirect do painel vem antes do código, responde 307 e redireciona até o `/sw.js`.
 
 ## O que o usuário vai notar
 
