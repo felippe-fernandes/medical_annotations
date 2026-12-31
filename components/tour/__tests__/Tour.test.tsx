@@ -74,6 +74,15 @@ it('quem só vê não ouve falar de anotar nem de gerar link', () => {
   expect(stepsFor(true, 0).map((s) => s.title)).not.toContain('Anotar o dia')
 })
 
+it('só o dono recebe o passo do Ambiente, e a primeira vez dele ainda cabe em 7', () => {
+  const titles = (seen: number, owner: boolean) => stepsFor(false, seen, undefined, owner).map((s) => s.title)
+  expect(titles(0, false)).not.toContain('Ambiente')
+  expect(titles(0, true)).toContain('Ambiente')
+  expect(titles(0, true).length).toBeLessThanOrEqual(7)
+  expect(titles(7, true)).toEqual(['Ambiente'])
+  expect(titles(7, false)).toEqual([])
+})
+
 it('a lista de passos decide o que cada pessoa recebe', () => {
   const places: TourStep[] = [
     { since: 1, writes: true, target: 'anotar', title: 'A', text: '' },

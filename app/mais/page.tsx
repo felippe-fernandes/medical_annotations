@@ -7,7 +7,8 @@ import { requireUser } from "@/lib/auth/session";
 import { currentTheme } from "@/lib/db/preferences";
 import { activePatient } from "@/lib/db/scope";
 import { prisma } from "@/lib/prisma";
-import { ChevronRight, CircleHelp, Download, FileText, Trash2 } from "lucide-react";
+import { isPlatformOwner } from "@/lib/admin/owner";
+import { Activity, ChevronRight, CircleHelp, Download, FileText, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 const row = "flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-muted";
@@ -78,6 +79,21 @@ export default async function MorePage() {
           </li>
         </ul>
       </section>
+
+      {isPlatformOwner(user) && (
+        <ul className="overflow-hidden rounded-xl border border-border bg-card">
+          <li>
+            <Link href="/admin/ambiente" className={row}>
+              <Activity aria-hidden className="size-6 text-muted-foreground" />
+              <span className="flex-1">
+                Ambiente
+                <span className="block text-sm text-muted-foreground">Banco, variáveis e integrações deste deploy</span>
+              </span>
+              <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+            </Link>
+          </li>
+        </ul>
+      )}
 
       <ThemePicker initial={await currentTheme()} />
 

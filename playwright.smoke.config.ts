@@ -25,6 +25,7 @@ const env = {
   // roda o app sem nenhuma chave, para provar que ele funciona igual.
   GROQ_API_KEY: "smoke-groq-key",
   GROQ_BASE_URL: "http://localhost:54999",
+  PLATFORM_OWNER_EMAIL: "dono-da-plataforma@exemplo.test",
   GROQ_VISION_MODEL: "smoke-vision",
   // R2 falso, no mesmo serviço. Chaves inventadas.
   R2_ENDPOINT: "http://localhost:54999/r2",

@@ -12,26 +12,31 @@ export const TOUR_EVENT = "tour:start";
 const visibleTarget = (key: string) =>
   [...document.querySelectorAll<HTMLElement>(`[data-tour="${key}"]`)].find((el) => el.getClientRects().length > 0);
 
+/** Sem internet, fica sem resposta: o app segue normal. */
+const progress = (): Promise<{ version?: unknown; owner?: unknown } | null> =>
+  fetch("/api/tour")
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+
 export function Tour({ viewOnly = false }: { viewOnly?: boolean }) {
   const pathname = usePathname();
   const [step, setStep] = useState<number | null>(null);
   // 0 mostra o tour inteiro; acima disso, só o que entrou depois da versão vista.
   const [seen, setSeen] = useState(0);
-  const STEPS = stepsFor(viewOnly, seen);
+  const [owner, setOwner] = useState(false);
+  const STEPS = stepsFor(viewOnly, seen, undefined, owner);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
   // Na primeira vez, ou quando há novidade, abre sozinho no Início.
   useEffect(() => {
     if (pathname !== "/dashboard") return;
     let cancelled = false;
-    fetch("/api/tour")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (cancelled || typeof data?.version !== "number" || data.version >= TOUR_VERSION) return;
-        setSeen(data.version);
-        setStep(0);
-      })
-      .catch(() => {}); // Sem internet, fica sem tour; o app segue normal.
+    progress().then((data) => {
+      if (cancelled || typeof data?.version !== "number" || data.version >= TOUR_VERSION) return;
+      setOwner(data.owner === true);
+      setSeen(data.version);
+      setStep(0);
+    });
     return () => {
       cancelled = true;
     };
@@ -42,13 +47,15 @@ export function Tour({ viewOnly = false }: { viewOnly?: boolean }) {
     const restart = () => {
       setSeen(0);
       setStep(0);
+      // Quem abre o app fora do Início ainda não perguntou se é o dono.
+      progress().then((data) => setOwner(data?.owner === true));
     };
     window.addEventListener(TOUR_EVENT, restart);
     return () => window.removeEventListener(TOUR_EVENT, restart);
   }, []);
 
   useEffect(() => {
-    const key = step === null ? null : (stepsFor(viewOnly, seen)[step]?.target ?? null);
+    const key = step === null ? null : (stepsFor(viewOnly, seen, undefined, owner)[step]?.target ?? null);
     const measure = () => {
       const target = key ? visibleTarget(key) : undefined;
       target?.scrollIntoView?.({ block: "nearest" });
@@ -57,7 +64,7 @@ export function Tour({ viewOnly = false }: { viewOnly?: boolean }) {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [step, seen, viewOnly]);
+  }, [step, seen, viewOnly, owner]);
 
   if (step === null || STEPS.length === 0) return null;
 
