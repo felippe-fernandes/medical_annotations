@@ -14,6 +14,8 @@ export interface TourStep {
   writes?: true;
   /** Frase a mais do passo, só para quem anota. */
   writersText?: string;
+  /** Só o dono da plataforma recebe. */
+  owner?: true;
 }
 
 export const PLACES: TourStep[] = [
@@ -22,15 +24,17 @@ export const PLACES: TourStep[] = [
   { since: 7, target: "/patients", title: "Pacientes", text: "A ficha reúne alergias, contato de emergência, consultas e exames em foto ou PDF, e mostra o seu nível de acesso.", writersText: "Dela também sai o link para o médico ver o relatório sem conta." },
   { since: 7, target: "/medications", title: "Remédios", text: "Cada dose com horário aparece no Início para marcar. Com a quantidade em casa informada, o app avisa antes de acabar. “Exportar remédios” leva a lista para o WhatsApp, texto ou PDF." },
   { since: 7, target: "/mais", title: "Mais", text: "Em “Aparência” você escolhe claro ou escuro. Aqui também ficam a lixeira, a cópia dos dados e a ajuda, onde dá para rever este tour." },
+  { since: 8, owner: true, target: "/mais", title: "Ambiente", text: "Só você vê. Em “Mais”, “Ambiente” mostra se o banco e as integrações deste deploy estão em ordem. É só leitura." },
 ];
 
 export const TOUR_VERSION = Math.max(...PLACES.map((place) => place.since));
 
 /** `seen` é a última versão vista; 0 é quem nunca viu e recebe o tour inteiro. */
-export function stepsFor(viewOnly: boolean, seen: number, places: TourStep[] = PLACES): TourStep[] {
+export function stepsFor(viewOnly: boolean, seen: number, places: TourStep[] = PLACES, owner = false): TourStep[] {
+  const allowed = places.filter((place) => (owner || !place.owner) && !(viewOnly && place.writes));
   const visible = viewOnly
-    ? places.filter((place) => !place.writes)
-    : places.map((place) => (place.writersText ? { ...place, text: `${place.text} ${place.writersText}` } : place));
+    ? allowed
+    : allowed.map((place) => (place.writersText ? { ...place, text: `${place.text} ${place.writersText}` } : place));
   if (seen > 0) return visible.filter((place) => place.since > seen);
 
   const intro = viewOnly ? "Veja o dia de quem você acompanha" : "Anote o dia de quem você cuida e leve um resumo para o médico";

@@ -1,3 +1,4 @@
+import { isPlatformOwner } from "@/lib/admin/owner";
 import { getUser } from "@/lib/auth/session";
 import { captureError } from "@/lib/observability/server";
 import { prisma } from "@/lib/prisma";
@@ -8,9 +9,11 @@ export async function GET() {
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
 
+  // O tour do dono tem um passo a mais; quem decide é o servidor.
+  const owner = isPlatformOwner(user) ? { owner: true } : {};
   try {
     const row = await prisma.tourProgress.findUnique({ where: { userId: user.id } });
-    return NextResponse.json({ version: row?.version ?? 0 });
+    return NextResponse.json({ version: row?.version ?? 0, ...owner });
   } catch (error) {
     // Sem onde guardar, o tour não abre sozinho: melhor que abrir em todo acesso.
     await captureError(error, "/api/tour");
