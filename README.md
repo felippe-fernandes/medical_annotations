@@ -14,6 +14,7 @@
 - [About](#-about)
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
+- [Running locally](#-running-locally)
 - [Deployment](#-deployment)
 
 ---
@@ -26,7 +27,7 @@ This project is a mobile-first web application designed for healthcare professio
 
 - **Mobile-first Design**: Fully responsive interface for seamless use on any device.
 - **AI Integration (Groq)**: Generates professional medical summaries and insights from raw notes.
-- **Exams**: photo or PDF per patient in a private Cloudflare R2 bucket, with optional AI reading that a person confirms ([setup](docs/exames.md), in Portuguese).
+- **Exams**: photo or PDF per patient in a private Cloudflare R2 bucket, with optional AI reading that a person confirms ([how it works](docs/exames.md), in Portuguese).
 - **Environment page**: owner only (`PLATFORM_OWNER_EMAIL`), read only: database and schema, variables by name, integrations and totals.
 - **Medication Management**: Dedicated system for tracking and updating patient medications.
 - **PDF Generation**: Easily create and export patient records and notes into PDF format.
@@ -44,21 +45,25 @@ This project is a mobile-first web application designed for healthcare professio
 | **AI** | Groq (for ultra-fast inference) |
 | **CI/CD** | GitHub Actions |
 
-## 🗄️ Database migrations
+## 💻 Running locally
 
-> **The production database holds real medical data.** Never run `prisma db push`, `prisma migrate reset` or `prisma migrate dev` against it: they can erase it. Prisma reads `.env` on its own, so check which database your `.env` points to before any command.
-
-| Situation | Command |
-| :--- | :--- |
-| Empty database | `npx prisma migrate deploy` |
-| Database that already has the tables (created before migrations existed) | `npx prisma migrate resolve --applied 0_init` (once) |
-| Creating a new migration | `npx prisma migrate dev`, **only** against a disposable local database |
-
-`resolve --applied` only records the baseline in `_prisma_migrations`; it does not touch your tables. Before using it, confirm the database matches the schema (read only):
+You need Node 22 and a disposable local PostgreSQL.
 
 ```bash
-npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
+npm install
+cp .env.example .env        # point DATABASE_URL and DIRECT_URL to your local database, set BETTER_AUTH_SECRET
+npx prisma migrate deploy   # creates the tables
+npm run dev
 ```
+
+- Creating an account sends a confirmation email, so signing up needs `RESEND_API_KEY` and `EMAIL_FROM`. The other integrations are optional.
+- New migration: `npx prisma migrate dev`. It can reset the database, so only run it against a disposable one. Prisma reads `.env` on its own: check where it points first.
+
+| Check | Command |
+| :--- | :--- |
+| Lint | `npm run lint` |
+| Types | `npx tsc --noEmit` |
+| Unit tests | `npm test` |
 
 **Read-only check** (rows, ids and content hashes per table, no content printed):
 

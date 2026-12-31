@@ -14,6 +14,7 @@
 - [Sobre](#-sobre)
 - [Funcionalidades](#-funcionalidades)
 - [Tecnologias (Tech Stack)](#-tecnologias-tech-stack)
+- [Como rodar localmente](#-como-rodar-localmente)
 - [Implantação (Deployment)](#-implantação-deployment)
 
 ---
@@ -42,21 +43,25 @@ Este projeto é uma aplicação web mobile-first desenvolvida para profissionais
 | **IA** | Groq (para inferência ultrarrápida) |
 | **CI/CD** | GitHub Actions |
 
-## 🗄️ Migrations do banco
+## 💻 Como rodar localmente
 
-> **O banco de produção tem dados médicos reais.** Nunca rode `prisma db push`, `prisma migrate reset` ou `prisma migrate dev` contra ele: podem apagar tudo. O Prisma lê o `.env` sozinho, então confira para qual banco o seu `.env` aponta antes de qualquer comando.
-
-| Situação | Comando |
-| :--- | :--- |
-| Banco vazio | `npx prisma migrate deploy` |
-| Banco que já tem as tabelas (criadas antes de existirem migrations) | `npx prisma migrate resolve --applied 0_init` (uma vez) |
-| Criar uma migration nova | `npx prisma migrate dev`, **só** contra um banco local descartável |
-
-`resolve --applied` apenas registra a baseline em `_prisma_migrations`; não mexe nas tabelas. Antes de usar, confirme que o banco bate com o schema (somente leitura):
+Você precisa do Node 22 e de um PostgreSQL local descartável.
 
 ```bash
-npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
+npm install
+cp .env.example .env        # aponte DATABASE_URL e DIRECT_URL para o banco local e preencha BETTER_AUTH_SECRET
+npx prisma migrate deploy   # cria as tabelas
+npm run dev
 ```
+
+- Criar conta envia um e-mail de confirmação, então o cadastro precisa de `RESEND_API_KEY` e `EMAIL_FROM`. As outras integrações são opcionais.
+- Migration nova: `npx prisma migrate dev`. Ela pode apagar o banco, então só rode contra um descartável. O Prisma lê o `.env` sozinho: confira antes para onde ele aponta.
+
+| Conferência | Comando |
+| :--- | :--- |
+| Lint | `npm run lint` |
+| Tipos | `npx tsc --noEmit` |
+| Testes de unidade | `npm test` |
 
 **Conferência somente leitura** (linhas, hash de ids e de conteúdo por tabela, sem imprimir conteúdo):
 

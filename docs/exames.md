@@ -2,68 +2,21 @@
 
 O arquivo do exame fica num bucket privado. O banco guarda só a chave. Sem as quatro variáveis `R2_*`, a seção de exames não aparece e o resto do app funciona igual.
 
-## O que criar, na ordem
+## Decisões de armazenamento
 
-### Cloudflare
-1. No painel, abra **R2 Object Storage** e ative o R2, se ainda não estiver ativo.
-2. **Create bucket**: `medical-notes-exames-preview`.
-3. **Create bucket**: `medical-notes-exames` (produção).
-4. Nos dois, deixe o acesso público desligado, que é o padrão: nada de domínio público nem endereço `r2.dev`.
-5. Anote o **Account ID** (na visão geral do R2, em *Account Details*).
-6. Em *Account Details*, **API Tokens** → **Manage** → **Create Account API token**, permissão **Object Read & Write**, limitado só ao bucket `medical-notes-exames-preview`. Copie o *Access Key ID* e o *Secret Access Key*: aparecem uma vez só.
-7. Repita o passo 6 para o bucket `medical-notes-exames`. São dois tokens: o do Preview não alcança o de produção.
+- **Bucket sem acesso público:** nada de domínio público nem endereço `r2.dev`. O arquivo abre por um endereço assinado que vence em minutos.
+- **Um bucket e um token por ambiente:** o token é limitado ao próprio bucket, com leitura e escrita de objetos. O de um ambiente não alcança o do outro.
+- **Tabela `exams`:** definida em `prisma/schema.prisma`; a migration é `20261230200000_exams`.
 
-### Vercel (Settings → Environment Variables)
-| Variável | Preview | Production |
-| --- | --- | --- |
-| `R2_ACCOUNT_ID` | o Account ID | o mesmo |
-| `R2_ACCESS_KEY_ID` | do token de preview | do token de produção |
-| `R2_SECRET_ACCESS_KEY` | do token de preview | do token de produção |
-| `R2_BUCKET` | `medical-notes-exames-preview` | `medical-notes-exames` |
+## Variáveis
 
-Crie cada uma com o valor do seu escopo, marcada como sensível. Não cole valor nenhum em conversa, issue ou commit. Depois, faça um novo deploy.
+| Variável | O que é |
+| --- | --- |
+| `R2_ACCOUNT_ID` | conta da Cloudflare |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | token do bucket daquele ambiente |
+| `R2_BUCKET` | nome do bucket daquele ambiente |
 
-### Neon (SQL Editor)
-Só acrescenta: uma tabela e uma coluna. Rode no banco de desenvolvimento assim que o código chegar à `develop`, e no de produção **antes** de publicar na `main` (o build de produção é cancelado sem isso).
-
-```sql
-BEGIN;
--- AlterTable
-ALTER TABLE "report_links" ADD COLUMN     "examIds" TEXT[] DEFAULT ARRAY[]::TEXT[];
-
--- CreateTable
-CREATE TABLE "exams" (
-    "id" TEXT NOT NULL,
-    "patientId" TEXT NOT NULL,
-    "day" TEXT NOT NULL,
-    "kind" TEXT NOT NULL,
-    "fileKey" TEXT NOT NULL,
-    "contentType" TEXT NOT NULL,
-    "size" INTEGER NOT NULL,
-    "uploadedById" TEXT NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "results" JSONB,
-    "resultsById" TEXT,
-    "resultsAt" TIMESTAMP(3),
-    "deletedAt" TIMESTAMP(3),
-    "deletedById" TEXT,
-
-    CONSTRAINT "exams_pkey" PRIMARY KEY ("id")
-);
-
--- CreateIndex
-CREATE UNIQUE INDEX "exams_fileKey_key" ON "exams"("fileKey");
-
--- CreateIndex
-CREATE INDEX "exams_patientId_day_idx" ON "exams"("patientId", "day");
-
--- AddForeignKey
-ALTER TABLE "exams" ADD CONSTRAINT "exams_patientId_fkey" FOREIGN KEY ("patientId") REFERENCES "patients"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-INSERT INTO "_prisma_migrations" (id, checksum, finished_at, migration_name, started_at, applied_steps_count)
-VALUES (gen_random_uuid()::text, '3e8790d227baaf328269a497141a3f47ef9e02183f243e45aa3ff04754d72bb6', now(), '20261230200000_exams', now(), 1);
-COMMIT;
-```
+Não cole valor nenhum em conversa, issue ou commit.
 
 ## Leitura por IA
 - **PDF com texto:** usa o mesmo modelo do resumo. O valor que a IA devolve e não está escrito no arquivo é descartado.

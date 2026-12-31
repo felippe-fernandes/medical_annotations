@@ -44,14 +44,14 @@ Dado médico nunca sai do app: nada de nome, data de nascimento, descrição, me
 | `NEXT_PUBLIC_SENTRY_DSN` | projeto Dev | projeto Production |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | opcionais, para source maps | opcionais |
 
-Mudou uma `NEXT_PUBLIC_`, faça um novo deploy.
+As `NEXT_PUBLIC_` entram no build: mudar uma só vale depois de um novo deploy.
 
-## Configurar nos painéis
+## O que se espera dos painéis
 
-Faça antes de colocar a chave na Vercel (no Sentry, nos dois projetos).
+O código já não envia dado médico; os painéis são a segunda camada.
 
-1. **PostHog** (região US): em *Settings* do projeto, desligar *Autocapture* e *Session replay* e ligar *Discard client IP data*.
-2. **Sentry:** projeto Next.js; em *Security & Privacy*, ligar *Data Scrubber* e *Prevent Storing of IP Addresses*; em *Alerts*, criar "A new issue is created" enviando e-mail para você. Não crie outros alertas.
+- **PostHog:** autocapture e session replay desligados, IP do cliente descartado.
+- **Sentry:** Data Scrubber ligado e sem guardar IP. Um alerta só, para erro novo.
 
 ## Teste pontual do PostHog em Preview
 
@@ -65,4 +65,4 @@ Em Preview ou local, logado, abra `/api/dev/erro-teste`. A resposta é 500 e o e
 
 ## Como isto foi provado
 
-`smoke/observability.spec.ts` troca PostHog, Sentry e Groq por um servidor local que grava tudo o que o app tentou enviar, faz o fluxo completo no modo de teste e confere que nenhum texto digitado, e-mail ou id de registro aparece. O modo de produção é coberto pelos testes de unidade do portão. Entrega nos serviços de verdade só pode ser conferida depois que os projetos existirem.
+`smoke/observability.spec.ts` troca PostHog, Sentry e Groq por um servidor local que grava tudo o que o app tentou enviar, faz o fluxo completo no modo de teste e confere que nenhum texto digitado, e-mail ou id de registro aparece. O modo de produção é coberto pelos testes de unidade do portão.
