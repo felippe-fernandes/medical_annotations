@@ -55,12 +55,23 @@ it('não abre para quem está em dia, mas abre inteiro quando a pessoa pede', as
   expect(posts).toBe(1)
 })
 
-it('cada novidade tem o seu passo, e quem viu o tour anterior recebe só elas, sem boas-vindas', () => {
-  const novidades = ['Registros do dia', 'Consultas', 'Exames', 'Link para o médico', 'Remédio acabando', 'Exportar remédios', 'Claro ou escuro']
-  expect(stepsFor(false, 6).map((s) => s.title)).toEqual(novidades)
-  // Quem só vê não gera link.
-  expect(stepsFor(true, 6).map((s) => s.title)).toEqual(novidades.filter((title) => title !== 'Link para o médico'))
+const textOf = (viewOnly: boolean, seen: number) => stepsFor(viewOnly, seen).map((s) => `${s.title} ${s.text}`).join(' ')
+const novidades = [/registros do dia/i, /consultas/i, /exames/i, /link para o médico/i, /antes de acabar/i, /Exportar remédios/, /claro ou escuro/i]
+
+it('a primeira vez cabe em 7 passos e fala de todas as novidades', () => {
+  expect(stepsFor(false, 0).length).toBeLessThanOrEqual(7)
+  for (const novidade of novidades) expect(textOf(false, 0)).toMatch(novidade)
+})
+
+it('quem viu o tour de 5 passos recebe só os agrupados com novidade, sem boas-vindas', () => {
+  expect(stepsFor(false, 6).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Remédios', 'Mais'])
+  for (const novidade of novidades) expect(textOf(false, 6)).toMatch(novidade)
   expect(stepsFor(false, TOUR_VERSION)).toEqual([])
+})
+
+it('quem só vê não ouve falar de anotar nem de gerar link', () => {
+  expect(textOf(true, 0)).not.toMatch(/anotação de hoje|link para o médico/i)
+  expect(stepsFor(true, 0).map((s) => s.title)).not.toContain('Anotar o dia')
 })
 
 it('a lista de passos decide o que cada pessoa recebe', () => {
