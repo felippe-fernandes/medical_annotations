@@ -176,8 +176,8 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-// Better Auth. User.id é o mesmo id que o Supabase Auth usava, e é ele que aparece em
-// Patient.userId e AuditLog.userId.
+// Better Auth. User.id é o que aparece em Patient.userId e AuditLog.userId. Contas antigas
+// mantêm o id que já tinham.
 model User {
   id            String    @id
   name          String

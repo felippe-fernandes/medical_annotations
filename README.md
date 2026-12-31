@@ -59,8 +59,6 @@ This project is a mobile-first web application designed for healthcare professio
 npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma
 ```
 
-Do not run it on the current Supabase production database. The move to Neon and Better Auth is described in [docs/migracao-neon.md](docs/migracao-neon.md).
-
 **Read-only check** (rows, ids and content hashes per table, no content printed):
 
 ```bash
@@ -85,7 +83,7 @@ SMOKE_DATABASE_URL="postgresql://postgres@localhost:5432/smoke" npm run test:smo
 ## 🚀 Deployment
 
 - **Frontend & Backend (Full Stack)**: Vercel
-- **Database**: Neon. Production is still moving from Supabase ([guide](docs/migracao-neon.md), in Portuguese).
+- **Database**: Neon
 
 ---
 
