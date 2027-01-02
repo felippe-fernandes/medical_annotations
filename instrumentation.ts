@@ -5,7 +5,9 @@ export async function register() {
   try {
     const Sentry = await import("@sentry/nextjs");
     const { sentryOptions } = await import("./lib/observability/sentry-options");
-    Sentry.init(sentryOptions() as Parameters<typeof Sentry.init>[0]);
+    // Os ganchos de injeção só alimentam o tracing, que o app não usa, e no deploy eles nem
+    // carregavam (o pacote ficava fora do rastreio de arquivos), com um aviso a cada início.
+    Sentry.init({ ...sentryOptions(), enableRuntimeChannelInjection: false } as Parameters<typeof Sentry.init>[0]);
   } catch {
     console.error("[sentry] não iniciou");
   }
