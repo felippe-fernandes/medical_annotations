@@ -44,6 +44,10 @@ const isCodeFrame = (frame: any) => typeof frame.lineno === "number" && SOURCE_F
 const functionName = (value: unknown) =>
   typeof value === "string" && /^[\w$.<>#\[\] ?]{0,120}$/.test(value) ? value : undefined;
 
+/** A tag `modelo_ia`: o nome do modelo, que vem da configuração do app. */
+const aiModel = (value: unknown) =>
+  typeof value === "string" && /^[\w.\/-]{2,60}$/.test(value) ? value : undefined;
+
 /** `beforeSend` do Sentry: só erros, com tipo, pilha, código e nomes do schema. */
 export function scrubSentryEvent(event: any, hint?: { originalException?: unknown }): any {
   if (event.type || !event.exception?.values?.length) return null;
@@ -57,7 +61,7 @@ export function scrubSentryEvent(event: any, hint?: { originalException?: unknow
     sdk: event.sdk,
     debug_meta: event.debug_meta,
     user: event.user?.id ? { id: event.user.id } : undefined,
-    tags: { rota: route(event.tags?.rota), ...errorDetails(hint?.originalException) },
+    tags: { rota: route(event.tags?.rota), modelo_ia: aiModel(event.tags?.modelo_ia), ...errorDetails(hint?.originalException) },
     exception: {
       values: event.exception.values.map((v: any) => ({
         type: v.type,

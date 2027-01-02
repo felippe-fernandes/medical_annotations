@@ -63,6 +63,19 @@ O código já não envia dado médico; os painéis são a segunda camada.
 
 Em Preview ou local, logado, abra `/api/dev/erro-teste`. A resposta é 500 e o erro aparece no projeto Dev com `[mensagem removida]`. Em produção e sem login a rota responde 404.
 
+## Falha da IA (Groq)
+
+O evento e a linha de log carregam `rota`, `status`, `codigo`, `tipo`, `modelo_ia` e, nos limites, `janela` (TPM, TPD, RPM ou RPD), `limite` e `pedido`. Prompt, anotação e chave não vão.
+
+| `status` | Causa provável | O que a tela diz |
+| --- | --- | --- |
+| 413 | pedido maior que o limite por minuto | escolher um período menor |
+| 429 | limite de uso | esperar (antes disso, uma nova tentativa se a espera for de até 10 s) |
+| 401, 403, 404, ou `codigo=model_decommissioned` | chave ou modelo | avisar quem cuida do app |
+| sem `status` | sem resposta da Groq (prazo ou rede) | tentar em alguns minutos |
+
+Para provar no Preview: crie `GROQ_MODEL=modelo-sintetico` só em Preview, faça redeploy, gere um resumo de um paciente inventado, confira o evento no Sentry Dev (`status=404`, `codigo=model_not_found`) e apague a variável.
+
 ## Como isto foi provado
 
 `smoke/observability.spec.ts` troca PostHog, Sentry e Groq por um servidor local que grava tudo o que o app tentou enviar, faz o fluxo completo no modo de teste e confere que nenhum texto digitado, e-mail ou id de registro aparece. O modo de produção é coberto pelos testes de unidade do portão.

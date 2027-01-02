@@ -4,6 +4,7 @@
 import { POST } from '../route'
 import { AI_MESSAGES } from '@/lib/ai/errors'
 import { prisma } from '@/lib/prisma'
+import { captureError } from '@/lib/observability/server'
 import Groq from 'groq-sdk'
 
 const mockCreate = jest.fn()
@@ -100,6 +101,59 @@ describe('/api/ai/resumo', () => {
 
     expect(response.status).toBe(status)
     expect((await response.json()).error).toBe(message)
+  })
+
+  const limit = (retryAfter: string) =>
+    Object.assign(new Error('synthetic'), { status: 429, headers: { 'retry-after': retryAfter } })
+
+  it('tries once more when the limit passes in seconds', async () => {
+    mockCreate.mockRejectedValueOnce(limit('0'))
+
+    const response = await call({ patientId: 'p1' })
+
+    expect(response.status).toBe(200)
+    expect(mockCreate).toHaveBeenCalledTimes(2)
+    expect(captureError).not.toHaveBeenCalled()
+  })
+
+  it('gives up after the second refusal, and reports the model', async () => {
+    mockCreate.mockRejectedValue(limit('0'))
+
+    const response = await call({ patientId: 'p1' })
+
+    expect(response.status).toBe(429)
+    expect(mockCreate).toHaveBeenCalledTimes(2)
+    expect(captureError).toHaveBeenCalledWith(expect.anything(), '/api/ai/resumo', { modelo_ia: 'openai/gpt-oss-120b' })
+  })
+
+  it.each([
+    ['a long wait', limit('60')],
+    ['a request too large', Object.assign(new Error('synthetic'), { status: 413 })],
+  ])('does not try again for %s', async (_, error) => {
+    mockCreate.mockRejectedValue(error)
+
+    await call({ patientId: 'p1' })
+
+    expect(mockCreate).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a retired model as a configuration problem', async () => {
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error('synthetic'), { status: 400, error: { error: { code: 'model_decommissioned' } } })
+    )
+
+    const response = await call({ patientId: 'p1' })
+
+    expect((await response.json()).error).toBe(AI_MESSAGES.unavailable)
+  })
+
+  it('uses the model set in GROQ_MODEL', async () => {
+    process.env.GROQ_MODEL = 'modelo-sintetico'
+
+    await call({ patientId: 'p1' })
+
+    expect(mockCreate.mock.calls[0][0].model).toBe('modelo-sintetico')
+    delete process.env.GROQ_MODEL
   })
 
   it('reports a timeout', async () => {

@@ -58,14 +58,14 @@ export function track(userId: string, event: EventName, details?: EventDetails):
  * Erro tratado numa rota. No log vão rota, tipo, código e nomes do schema; a mensagem, que
  * pode repetir o que seria gravado, só vai para o Sentry, e mascarada (sentry-options.ts).
  */
-export async function captureError(error: unknown, rota: string): Promise<void> {
+export async function captureError(error: unknown, rota: string, extra: { modelo_ia?: string } = {}): Promise<void> {
   const name = error instanceof Error ? error.name : typeof error;
-  const details = Object.entries(errorDetails(error)).map(([key, value]) => ` ${key}=${value}`);
+  const details = Object.entries({ ...errorDetails(error), ...extra }).map(([key, value]) => ` ${key}=${value}`);
   console.error(`[erro] rota=${rota} tipo=${name}${details.join("")}`);
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return;
   try {
     const Sentry = await import("@sentry/nextjs");
-    Sentry.captureException(error, { tags: { rota } });
+    Sentry.captureException(error, { tags: { rota, ...extra } });
     await Sentry.flush(2000);
   } catch {
     console.error("[sentry] erro não enviado");
