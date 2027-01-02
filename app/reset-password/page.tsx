@@ -5,6 +5,7 @@ import { FormError } from "@/components/auth/FormError";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/button";
 import { authClient, authErrorMessage, OFFLINE_MESSAGE } from "@/lib/auth/client";
+import { MIN_PASSWORD_LENGTH, PASSWORD_HINT, PASSWORD_TOO_SHORT } from "@/lib/auth/password-rules";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -32,7 +33,7 @@ function ResetPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) return setError("Senha curta demais. Use pelo menos 6 caracteres.");
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(PASSWORD_TOO_SHORT);
     if (password !== confirmPassword) return setError("As duas senhas estão diferentes. Digite a mesma nas duas.");
 
     setLoading(true);
@@ -57,7 +58,7 @@ function ResetPasswordForm() {
       <PasswordField
         id="password"
         label="Nova senha"
-        hint="Pelo menos 6 caracteres."
+        hint={PASSWORD_HINT}
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}

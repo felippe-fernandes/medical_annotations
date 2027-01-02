@@ -55,15 +55,45 @@ it('não abre para quem está em dia, mas abre inteiro quando a pessoa pede', as
   expect(posts).toBe(1)
 })
 
-it('quem viu o tour anterior recebe só as três novidades, sem a tela de boas-vindas', () => {
-  expect(stepsFor(false, 5).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Remédios'])
-  expect(stepsFor(true, 5).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Remédios'])
+const textOf = (viewOnly: boolean, seen: number) => stepsFor(viewOnly, seen).map((s) => `${s.title} ${s.text}`).join(' ')
+const novidades = [/registros do dia/i, /consultas/i, /exames/i, /link para o médico/i, /antes de acabar/i, /Exportar remédios/, /claro ou escuro/i]
+
+it('a primeira vez cabe em 7 passos e fala de todas as novidades', () => {
+  expect(stepsFor(false, 0).length).toBeLessThanOrEqual(7)
+  for (const novidade of novidades) expect(textOf(false, 0)).toMatch(novidade)
+})
+
+it('quem viu o tour de 5 passos recebe só os agrupados com novidade, sem boas-vindas', () => {
+  expect(stepsFor(false, 6).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Resumo com destaque', 'Remédios', 'Mais'])
+  for (const novidade of novidades) expect(textOf(false, 6)).toMatch(novidade)
   expect(stepsFor(false, TOUR_VERSION)).toEqual([])
+})
+
+it('quem só vê não ouve falar de anotar nem de gerar link', () => {
+  expect(textOf(true, 0)).not.toMatch(/anotação de hoje|link para o médico/i)
+  expect(stepsFor(true, 0).map((s) => s.title)).not.toContain('Anotar o dia')
+})
+
+it('só o dono recebe o passo do Ambiente, e a primeira vez dele ainda cabe em 7', () => {
+  const titles = (seen: number, owner: boolean) => stepsFor(false, seen, undefined, owner).map((s) => s.title)
+  expect(titles(0, false)).not.toContain('Ambiente')
+  expect(titles(0, true)).toContain('Ambiente')
+  expect(titles(0, true).length).toBeLessThanOrEqual(7)
+  expect(titles(8, true)).toEqual(['Resumo com destaque'])
+  expect(titles(7, false)).toEqual(['Resumo com destaque'])
+})
+
+it('o destaque do resumo é passo novo para quem já viu, e vai dentro de Pacientes na primeira vez', () => {
+  expect(stepsFor(false, 8).map((s) => s.title)).toEqual(['Resumo com destaque'])
+  expect(stepsFor(false, 0).map((s) => s.title)).not.toContain('Resumo com destaque')
+  expect(stepsFor(false, 0).find((s) => s.title === 'Pacientes')?.text).toContain('o que destacar')
+  // Quem só vê não gera resumo.
+  expect(stepsFor(true, 8)).toEqual([])
 })
 
 it('a lista de passos decide o que cada pessoa recebe', () => {
   const places: TourStep[] = [
-    { since: 1, target: 'anotar', title: 'A', text: '' },
+    { since: 1, writes: true, target: 'anotar', title: 'A', text: '' },
     { since: 3, target: '/patients', title: 'B', text: '' },
   ]
   expect(stepsFor(false, 0, places).map((s) => s.title)).toEqual(['Boas-vindas', 'A', 'B'])

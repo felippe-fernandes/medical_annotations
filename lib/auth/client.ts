@@ -1,3 +1,4 @@
+import { PASSWORD_TOO_SHORT } from "@/lib/auth/password-rules";
 import { createAuthClient } from "better-auth/react";
 
 export const authClient = createAuthClient();
@@ -7,7 +8,7 @@ const MESSAGES: Record<string, string> = {
   EMAIL_NOT_VERIFIED: "Confirme seu e-mail antes de entrar. Enviamos um novo link para ele.",
   INVALID_EMAIL_OR_PASSWORD: "E-mail ou senha incorretos. Confira e tente de novo, ou use “Esqueci minha senha”.",
   INVALID_EMAIL: "Esse e-mail não parece certo. Confira se não falta nada, como o @.",
-  PASSWORD_TOO_SHORT: "Senha curta demais. Use pelo menos 6 caracteres.",
+  PASSWORD_TOO_SHORT,
   PASSWORD_TOO_LONG: "Senha longa demais. Use uma menor.",
   USER_ALREADY_EXISTS: "Já existe uma conta com esse e-mail. Volte e toque em Entrar.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Já existe uma conta com esse e-mail. Volte e toque em Entrar.",

@@ -7,8 +7,8 @@ import { authUrls } from '../auth/url'
 import bcrypt from 'bcryptjs'
 
 describe('senhas', () => {
-  it('keeps accepting the bcrypt hash that came from Supabase', async () => {
-    // O Supabase grava $2a$; o algoritmo é o mesmo do $2b$ gerado aqui.
+  it('keeps accepting the bcrypt hash of the older accounts', async () => {
+    // As contas antigas têm $2a$; o algoritmo é o mesmo do $2b$ gerado aqui.
     const imported = (await bcrypt.hash('senha-antiga', 10)).replace(/^\$2b\$/, '$2a$')
 
     expect(await verifyAnyPassword({ hash: imported, password: 'senha-antiga' })).toBe(true)

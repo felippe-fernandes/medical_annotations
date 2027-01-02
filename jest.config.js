@@ -9,7 +9,7 @@ const createJestConfig = nextJest({
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testEnvironment: 'jest-environment-jsdom',
-  testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/smoke/'],
+  testPathIgnorePatterns: ['/node_modules/', '/smoke/'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },

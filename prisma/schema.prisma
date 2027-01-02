@@ -31,7 +31,10 @@ model Patient {
   appointments   Appointment[]
   records        QuickRecord[]
   reportLinks    ReportLink[]
+  exams          Exam[]
 
+  /// Último destaque usado no resumo com IA: a sugestão da próxima vez.
+  summaryFocus String?
   @@index([userId])
   @@map("patients")
 }
@@ -175,8 +178,8 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-// Better Auth. User.id é o mesmo id que o Supabase Auth usava, e é ele que aparece em
-// Patient.userId e AuditLog.userId.
+// Better Auth. User.id é o que aparece em Patient.userId e AuditLog.userId. Contas antigas
+// mantêm o id que já tinham.
 model User {
   id            String    @id
   name          String
@@ -384,8 +387,12 @@ model ReportLink {
   tokenHash   String    @unique
   /// AAAA-MM-DD; nulo é desde o começo.
   periodStart String?
+  /// O que quem gerou quer que o médico veja primeiro.
+  focus       String?
   periodEnd   String
   tags        String[]  @default([])
+  /// Exames que a pessoa escolheu mostrar. Vazio: nenhum.
+  examIds     String[]  @default([])
   createdById String
   createdAt   DateTime  @default(now())
   expiresAt   DateTime
@@ -394,4 +401,29 @@ model ReportLink {
 
   @@index([patientId])
   @@map("report_links")
+}
+
+/// Foto ou PDF de um exame. O arquivo fica num bucket privado; aqui só a chave dele.
+/// Excluir apaga o arquivo de verdade e marca a linha.
+model Exam {
+  id           String    @id @default(cuid())
+  patientId    String
+  /// AAAA-MM-DD, informado por quem envia.
+  day          String
+  kind         String
+  fileKey      String    @unique
+  contentType  String
+  size         Int
+  uploadedById String
+  createdAt    DateTime  @default(now())
+  /// Valores que uma pessoa conferiu (lib/exams.ts). Nulo: ninguém conferiu.
+  results      Json?
+  resultsById  String?
+  resultsAt    DateTime?
+  deletedAt    DateTime?
+  deletedById  String?
+  patient      Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, day])
+  @@map("exams")
 }

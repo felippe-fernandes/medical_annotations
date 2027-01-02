@@ -18,7 +18,7 @@ const missing = ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "RESEND_API_KEY", "EMA
 if (missing.length) {
   console.error(
     `[schema] faltam variáveis de Production: ${missing.join(", ")}. ` +
-      "Build cancelado; o deploy anterior continua no ar. Veja docs/migracao-neon.md."
+      "Build cancelado; o deploy anterior continua no ar."
   );
   process.exit(1);
 }
@@ -49,6 +49,8 @@ const probes = [
   "SELECT id FROM quick_records LIMIT 0",
   "SELECT id FROM medication_stocks LIMIT 0",
   "SELECT id FROM report_links LIMIT 0",
+  'SELECT "examIds" FROM report_links LIMIT 0',
+  'SELECT id, "fileKey", results, "deletedAt" FROM exams LIMIT 0',
   'SELECT alergias, condicoes, "medicoReferencia", "contatoNome", "contatoRelacao", "contatoTelefone" FROM patients LIMIT 0',
 ];
 
@@ -63,8 +65,8 @@ try {
   const [{ total }] = await prisma.$queryRawUnsafe(orphanPatients);
   if (total > 0) {
     console.error(
-      `[schema] ${total} paciente(s) sem usuário no Better Auth: rode a importação de usuários antes ` +
-        "de publicar. Build cancelado; o deploy anterior continua no ar. Veja docs/migracao-neon.md."
+      `[schema] ${total} paciente(s) sem usuário dono. ` +
+        "Build cancelado; o deploy anterior continua no ar."
     );
     process.exitCode = 1;
   } else {
@@ -73,7 +75,7 @@ try {
 } catch {
   console.error(
     "[schema] o banco de produção ainda não tem as migrations deste código (ou não respondeu). " +
-      "Build cancelado; o deploy anterior continua no ar. Veja docs/migracao-neon.md."
+      "Build cancelado; o deploy anterior continua no ar. Rode o SQL da migration no Neon de produção."
   );
   process.exitCode = 1;
 } finally {

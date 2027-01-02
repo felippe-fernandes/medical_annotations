@@ -15,9 +15,6 @@ const OFFLINE = "Não foi possível salvar. Confira a internet e tente de novo."
 export function HealthInfo({ patientId, info, podeEditar }: { patientId: string; info: Info; podeEditar: boolean }) {
   const [editing, setEditing] = useState(false);
   const filled = hasHealth(info);
-  // Quem não pode preencher não precisa ver uma seção vazia.
-  if (!filled && !podeEditar) return null;
-
   const contact = emergencyContact(info);
   const rows = [
     { icon: HeartPulse, label: "Condições de saúde", value: info.condicoes },
@@ -41,10 +38,14 @@ export function HealthInfo({ patientId, info, podeEditar }: { patientId: string;
 
       {!filled ? (
         <p className="rounded-xl border border-dashed border-input p-5 text-center text-muted-foreground">
-          Alergias, condições, médico e contato de emergência. Tudo opcional.
+          {/* "Nada preenchido" não é o mesmo que não ter alergia. */}
+          {podeEditar
+            ? "Alergias, condições, médico e contato de emergência. Tudo opcional."
+            : "Alergias, condições, médico e contato de emergência: nada preenchido. Quem preenche é o Administrador."}
         </p>
+      ) : rows.length === 0 ? (
+        <p className="text-muted-foreground">Só as alergias foram preenchidas. Elas estão no topo da ficha.</p>
       ) : (
-        rows.length > 0 && (
           <dl className="space-y-3 rounded-xl border border-border bg-card p-4">
             {rows.map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex gap-3">
@@ -64,7 +65,6 @@ export function HealthInfo({ patientId, info, podeEditar }: { patientId: string;
               </Button>
             )}
           </dl>
-        )
       )}
 
       <Dialog open={editing} onOpenChange={setEditing}>

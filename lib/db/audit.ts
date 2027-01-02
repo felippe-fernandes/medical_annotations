@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 
 export type AuditAction = "create" | "update" | "delete" | "restore" | "purge" | "export" | "invite" | "revoke";
-export type AuditEntity = "patient" | "daily_note" | "hourly_note" | "medication" | "appointment" | "dose" | "record" | "stock" | "report_link" | "account" | "member";
+export type AuditEntity = "patient" | "daily_note" | "hourly_note" | "medication" | "appointment" | "dose" | "record" | "stock" | "report_link" | "account" | "member" | "medication_list" | "exam";
 
 /**
  * Faz a escrita e o registro de auditoria na mesma transação: ou os dois acontecem,

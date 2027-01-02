@@ -11,7 +11,7 @@ jest.mock('@/lib/observability/server', () => ({ captureError: jest.fn() }))
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>
 const post = (token: unknown) => POST(new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ token }) }))
 const link = {
-  id: 'l1', patientId: 'p1', createdById: 'u1', periodStart: null, periodEnd: '2027-01-01', tags: [],
+  id: 'l1', patientId: 'p1', createdById: 'u1', periodStart: null, periodEnd: '2027-01-01', tags: [], examIds: [],
   expiresAt: new Date(Date.now() + 60_000), revokedAt: null,
 }
 

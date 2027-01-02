@@ -4,6 +4,9 @@
 import { listTrash, purgeFromTrash, restoreFromTrash } from '@/lib/db/trash'
 import { prisma } from '@/lib/prisma'
 import { activePatient, anyPatient } from '@/lib/db/scope'
+import { removeFile } from '@/lib/storage/r2'
+
+jest.mock('@/lib/storage/r2', () => ({ removeFile: jest.fn() }))
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>
 const deletedAt = new Date('2026-12-01T12:00:00.000Z')
@@ -11,6 +14,19 @@ const deletedAt = new Date('2026-12-01T12:00:00.000Z')
 describe('lixeira', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  it('antes de apagar um paciente de vez, apaga os arquivos dos exames; se o bucket falhar, nada some', async () => {
+    db.patient.findFirst.mockResolvedValue({ id: 'x' })
+    db.exam.findMany.mockResolvedValue([{ fileKey: 'x/a.pdf' }, { fileKey: 'x/b.jpg' }])
+    jest.mocked(removeFile).mockRejectedValueOnce(new Error('R2 DELETE 500'))
+
+    await expect(purgeFromTrash('u1', 'patients', 'x')).rejects.toThrow('R2')
+    expect(db.patient.delete).not.toHaveBeenCalled()
+
+    db.patient.delete.mockResolvedValue({ id: 'x' })
+    expect(await purgeFromTrash('u1', 'patients', 'x')).toBe('ok')
+    expect(jest.mocked(removeFile).mock.calls.slice(1)).toEqual([['x/a.pdf'], ['x/b.jpg']])
   })
 
   it('lista os itens do usuário, o mais recente primeiro, com o que vai junto', async () => {
@@ -56,6 +72,7 @@ describe('lixeira', () => {
   ] as const)('apaga %s só se ainda estiver excluído, e audita', async (kind, model, entity) => {
     db[model].findFirst.mockResolvedValue({ id: 'x' })
     db[model].delete.mockResolvedValue({ id: 'x' })
+    db.exam.findMany.mockResolvedValue([])
 
     expect(await purgeFromTrash('u1', kind, 'x')).toBe('ok')
     expect(db[model].delete).toHaveBeenCalledWith({ where: { id: 'x', deletedAt: { not: null } } })

@@ -14,6 +14,7 @@ const SECRETS = {
   ai: "Texto sintético da IA",
   dose: "10mg",
   newDose: "987mcg",
+  focus: "destaqueconfidencial",
 };
 
 type Recorded = { service: "posthog" | "sentry"; url: string; body: string };
@@ -40,7 +41,7 @@ test("eventos e erros saem sem conteúdo médico, e-mail ou id de registro", asy
   await page.getByRole("button", { name: "Baixar PDF" }).click();
   await download;
 
-  const summary = await page.request.post("/api/ai/resumo", { data: { patientId } });
+  const summary = await page.request.post("/api/ai/resumo", { data: { patientId, focus: SECRETS.focus } });
   expect(summary.status()).toBe(200);
   const failure = await page.request.get("/api/dev/erro-teste?token=segredodaquery");
   expect(failure.status()).toBe(500);

@@ -23,6 +23,8 @@ export interface EventDetails {
   campo?: string;
   /** resumo_ia_gerado */
   sucesso?: boolean;
+  /** Houve destaque, sim ou não: o texto nunca. */
+  com_foco?: boolean;
   duracao_ms?: number;
 }
 
@@ -33,6 +35,7 @@ export function eventProperties(event: EventName, details: EventDetails = {}): R
   }
   if (event === "resumo_ia_gerado") {
     if (typeof details.sucesso === "boolean") properties.sucesso = details.sucesso;
+    if (typeof details.com_foco === "boolean") properties.com_foco = details.com_foco;
     if (Number.isFinite(details.duracao_ms)) properties.duracao_ms = Math.round(details.duracao_ms as number);
   }
   return properties;

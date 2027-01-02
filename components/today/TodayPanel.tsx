@@ -156,6 +156,13 @@ function PatientDay({
             <DayDoses doses={patient.doses} podeAnotar={patient.podeAnotar} onChanged={onChanged} />
           </div>
         )}
+        {/* Sem remédio nenhum, a lista de medicamentos abaixo já diz. */}
+        {!patient.podeAnotar && patient.doses.length === 0 && patient.medications.length > 0 && (
+          <div>
+            <h3 className="font-bold">Remédios de hoje</h3>
+            <p className="text-muted-foreground">Nenhum remédio com horário marcado.</p>
+          </div>
+        )}
 
         <Records patient={patient} onChanged={onChanged} />
 
@@ -195,12 +202,13 @@ function PatientDay({
 function Records({ patient, onChanged }: { patient: TodayPatient; onChanged: () => Promise<void> }) {
   const canRecord = patient.podeAnotar && patient.quickTypes.length > 0;
   const hidden = patient.records.length - 3;
-  if (!canRecord && patient.records.length === 0) return null;
+  if (patient.podeAnotar && !canRecord && patient.records.length === 0) return null;
 
   return (
     <div className="space-y-2">
       <h3 className="font-bold">Registros de hoje</h3>
       {canRecord && <RecordButtons patientId={patient.id} types={patient.quickTypes} onSaved={onChanged} />}
+      {!patient.podeAnotar && patient.records.length === 0 && <p className="text-muted-foreground">Nada registrado hoje.</p>}
       {patient.records.length > 0 && <RecordList records={patient.records.slice(0, 3)} onChanged={onChanged} />}
       {hidden > 0 && (
         <Link href={`/patients/${patient.id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">

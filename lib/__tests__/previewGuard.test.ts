@@ -1,6 +1,6 @@
 import { previewDatabaseIsAllowed } from '@/lib/db/preview-guard'
 
-const prod = 'postgresql://u:p@aws-0-sa-east-1.pooler.supabase.com:6543/postgres'
+const prod = 'postgresql://u:p@ep-prod-456-pooler.sa-east-1.aws.neon.tech/neondb'
 const dev = 'postgresql://u:p@ep-dev-123-pooler.us-east-1.aws.neon.tech/neondb'
 
 describe('trava de banco em Preview', () => {

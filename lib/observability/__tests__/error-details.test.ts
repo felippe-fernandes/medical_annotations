@@ -85,6 +85,30 @@ it("o evento que sai tem o código e a tabela, e nada da pessoa", () => {
   nothingPersonal(JSON.stringify(sent));
 });
 
+it("falha da Groq: saem status, código, tipo, contagens e modelo; a frase fica mascarada", () => {
+  const message = "Request too large for model `openai/gpt-oss-120b` in organization `org_sintetica` on tokens per minute (TPM): Limit 8000, Requested 12345.";
+  const error = Object.assign(new Error(`413 ${message}`), {
+    status: 413,
+    error: { error: { message, type: "tokens", code: "rate_limit_exceeded" } },
+  });
+  const event = {
+    tags: { rota: "/api/ai/resumo", modelo_ia: "openai/gpt-oss-120b" },
+    exception: { values: [{ type: "Error", value: error.message }] },
+  };
+  const sent = scrubSentryEvent(event, { originalException: error });
+  expect(sent.tags).toEqual({
+    rota: "/api/ai/resumo", modelo_ia: "openai/gpt-oss-120b", status: "413",
+    codigo: "rate_limit_exceeded", tipo: "tokens", janela: "TPM", limite: "8000", pedido: "12345",
+  });
+  expect(JSON.stringify(sent)).not.toContain("org_sintetica");
+});
+
+it("rótulo com cara de texto digitado não vira etiqueta", () => {
+  const error = { status: 400, error: { error: { code: "Maria Sintética", type: "febre alta", message: "Maria Sintética" } } };
+  expect(errorDetails(error)).toEqual({ status: "400" });
+  expect(errorDetails({ status: "UNAUTHORIZED" })).toEqual({});
+});
+
 it("linha de mensagem lida como linha de pilha não passa", () => {
   const frames = [
     { filename: "/var/task/.next/server/chunks/3063.js", function: "Object.g [as consume]", lineno: 223, colno: 5 },

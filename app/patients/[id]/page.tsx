@@ -15,6 +15,7 @@ import { ReportLinks } from "@/components/reports/ReportLinks";
 import { PatientAge } from "@/components/patients/PatientMeta";
 import { MedicationsManager } from "@/components/medications/MedicationsManager";
 import { NotesFilterView } from "@/components/notes/NotesFilterView";
+import { Exams } from "@/components/exams/Exams";
 import { StartDailyNote } from "@/components/notes/StartDailyNote";
 import { ExportPDFButton } from "@/components/pdf/ExportPDFButton";
 import { DeleteButton } from "@/components/ui/DeleteButton";
@@ -127,12 +128,15 @@ export default async function PatientDetailPage({
 
         <HealthInfo patientId={id} info={pickHealth(patient)} podeEditar={admin} />
 
+        <Exams patientId={id} />
+
         <section id="relatorios" aria-labelledby="titulo-relatorios" className="space-y-2">
           <h2 id="titulo-relatorios" className="text-lg font-bold">
             Relatórios para o médico
           </h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
           <ExportPDFButton
+            patientId={id}
             patient={{
               appointments: appointments.map(pickState),
               health: pickHealth(patient),
@@ -160,6 +164,7 @@ export default async function PatientDetailPage({
                 patientName={patient.nome}
                 notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
                 consultDays={consultDays}
+                initialFocus={patient.summaryFocus ?? ""}
               />
             )}
           </div>
@@ -169,13 +174,17 @@ export default async function PatientDetailPage({
               notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
               records={records}
               appointments={appointments.map(pickState)}
+              initialFocus={patient.summaryFocus ?? ""}
             />
           )}
+          {!podeAnotar && <p className="text-muted-foreground">O link para o médico é gerado por quem anota.</p>}
           {patient.dailyNotes.length === 0 && (
             <p className="text-muted-foreground">
               {records.length > 0 || appointments.some((a) => a.status !== "cancelada")
-                ? "O PDF já sai com o que há de registros e consultas. O resumo com IA fica disponível depois da primeira anotação."
-                : "Ficam disponíveis depois da primeira anotação."}
+                ? `O PDF já sai com o que há de registros e consultas.${podeAnotar ? " O resumo com IA fica disponível depois da primeira anotação." : ""}`
+                : podeAnotar
+                  ? "Ficam disponíveis depois da primeira anotação."
+                  : "O PDF fica disponível depois da primeira anotação."}
             </p>
           )}
         </section>

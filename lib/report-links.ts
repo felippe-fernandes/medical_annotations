@@ -1,4 +1,5 @@
 /** Link temporário do relatório para o médico. O servidor e o navegador usam. */
+import { cleanFocus } from "@/lib/focus";
 
 /** A página pública. O token vai depois do "#", que o navegador não manda para o servidor. */
 export const REPORT_PATH = "/relatorio";
@@ -13,6 +14,10 @@ export interface LinkFields {
   periodStart: string | null;
   periodEnd: string;
   tags: string[];
+  /** Só os exames escolhidos entram. */
+  examIds: string[];
+  /** O destaque para o médico; nulo é sem. */
+  focus: string | null;
   days: number;
 }
 
@@ -25,14 +30,17 @@ const validDay = (day: unknown): day is string =>
  */
 export function parseReportLink(body: unknown, latest: string): LinkFields | string {
   const input = (body ?? {}) as Record<string, unknown>;
-  const { start, end, tags = [], days = DEFAULT_EXPIRY_DAYS } = input;
+  const { start, end, tags = [], examIds = [], days = DEFAULT_EXPIRY_DAYS } = input;
   if (!validDay(end) || end > latest) return "O período precisa terminar hoje ou antes.";
   if (start && (!validDay(start) || start > end)) return "Confira as datas do período.";
   if (!Array.isArray(tags) || tags.length > 20 || !tags.every((tag) => typeof tag === "string" && tag.length <= 60)) {
     return "Marcações inválidas.";
   }
+  if (!Array.isArray(examIds) || examIds.length > 30 || !examIds.every((id) => typeof id === "string" && id.length <= 40)) {
+    return "Exames inválidos.";
+  }
   if (!(EXPIRY_DAYS as readonly unknown[]).includes(days)) return "Escolha por quanto tempo o link vale.";
-  return { periodStart: validDay(start) ? start : null, periodEnd: end, tags: tags as string[], days: days as number };
+  return { focus: cleanFocus(input.focus) || null, periodStart: validDay(start) ? start : null, periodEnd: end, tags: tags as string[], examIds: [...new Set(examIds as string[])], days: days as number };
 }
 
 const brDay = (day: string) => day.split("-").reverse().join("/");

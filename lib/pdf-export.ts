@@ -1,3 +1,4 @@
+import { resultLine, shortDate } from "@/lib/exams";
 import { appointmentTitle, reportAppointments } from "@/lib/appointments";
 import { formatLocalDate, parseDateToLocal } from "@/lib/dateUtils";
 import { hasHealth, healthRows } from "@/lib/health";
@@ -12,6 +13,8 @@ export interface PDFExportOptions {
   startDate?: Date;
   endDate?: Date;
   tags?: string[];
+  /** Só o link para o médico passa. */
+  focus?: string;
 }
 
 const humorLabels = ["Muito Ruim", "Ruim", "Neutro", "Bom", "Muito Bom"];
@@ -114,6 +117,16 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
 
   yPosition += cardHeight - (patient.dataNascimento ? 23 : 16);
 
+  if (options.focus) {
+    yPosition += 10;
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    (doc.splitTextToSize(`Destaque pedido: ${options.focus}`, contentWidth) as string[]).forEach((line) => {
+      doc.text(line, margin, yPosition);
+      yPosition += 6;
+    });
+  }
+
   /** Texto que quebra linha e página sozinho. */
   const write = (text: string, indent: number, bold = false) => {
     doc.setFont("helvetica", bold ? "bold" : "normal");
@@ -187,6 +200,16 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
         write(`${record.time}  ${recordLine(record)}${record.author ? ` (${record.author})` : ""}`, 4);
       }
       yPosition += 2;
+    }
+  }
+
+  if (patient.exams?.length) {
+    heading("Exames");
+    for (const exam of patient.exams) {
+      write(`${shortDate(exam.day)}: ${exam.kind}`, 0, true);
+      if (!exam.results.length) write("Sem valores conferidos.", 4);
+      for (const result of exam.results) write(resultLine(result), 4);
+      yPosition += 3;
     }
   }
 

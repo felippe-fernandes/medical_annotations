@@ -3,7 +3,7 @@
  * PREVIEW_DATABASE_HOST. Sem essa variável, ou com outro host, nenhuma query sai.
  *
  * Existe porque a Vercel aplica por padrão a mesma DATABASE_URL a Production e
- * Preview, e o banco de Production tem dados médicos reais.
+ * Preview, e um ambiente de teste nunca deve alcançar o banco do outro.
  */
 
 /** Host que não existe: a query falha com o motivo escrito no próprio nome. */

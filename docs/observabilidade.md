@@ -28,7 +28,7 @@ Dado médico nunca sai do app: nada de nome, data de nascimento, descrição, me
 | `nota_horaria_criada` | registro por hora salvo | nenhuma |
 | `medicamento_criado` | medicamento salvo | nenhuma |
 | `medicamento_alterado` | um evento por campo alterado | `campo`: nome do campo, nunca o valor |
-| `resumo_ia_gerado` | a IA respondeu ou falhou | `sucesso`, `duracao_ms` |
+| `resumo_ia_gerado` | a IA respondeu ou falhou | `sucesso`, `duracao_ms`, `com_foco` (sim ou não, nunca o texto) |
 | `pdf_exportado` | PDF baixado (anotações ou resumo) | nenhuma |
 
 `$pageview` e `$identify` também são enviados.
@@ -44,14 +44,14 @@ Dado médico nunca sai do app: nada de nome, data de nascimento, descrição, me
 | `NEXT_PUBLIC_SENTRY_DSN` | projeto Dev | projeto Production |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | opcionais, para source maps | opcionais |
 
-Mudou uma `NEXT_PUBLIC_`, faça um novo deploy.
+As `NEXT_PUBLIC_` entram no build: mudar uma só vale depois de um novo deploy.
 
-## Configurar nos painéis
+## O que se espera dos painéis
 
-Faça antes de colocar a chave na Vercel (no Sentry, nos dois projetos).
+O código já não envia dado médico; os painéis são a segunda camada.
 
-1. **PostHog** (região US): em *Settings* do projeto, desligar *Autocapture* e *Session replay* e ligar *Discard client IP data*.
-2. **Sentry:** projeto Next.js; em *Security & Privacy*, ligar *Data Scrubber* e *Prevent Storing of IP Addresses*; em *Alerts*, criar "A new issue is created" enviando e-mail para você. Não crie outros alertas.
+- **PostHog:** autocapture e session replay desligados, IP do cliente descartado.
+- **Sentry:** Data Scrubber ligado e sem guardar IP. Um alerta só, para erro novo.
 
 ## Teste pontual do PostHog em Preview
 
@@ -63,6 +63,19 @@ Faça antes de colocar a chave na Vercel (no Sentry, nos dois projetos).
 
 Em Preview ou local, logado, abra `/api/dev/erro-teste`. A resposta é 500 e o erro aparece no projeto Dev com `[mensagem removida]`. Em produção e sem login a rota responde 404.
 
+## Falha da IA (Groq)
+
+O evento e a linha de log carregam `rota`, `status`, `codigo`, `tipo`, `modelo_ia` e, nos limites, `janela` (TPM, TPD, RPM ou RPD), `limite` e `pedido`. Prompt, anotação e chave não vão.
+
+| `status` | Causa provável | O que a tela diz |
+| --- | --- | --- |
+| 413 | pedido maior que o limite por minuto | escolher um período menor |
+| 429 | limite de uso | esperar (antes disso, uma nova tentativa se a espera for de até 10 s) |
+| 401, 403, 404, ou `codigo=model_decommissioned` | chave ou modelo | avisar quem cuida do app |
+| sem `status` | sem resposta da Groq (prazo ou rede) | tentar em alguns minutos |
+
+Para provar no Preview: crie `GROQ_MODEL=modelo-sintetico` só em Preview, faça redeploy, gere um resumo de um paciente inventado, confira o evento no Sentry Dev (`status=404`, `codigo=model_not_found`) e apague a variável.
+
 ## Como isto foi provado
 
-`smoke/observability.spec.ts` troca PostHog, Sentry e Groq por um servidor local que grava tudo o que o app tentou enviar, faz o fluxo completo no modo de teste e confere que nenhum texto digitado, e-mail ou id de registro aparece. O modo de produção é coberto pelos testes de unidade do portão. Entrega nos serviços de verdade só pode ser conferida depois que os projetos existirem.
+`smoke/observability.spec.ts` troca PostHog, Sentry e Groq por um servidor local que grava tudo o que o app tentou enviar, faz o fluxo completo no modo de teste e confere que nenhum texto digitado, e-mail ou id de registro aparece. O modo de produção é coberto pelos testes de unidade do portão.

@@ -1,5 +1,6 @@
 "use client";
 
+import { FocusField } from "@/components/reports/FocusField";
 import { useReportFilters } from "@/components/reports/useReportFilters";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -22,16 +23,21 @@ interface AISummaryDialogProps {
   notes: ReportNote[];
   /** Dias das consultas marcadas como realizadas. */
   consultDays?: string[];
+  /** O último destaque usado neste paciente. */
+  initialFocus?: string;
+  /** Avisa com que destaque o resumo saiu, para a próxima vez já vir com ele. */
+  onGenerated?: (focus: string) => void;
   onClose: () => void;
 }
 
-export function AISummaryDialog({ patientId, patientName, notes, consultDays, onClose }: AISummaryDialogProps) {
+export function AISummaryDialog({ patientId, patientName, notes, consultDays, initialFocus = "", onGenerated, onClose }: AISummaryDialogProps) {
   const { fields, range, tags, invalid, empty } = useReportFilters(notes, consultDays);
   const [resumo, setResumo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notesCount, setNotesCount] = useState<number>(0);
   const [isEditing, setIsEditing] = useState(false);
+  const [focus, setFocus] = useState(initialFocus);
 
   const handleGenerateResumo = async () => {
     setLoading(true);
@@ -49,6 +55,7 @@ export function AISummaryDialog({ patientId, patientName, notes, consultDays, on
           startDate: range.start || null,
           endDate: range.end || null,
           tags: tags.length > 0 ? tags : null,
+          focus: focus.trim(),
         }),
       });
 
@@ -72,6 +79,7 @@ export function AISummaryDialog({ patientId, patientName, notes, consultDays, on
 
       setResumo(data.resumo);
       setNotesCount(data.notesCount);
+      onGenerated?.(focus.trim());
     } catch (err) {
       setError(
         err instanceof TypeError || !(err instanceof Error)
@@ -132,6 +140,7 @@ export function AISummaryDialog({ patientId, patientName, notes, consultDays, on
         ) : resumo === null ? (
           <div className="space-y-4">
             {fields}
+            <FocusField label="O que você quer destacar neste resumo?" value={focus} onChange={setFocus} />
             {error && <ErrorState title="O resumo não foi gerado">{error}</ErrorState>}
           </div>
         ) : (
