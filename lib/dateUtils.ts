@@ -77,3 +77,6 @@ export function noteDateRange(
   }
   return range;
 }
+
+/** O dia (AAAA-MM-DD) de um instante no horário de Brasília: o servidor roda em UTC. */
+export const brazilDay = (instant: Date) => instant.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });

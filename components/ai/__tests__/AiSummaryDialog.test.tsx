@@ -24,11 +24,23 @@ it('pede o resumo de tudo, como antes, e avisa para conferir', async () => {
 
   await generate()
 
-  expect(bodies).toEqual([{ patientId: 'p1', startDate: null, endDate: null, tags: null }])
+  expect(bodies).toEqual([{ patientId: 'p1', startDate: null, endDate: null, tags: null, focus: '' }])
   expect(screen.getByText('texto do resumo')).toBeInTheDocument()
   expect(screen.getByText('Feito por IA com base em 1 anotação. Confira antes de mostrar ao médico.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Copiar' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Baixar PDF' })).toBeInTheDocument()
+})
+
+it('a sugestão preenche o campo, que continua editável e vai no pedido', async () => {
+  open({ ok: true, body: { resumo: 'texto do resumo', notesCount: 1 } })
+  const field = screen.getByRole('textbox', { name: /O que você quer destacar/ })
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Convulsões' }))
+  expect(field).toHaveValue('Convulsões')
+  await userEvent.type(field, ' à noite')
+  await generate()
+
+  expect(bodies).toEqual([expect.objectContaining({ focus: 'Convulsões à noite' })])
 })
 
 it('não deixa gerar um período sem anotação, e explica', async () => {

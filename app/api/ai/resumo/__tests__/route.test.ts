@@ -47,6 +47,8 @@ describe('/api/ai/resumo', () => {
     ;(prisma.patient.findFirst as jest.Mock).mockResolvedValue(patient)
     ;(prisma.appointment.findMany as jest.Mock).mockResolvedValue([])
     ;(prisma.quickRecord.findMany as jest.Mock).mockResolvedValue([])
+    ;(prisma.medication.findMany as jest.Mock).mockResolvedValue([])
+    ;(prisma.patient.update as jest.Mock).mockResolvedValue({})
     mockCreate.mockResolvedValue(answer('## Relatório sintético'))
   })
 
@@ -184,13 +186,13 @@ describe('/api/ai/resumo', () => {
       where: { patientId: 'p1', status: 'realizada', date: { gte: '2026-12-01', lte: '2026-12-31' } },
       select: { date: true, specialty: true, notes: true },
     })
-    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('CONSULTAS REALIZADAS NO PERÍODO')
+    expect(mockCreate.mock.calls[0][0].messages[1].content).toContain('CONSULTAS REALIZADAS:\n[{')
   })
 
   it('says nothing about consultations when there is none', async () => {
     await call({ patientId: 'p1' })
 
-    expect(mockCreate.mock.calls[0][0].messages[1].content).not.toContain('CONSULTAS REALIZADAS')
+    expect(mockCreate.mock.calls[0][0].messages[1].content).not.toContain('CONSULTAS REALIZADAS:')
   })
 
   it('sends the quick records of the period, with the values as recorded', async () => {
@@ -206,5 +208,62 @@ describe('/api/ai/resumo', () => {
     const prompt = mockCreate.mock.calls[0][0].messages[1].content
     expect(prompt).toContain('REGISTROS DO DIA')
     expect(prompt).toContain('08:10 Pressão: 130 por 85 mmHg')
+  })
+
+  const asked = () => mockCreate.mock.calls[0][0].messages[1].content as string
+
+  it('makes the focus the main instruction, writes it in the report and keeps it for next time', async () => {
+    const response = await call({ patientId: 'p1', focus: '  Convulsões\n**e** sono ' })
+
+    expect(asked()).toContain('DESTAQUE PEDIDO POR QUEM CUIDA')
+    expect(asked()).toContain('"Convulsões e sono"')
+    expect((await response.json()).resumo).toBe(
+      '## Resumo do período\n\n**Paciente:** Paciente Sintético\n\n**Período:** 20/12/2026\n\n**Destaque pedido:** Convulsões e sono\n\n## Relatório sintético'
+    )
+    expect(prisma.patient.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { summaryFocus: 'Convulsões e sono' } })
+  })
+
+  it('without a focus lets the recurring subject lead, and writes no highlight', async () => {
+    const response = await call({ patientId: 'p1', startDate: '2026-12-01', endDate: '2026-12-31' })
+
+    expect(asked()).toContain('Nenhum destaque foi pedido')
+    const { resumo } = await response.json()
+    expect(resumo).toContain('**Período:** 01/12/2026 a 31/12/2026')
+    expect(resumo).not.toContain('Destaque pedido')
+    expect(prisma.patient.update).not.toHaveBeenCalled()
+  })
+
+  it('still hands out the report when the focus cannot be kept', async () => {
+    ;(prisma.patient.update as jest.Mock).mockRejectedValue(new Error('synthetic'))
+
+    const response = await call({ patientId: 'p1', focus: 'Sono' })
+
+    expect(response.status).toBe(200)
+    expect(captureError).toHaveBeenCalled()
+  })
+
+  it('sends the medications in use and the changes made inside the period only', async () => {
+    const change = (createdAt: string, valorNovo: string) => ({ campo: 'dosagem', valorAnterior: '5mg', valorNovo, motivo: null, createdAt: new Date(createdAt) })
+    ;(prisma.medication.findMany as jest.Mock).mockResolvedValue([
+      { nome: 'Remédio Sintético', dosagem: '20mg', frequencia: '2x', observacoes: null, ativo: true,
+        // 01h de 01/01 em UTC ainda é 31/12 em Brasília.
+        changes: [change('2026-11-10T12:00:00Z', '10mg'), change('2027-01-01T01:00:00Z', '20mg')] },
+      { nome: 'Suspenso Sintético', dosagem: '1mg', frequencia: '1x', observacoes: null, ativo: false, changes: [] },
+    ])
+
+    await call({ patientId: 'p1', startDate: '2026-12-01', endDate: '2026-12-31' })
+
+    expect(asked()).toContain('"data":"2026-12-31","remedio":"Remédio Sintético"')
+    expect(asked()).not.toContain('2026-11-10')
+    expect(asked()).not.toContain('Suspenso Sintético')
+  })
+
+  it('logs counts and the outcome, never the focus or the notes', async () => {
+    const log = jest.spyOn(console, 'info').mockImplementation(() => {})
+
+    await call({ patientId: 'p1', focus: 'Convulsões' })
+
+    expect(log.mock.calls.flat()).toEqual(['[resumo] foco=sim anotacoes=1 consultas=0 registros=0 mudancas=0 resultado=ok'])
+    log.mockRestore()
   })
 })

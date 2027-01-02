@@ -64,7 +64,7 @@ it('a primeira vez cabe em 7 passos e fala de todas as novidades', () => {
 })
 
 it('quem viu o tour de 5 passos recebe só os agrupados com novidade, sem boas-vindas', () => {
-  expect(stepsFor(false, 6).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Remédios', 'Mais'])
+  expect(stepsFor(false, 6).map((s) => s.title)).toEqual(['Início', 'Pacientes', 'Resumo com destaque', 'Remédios', 'Mais'])
   for (const novidade of novidades) expect(textOf(false, 6)).toMatch(novidade)
   expect(stepsFor(false, TOUR_VERSION)).toEqual([])
 })
@@ -79,8 +79,16 @@ it('só o dono recebe o passo do Ambiente, e a primeira vez dele ainda cabe em 7
   expect(titles(0, false)).not.toContain('Ambiente')
   expect(titles(0, true)).toContain('Ambiente')
   expect(titles(0, true).length).toBeLessThanOrEqual(7)
-  expect(titles(7, true)).toEqual(['Ambiente'])
-  expect(titles(7, false)).toEqual([])
+  expect(titles(8, true)).toEqual(['Resumo com destaque'])
+  expect(titles(7, false)).toEqual(['Resumo com destaque'])
+})
+
+it('o destaque do resumo é passo novo para quem já viu, e vai dentro de Pacientes na primeira vez', () => {
+  expect(stepsFor(false, 8).map((s) => s.title)).toEqual(['Resumo com destaque'])
+  expect(stepsFor(false, 0).map((s) => s.title)).not.toContain('Resumo com destaque')
+  expect(stepsFor(false, 0).find((s) => s.title === 'Pacientes')?.text).toContain('o que destacar')
+  // Quem só vê não gera resumo.
+  expect(stepsFor(true, 8)).toEqual([])
 })
 
 it('a lista de passos decide o que cada pessoa recebe', () => {

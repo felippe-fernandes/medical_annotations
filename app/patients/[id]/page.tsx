@@ -164,6 +164,7 @@ export default async function PatientDetailPage({
                 patientName={patient.nome}
                 notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
                 consultDays={consultDays}
+                initialFocus={patient.summaryFocus ?? ""}
               />
             )}
           </div>
@@ -173,6 +174,7 @@ export default async function PatientDetailPage({
               notes={patient.dailyNotes.map((note) => ({ day: note.data.toISOString().slice(0, 10), tags: note.tags }))}
               records={records}
               appointments={appointments.map(pickState)}
+              initialFocus={patient.summaryFocus ?? ""}
             />
           )}
           {!podeAnotar && <p className="text-muted-foreground">O link para o médico é gerado por quem anota.</p>}

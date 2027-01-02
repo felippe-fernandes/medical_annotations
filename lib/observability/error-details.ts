@@ -22,7 +22,7 @@ export const COLUMNS = new Set(
     "name nivel nome notes observacoes password patientId perDose periodEnd periodStart place professional " +
     "providerId quantity quickTypes refreshToken refreshTokenExpiresAt reminderTimes removedAt replacedAt " +
     "replacedById revokedAt scope seenAt specialty status tags text theme time token tokenHash type tzOffset " +
-    "undoneAt undoneById updatedAt updatedById userAgent userId valorAnterior valorNovo value value2 version writtenAt " +
+    "summaryFocus focus undoneAt undoneById updatedAt updatedById userAgent userId valorAnterior valorNovo value value2 version writtenAt " +
     "contentType examIds fileKey kind results resultsAt resultsById size uploadedById"
   ).split(" ")
 );

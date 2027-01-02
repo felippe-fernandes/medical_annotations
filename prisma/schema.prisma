@@ -33,6 +33,8 @@ model Patient {
   reportLinks    ReportLink[]
   exams          Exam[]
 
+  /// Último destaque usado no resumo com IA: a sugestão da próxima vez.
+  summaryFocus String?
   @@index([userId])
   @@map("patients")
 }
@@ -385,6 +387,8 @@ model ReportLink {
   tokenHash   String    @unique
   /// AAAA-MM-DD; nulo é desde o começo.
   periodStart String?
+  /// O que quem gerou quer que o médico veja primeiro.
+  focus       String?
   periodEnd   String
   tags        String[]  @default([])
   /// Exames que a pessoa escolheu mostrar. Vazio: nenhum.
