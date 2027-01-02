@@ -24,9 +24,9 @@ export async function POST(request: Request) {
       data: { userId: WITHOUT_ACCOUNT, action: "open", entity: "report_link", entityId: link.id },
     });
 
-    const { periodStart, periodEnd, tags, expiresAt } = link;
+    const { periodStart, periodEnd, tags, expiresAt, focus } = link;
     const report = await reportData(patient, link, new Date().toISOString().slice(0, 10));
-    return NextResponse.json({ periodStart, periodEnd, tags, expiresAt, report }, { headers });
+    return NextResponse.json({ periodStart, periodEnd, tags, expiresAt, focus, report }, { headers });
   } catch (error) {
     await captureError(error, "/api/shared-report");
     return NextResponse.json({ error: "Não foi possível abrir agora. Tente de novo." }, { status: 500, headers });

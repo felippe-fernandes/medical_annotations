@@ -13,6 +13,8 @@ export interface PDFExportOptions {
   startDate?: Date;
   endDate?: Date;
   tags?: string[];
+  /** Só o link para o médico passa. */
+  focus?: string;
 }
 
 const humorLabels = ["Muito Ruim", "Ruim", "Neutro", "Bom", "Muito Bom"];
@@ -114,6 +116,16 @@ export function generatePatientPDF(patient: PatientData, options: PDFExportOptio
   }
 
   yPosition += cardHeight - (patient.dataNascimento ? 23 : 16);
+
+  if (options.focus) {
+    yPosition += 10;
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    (doc.splitTextToSize(`Destaque pedido: ${options.focus}`, contentWidth) as string[]).forEach((line) => {
+      doc.text(line, margin, yPosition);
+      yPosition += 6;
+    });
+  }
 
   /** Texto que quebra linha e página sozinho. */
   const write = (text: string, indent: number, bold = false) => {

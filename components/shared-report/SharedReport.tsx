@@ -23,6 +23,7 @@ interface Shared {
   periodEnd: string;
   tags: string[];
   expiresAt: string;
+  focus: string | null;
   report: PatientData;
 }
 
@@ -140,7 +141,7 @@ function Exams({ token, exams }: { token: string; exams: ReportExam[] }) {
   );
 }
 
-function Report({ periodStart, periodEnd, tags, expiresAt, report, token }: Shared & { token: string }) {
+function Report({ periodStart, periodEnd, tags, expiresAt, focus, report, token }: Shared & { token: string }) {
   const { nome, dataNascimento, health, appointments = [], records = [], dailyNotes } = report;
   const info = health ? healthRows(health).filter(([label]) => label !== "Alergias") : [];
   const days = reportRecords(records, {});
@@ -150,6 +151,7 @@ function Report({ periodStart, periodEnd, tags, expiresAt, report, token }: Shar
       generatePatientPDF(report, {
         ...(periodStart && { startDate: parseLocalDate(periodStart), endDate: parseLocalDate(periodEnd) }),
         ...(tags.length && { tags }),
+        ...(focus && { focus }),
       });
     } catch {
       toast.error("Não foi possível gerar o PDF. Tente de novo.");
@@ -173,6 +175,13 @@ function Report({ periodStart, periodEnd, tags, expiresAt, report, token }: Shar
       </Button>
 
       <AllergyAlert allergies={health?.alergias ?? null} />
+
+      {focus && (
+        <p className="rounded-xl border border-primary bg-card p-4 break-words">
+          <span className="font-semibold">Destaque pedido: </span>
+          {focus}
+        </p>
+      )}
 
       {info.length > 0 && (
         <Section title="Saúde e contatos">

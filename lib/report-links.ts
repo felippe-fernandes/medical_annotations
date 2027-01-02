@@ -1,4 +1,5 @@
 /** Link temporário do relatório para o médico. O servidor e o navegador usam. */
+import { cleanFocus } from "@/lib/focus";
 
 /** A página pública. O token vai depois do "#", que o navegador não manda para o servidor. */
 export const REPORT_PATH = "/relatorio";
@@ -15,6 +16,8 @@ export interface LinkFields {
   tags: string[];
   /** Só os exames escolhidos entram. */
   examIds: string[];
+  /** O destaque para o médico; nulo é sem. */
+  focus: string | null;
   days: number;
 }
 
@@ -37,7 +40,7 @@ export function parseReportLink(body: unknown, latest: string): LinkFields | str
     return "Exames inválidos.";
   }
   if (!(EXPIRY_DAYS as readonly unknown[]).includes(days)) return "Escolha por quanto tempo o link vale.";
-  return { periodStart: validDay(start) ? start : null, periodEnd: end, tags: tags as string[], examIds: [...new Set(examIds as string[])], days: days as number };
+  return { focus: cleanFocus(input.focus) || null, periodStart: validDay(start) ? start : null, periodEnd: end, tags: tags as string[], examIds: [...new Set(examIds as string[])], days: days as number };
 }
 
 const brDay = (day: string) => day.split("-").reverse().join("/");

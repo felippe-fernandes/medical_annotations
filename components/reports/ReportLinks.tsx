@@ -1,6 +1,7 @@
 "use client";
 
 import { ExamPicker } from "@/components/exams/ExamPicker";
+import { FocusField } from "@/components/reports/FocusField";
 import { useReportFilters } from "@/components/reports/useReportFilters";
 import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
@@ -25,6 +26,8 @@ interface Content {
   notes: ReportNote[];
   records: ReportRecord[];
   appointments: AppointmentState[];
+  /** O último destaque usado neste paciente. */
+  initialFocus?: string;
 }
 
 /** Os links para o médico: gerar, ver quando abriram e revogar. */
@@ -107,6 +110,7 @@ function CreateLink({
   notes,
   records,
   appointments,
+  initialFocus = "",
   onClose,
   onCreated,
 }: { patientId: string; onClose: () => void; onCreated: () => unknown } & Content) {
@@ -117,6 +121,7 @@ function CreateLink({
   );
   const [days, setDays] = useState(String(DEFAULT_EXPIRY_DAYS));
   const [examIds, setExamIds] = useState<string[]>([]);
+  const [focus, setFocus] = useState(initialFocus);
   const [url, setUrl] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -135,6 +140,7 @@ function CreateLink({
           end: range.end || formatLocalDate(new Date()),
           tags,
           examIds,
+          focus: focus.trim(),
           days: Number(days),
         }),
       });
@@ -195,6 +201,7 @@ function CreateLink({
           <div className="space-y-4">
             {fields}
             <ExamPicker patientId={patientId} chosen={examIds} onChange={setExamIds} />
+            <FocusField label="O que o médico deve ver primeiro?" value={focus} onChange={setFocus} />
             <div className="space-y-2">
               <h3 className="font-semibold">O link vale por</h3>
               <Chips

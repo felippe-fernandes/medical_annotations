@@ -28,7 +28,7 @@ Dado médico nunca sai do app: nada de nome, data de nascimento, descrição, me
 | `nota_horaria_criada` | registro por hora salvo | nenhuma |
 | `medicamento_criado` | medicamento salvo | nenhuma |
 | `medicamento_alterado` | um evento por campo alterado | `campo`: nome do campo, nunca o valor |
-| `resumo_ia_gerado` | a IA respondeu ou falhou | `sucesso`, `duracao_ms` |
+| `resumo_ia_gerado` | a IA respondeu ou falhou | `sucesso`, `duracao_ms`, `com_foco` (sim ou não, nunca o texto) |
 | `pdf_exportado` | PDF baixado (anotações ou resumo) | nenhuma |
 
 `$pageview` e `$identify` também são enviados.
