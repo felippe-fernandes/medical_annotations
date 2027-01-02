@@ -50,6 +50,27 @@ const OPERATION = /`prisma\.(\$?\w+)(?:\.(\w+))?\(\)`/;
 const CODE = /^([A-Z][A-Z0-9_]{2,59}|\d{2}[0-9A-Z]{3})$/;
 const MASK = "…";
 
+/** Rótulos fixos de um serviço, como "model_not_found": nada que uma pessoa digite tem esta forma. */
+const LABEL = /^[a-z]{2,20}(_[a-z]{1,20}){0,6}$/;
+const label = (value: unknown) => (typeof value === "string" && LABEL.test(value) ? value : undefined);
+
+/**
+ * Falha de um serviço por HTTP (a Groq): o status, os rótulos do erro e, quando é limite, a
+ * janela e as contagens. A frase fica de fora daqui: ela segue a máscara.
+ */
+function httpDetails(status: unknown, answer: any) {
+  if (typeof status !== "number" || status < 400 || status > 599) return {};
+  const text = typeof answer?.message === "string" ? answer.message : "";
+  return {
+    status: String(status),
+    codigo: label(answer?.code),
+    tipo: label(answer?.type),
+    janela: text.match(/\((TPM|TPD|RPM|RPD)\)/)?.[1],
+    limite: text.match(/\bLimit (\d{1,7})\b/)?.[1],
+    pedido: text.match(/\bRequested (\d{1,7})\b/)?.[1],
+  };
+}
+
 const modelName = (value: unknown) =>
   typeof value === "string" ? Object.keys(TABLES).find((name) => name.toLowerCase() === value.toLowerCase()) : undefined;
 
@@ -67,16 +88,18 @@ const columnNames = (value: unknown) => {
   return list.length ? list.join(",") : undefined;
 };
 
-/** As etiquetas pesquisáveis de um erro: `codigo`, `modelo`, `tabela`, `coluna`, `operacao`. */
+/** As etiquetas pesquisáveis de um erro: do banco (`codigo`, `modelo`, `tabela`…) ou de um serviço (`status`, `tipo`…). */
 export function errorDetails(error: unknown): Record<string, string> {
-  const source = (error ?? {}) as { code?: unknown; errorCode?: unknown; message?: unknown; meta?: any; cause?: any };
+  const source = (error ?? {}) as { code?: unknown; errorCode?: unknown; message?: unknown; meta?: any; cause?: any; status?: unknown; error?: any };
+  const http = httpDetails(source.status, source.error?.error);
   const code = [source.code, source.errorCode, source.cause?.code].find(
     (value): value is string => typeof value === "string" && CODE.test(value)
   );
   const invocation = typeof source.message === "string" ? source.message.match(OPERATION) : null;
   const model = modelName(source.meta?.modelName) ?? modelName(invocation?.[1]);
   const details = {
-    codigo: code,
+    ...http,
+    codigo: code ?? http.codigo,
     sqlstate: typeof source.meta?.code === "string" && CODE.test(source.meta.code) ? source.meta.code : undefined,
     modelo: model,
     tabela: tableName(source.meta?.table) ?? (model ? TABLES[model] : undefined),

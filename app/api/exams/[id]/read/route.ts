@@ -1,4 +1,4 @@
-import { readExam, readingSupport, Unreadable } from "@/lib/ai/exam";
+import { readExam, readingModel, readingSupport, Unreadable } from "@/lib/ai/exam";
 import { getUser } from "@/lib/auth/session";
 import { activeExam } from "@/lib/db/scope";
 import { captureError } from "@/lib/observability/server";
@@ -12,6 +12,7 @@ const refuse = (error: string, status: number) => NextResponse.json({ error }, {
 
 /** A IA propõe; esta rota não grava nada. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  let model: string | undefined;
   try {
     const user = await getUser();
     if (!user) return refuse("Não autorizado", 401);
@@ -28,11 +29,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return refuse("A leitura por IA não está ligada para este tipo de arquivo.", 503);
     }
 
+    model = readingModel(exam.contentType);
     const bytes = new Uint8Array(await (await getFile(exam.fileKey)).arrayBuffer());
     return NextResponse.json(await readExam(bytes, exam.contentType));
   } catch (error) {
     if (error instanceof Unreadable) return refuse(error.message, 422);
-    await captureError(error, "/api/exams/[id]/read");
+    await captureError(error, "/api/exams/[id]/read", model ? { modelo_ia: model } : {});
     const busy = (error as { status?: number }).status === 429;
     return refuse(
       busy

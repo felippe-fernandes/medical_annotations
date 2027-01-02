@@ -3,9 +3,9 @@
  * que o modelo devolve e não está escrito no arquivo é descartado.
  */
 import { MAX_RESULTS, parseResults, type ExamResult } from "@/lib/exams";
+import { textModel } from "./model";
 import Groq from "groq-sdk";
 
-const TEXT_MODEL = "openai/gpt-oss-120b";
 /** Cabe no limite por minuto do plano gratuito junto com a resposta. */
 const MAX_TEXT = 12_000;
 
@@ -62,6 +62,10 @@ async function pdfText(bytes: Uint8Array) {
   return text;
 }
 
+/** O modelo que lê este tipo de arquivo. */
+export const readingModel = (contentType: string) =>
+  contentType === "application/pdf" ? textModel() : process.env.GROQ_VISION_MODEL!;
+
 export async function readExam(bytes: Uint8Array<ArrayBuffer>, contentType: string) {
   const isPdf = contentType === "application/pdf";
   // A extração fica com uma cópia: o pdf.js toma posse do que recebe.
@@ -69,7 +73,7 @@ export async function readExam(bytes: Uint8Array<ArrayBuffer>, contentType: stri
 
   const groq = new Groq();
   const completion = await groq.chat.completions.create({
-    model: isPdf ? TEXT_MODEL : process.env.GROQ_VISION_MODEL!,
+    model: readingModel(contentType),
     temperature: 0,
     max_completion_tokens: 3000,
     response_format: { type: "json_object" },
